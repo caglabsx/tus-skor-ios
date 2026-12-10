@@ -46,12 +46,12 @@ struct SpriteShape: Shape {
 }
 
 /// Piksel çizimini keskin kenarlarla gösterir: bir birim, ekranın gerçek piksellerine yuvarlanır.
-struct SpriteView: View {
+struct PixelArt: View {
     let sprite: Sprite
     let unit: CGFloat
     var tint: Color? = nil
 
-    @Environment(\.displayScale) private var displayScale
+    @Environment(\.displayScale) var displayScale
 
     var body: some View {
         let u = snappedUnit
