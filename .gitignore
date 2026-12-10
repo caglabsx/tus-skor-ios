@@ -1,0 +1,21 @@
+# XcodeGen ile üretilenler (CI her seferinde yeniden oluşturur)
+*.xcodeproj/
+App/Info.plist
+App/Chronie.entitlements
+Widget/Info.plist
+
+# Derleme çıktıları
+build/
+DerivedData/
+fastlane.log
+fastlane/report.xml
+fastlane/README.md
+fastlane/test_output/
+*.ipa
+*.dSYM.zip
+
+# Gizli dosyalar asla depoya girmez
+*.p8
+*.p12
+*.mobileprovision
+.DS_Store

@@ -1,0 +1,55 @@
+name: TestFlight
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # match, şifreli sertifikaları "certs" dalına yazar
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_HIDE_CHANGELOG: "1"
+      FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "120"
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Araçlar
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen --version
+
+      - name: Xcode projesini oluştur
+        run: xcodegen generate
+
+      - name: Anahtarı hazırla
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/prepare_secrets.py
+
+      - name: Derle, imzala, TestFlight'a yükle
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+          MATCH_GIT_URL: https://github.com/${{ github.repository }}.git
+        run: |
+          set -o pipefail
+          fastlane beta 2>&1 | tee fastlane.log
+
+      - name: Hata özeti
+        if: failure()
+        run: python3 .github/scripts/annotate_failure.py
