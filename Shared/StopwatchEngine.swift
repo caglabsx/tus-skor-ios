@@ -51,6 +51,97 @@ final class StopwatchEngine: ObservableObject {
         dayTotals(at: date).values.max() ?? 0
     }
 
+    // MARK: Takvim ve gün sayfası
+
+    /// İstatistikler kurulum gününden değil, en az 1 dakika kayıt girilen ilk günden başlar (web sürümündeki gibi).
+    func firstDay(at date: Date) -> String {
+        var totals: [String: Int] = [:]
+        for s in data.sessions {
+            totals[s.day, default: 0] += s.dur
+        }
+        var first: String?
+        for (k, v) in totals where v >= 60 {
+            if let f = first, f <= k { continue }
+            first = k
+        }
+        if let run = data.run, let seg = run.segs.first, let start = seg.first ?? nil {
+            let k0 = DayKey.key(ms: start)
+            if first == nil || k0 < (first ?? k0) {
+                first = k0
+            }
+        }
+        return first ?? DayKey.key(date)
+    }
+
+    /// Ortalama: ilk günden dünkü güne kadar, izin günleri hariç (saniye).
+    func average(of keys: [String], totals: [String: Int], firstDay: String, today: String) -> Double? {
+        var sum = 0
+        var n = 0
+        for k in keys where k >= firstDay && k < today && !isIzin(k) {
+            sum += totals[k] ?? 0
+            n += 1
+        }
+        return n > 0 ? Double(sum) / Double(n) : nil
+    }
+
+    func sessions(on key: String) -> [StudySession] {
+        data.sessions
+            .filter { $0.day == key }
+            .sorted { ($0.s ?? $0.at) < ($1.s ?? $1.at) }
+    }
+
+    /// Süren kronometrenin o güne düşen parçası
+    func livePart(on key: String, at date: Date) -> DayPart? {
+        DayMath.split(data.run, now: date.ms)[key]
+    }
+
+    func isIzin(_ key: String) -> Bool {
+        data.days[key]?.izin == true
+    }
+
+    func note(_ key: String) -> String {
+        data.days[key]?.note ?? ""
+    }
+
+    func setIzin(_ key: String, _ on: Bool) {
+        var info = data.days[key] ?? DayInfo()
+        info.izin = on ? true : nil
+        storeDay(key, info)
+    }
+
+    func setNote(_ key: String, _ text: String) {
+        var info = data.days[key] ?? DayInfo()
+        let t = String(text.prefix(2000))
+        info.note = t.isEmpty ? nil : t
+        storeDay(key, info)
+    }
+
+    func addManual(day: String, seconds: Int) {
+        guard seconds > 0 else { return }
+        data.sessions.append(StudySession(id: Self.uid(), day: day, s: nil, e: nil, dur: seconds, k: "man", at: Date().ms))
+        persist()
+    }
+
+    func setDuration(id: String, seconds: Int) {
+        guard seconds > 0, let i = data.sessions.firstIndex(where: { $0.id == id }) else { return }
+        data.sessions[i].dur = seconds
+        persist()
+    }
+
+    func deleteSession(id: String) {
+        data.sessions.removeAll { $0.id == id }
+        persist()
+    }
+
+    private func storeDay(_ key: String, _ info: DayInfo) {
+        if info.note == nil && info.izin != true {
+            data.days[key] = nil
+        } else {
+            data.days[key] = info
+        }
+        persist()
+    }
+
     // MARK: Düğmeler
 
     func start() {

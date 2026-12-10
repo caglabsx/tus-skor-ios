@@ -44,7 +44,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: true
-        UIAppFonts: [ChroniePixel.ttf, ChronieMini.ttf]
+        UIAppFonts: [ChroniePixel.ttf, ChronieMini.ttf, VT323-Regular.ttf]
         UILaunchScreen:
           UIColorName: LaunchBG
         UIUserInterfaceStyle: Dark

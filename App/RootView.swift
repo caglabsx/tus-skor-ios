@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum AppTab: Int, CaseIterable, Identifiable {
     case saat, takvim, grup, analiz, rekor
@@ -28,6 +29,10 @@ enum AppTab: Int, CaseIterable, Identifiable {
 
 struct RootView: View {
     @State private var tab: AppTab = .saat
+    @State private var month = MonthRef.of(DayKey.key(Date()))
+    @State private var day: DayRoute?
+    @State private var dialog: DayDialog?
+    @State private var editingNote = false
 
     var body: some View {
         ZStack {
@@ -36,28 +41,108 @@ struct RootView: View {
                 StarField()
             }
             VStack(spacing: 18) {
-                Group {
-                    if tab == .saat {
-                        StopwatchScreen(onOpen: { tab = $0 })
-                    } else {
-                        ComingSoonScreen(tab: tab)
-                    }
+                screen
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if !editingNote {
+                    // Not yazarken klavyenin üstünde durmasın
+                    NavBar(tab: tab, onSelect: selectTab)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                NavBar(tab: $tab)
             }
             .padding(.horizontal, 20)
             .padding(.top, 4)
+            if let current = dialog {
+                DialogLayer(onClose: closeDialog) {
+                    dialogView(current)
+                }
+                .id(current.id)
+            }
             ScanLines()
                 .fill(Color.white.opacity(0.035))
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
         }
     }
+
+    @ViewBuilder
+    private var screen: some View {
+        switch tab {
+        case .saat:
+            StopwatchScreen(onOpen: openShortcut)
+        case .takvim:
+            if let route = day {
+                DayScreen(route: route, editingNote: $editingNote, onBack: closeDay, onDialog: showDialog)
+                    .id(route.key)
+            } else {
+                CalendarScreen(month: $month) { key in
+                    day = DayRoute(key: key, from: .takvim)
+                }
+            }
+        default:
+            ComingSoonScreen(tab: tab)
+        }
+    }
+
+    @ViewBuilder
+    private func dialogView(_ d: DayDialog) -> some View {
+        switch d {
+        case .edit(let s):
+            DurationDialog(mode: .edit(s), onClose: closeDialog)
+        case .add(let key):
+            DurationDialog(mode: .add(key), onClose: closeDialog)
+        case .delete(let s):
+            DeleteDialog(session: s, onClose: closeDialog)
+        }
+    }
+
+    /// Alttaki sekme düğmeleri
+    private func selectTab(_ item: AppTab) {
+        hideKeyboard()
+        dialog = nil
+        day = nil
+        if item == .takvim {
+            month = MonthRef.of(DayKey.key(Date()))
+        }
+        tab = item
+    }
+
+    /// Kronometre ekranındaki kısayollar: BUGÜN bugünün sayfasını açar.
+    private func openShortcut(_ target: AppTab) {
+        if target == .takvim {
+            let today = DayKey.key(Date())
+            month = MonthRef.of(today)
+            day = DayRoute(key: today, from: .saat)
+        }
+        tab = target
+    }
+
+    private func closeDay() {
+        hideKeyboard()
+        guard let route = day else { return }
+        day = nil
+        if route.from == .saat {
+            tab = .saat
+        } else {
+            month = MonthRef.of(route.key)
+        }
+    }
+
+    private func showDialog(_ d: DayDialog) {
+        hideKeyboard()
+        dialog = d
+    }
+
+    private func closeDialog() {
+        dialog = nil
+    }
+
+    private func hideKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
 }
 
 struct NavBar: View {
-    @Binding var tab: AppTab
+    let tab: AppTab
+    let onSelect: (AppTab) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -67,7 +152,7 @@ struct NavBar: View {
             HStack(spacing: 4) {
                 ForEach(AppTab.allCases) { item in
                     Button {
-                        tab = item
+                        onSelect(item)
                     } label: {
                         VStack(spacing: 9) {
                             PixelArt(sprite: item.icon, unit: 3, tint: item == tab ? Pal.yellow : Pal.grey)
@@ -82,6 +167,7 @@ struct NavBar: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(item.label)
+                    .accessibilityAddTraits(item == tab ? AccessibilityTraits.isSelected : [])
                 }
             }
             .padding(.top, 12)

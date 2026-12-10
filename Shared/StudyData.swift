@@ -83,10 +83,34 @@ enum DayKey {
         key(Date(timeIntervalSince1970: ms / 1000))
     }
 
-    private static func parts(_ key: String) -> (Int, Int, Int) {
+    static func parts(_ key: String) -> (y: Int, m: Int, d: Int) {
         let p = key.split(separator: "-").compactMap { Int($0) }
-        guard p.count == 3 else { return (2000, 1, 1) }
+        guard p.count == 3, (1...12).contains(p[1]) else { return (2000, 1, 1) }
         return (p[0], p[1], p[2])
+    }
+
+    static func make(_ y: Int, _ m: Int, _ d: Int) -> String {
+        String(format: "%04d-%02d-%02d", y, m, d)
+    }
+
+    private static func noon(_ y: Int, _ m: Int, _ d: Int) -> Date {
+        var c = DateComponents()
+        c.year = y
+        c.month = m
+        c.day = d
+        c.hour = 12
+        return calendar.date(from: c) ?? Date()
+    }
+
+    static func daysInMonth(y: Int, m: Int) -> Int {
+        calendar.range(of: .day, in: .month, for: noon(y, m, 1))?.count ?? 30
+    }
+
+    /// Haftanın günü: 0 = pazartesi ... 6 = pazar
+    static func weekdayIndex(_ key: String) -> Int {
+        let p = parts(key)
+        let wd = calendar.component(.weekday, from: noon(p.y, p.m, p.d))   // 1 = pazar
+        return (wd + 5) % 7
     }
 
     /// Verilen günün bir sonraki gününün 04:00'ı (milisaniye)
