@@ -111,16 +111,53 @@ struct TimerRow: View {
         HStack(alignment: .center, spacing: 8) {
             LiveTimer(state: state, size: 24, shadow: 3)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button(intent: ToggleTimerIntent()) {
-                PixelArt(sprite: state.running ? .c2YPause : .c2GPlay, unit: 2)
+            // Toggle: iOS düğmenin görünümünü dokunulduğu anda değiştirir, uygulama arkadan yetişir.
+            Toggle(isOn: state.running, intent: ToggleTimerIntent(value: !state.running)) {
+                Text(state.running ? "Duraklat" : "Devam et")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(state.running ? "Duraklat" : "Devam et")
+            .toggleStyle(PlayPauseToggleStyle())
         }
     }
 }
 
-/// Çalışırken sistem saatiyle kendi kendine ilerleyen sayaç; moladayken sabit süre.
+struct PlayPauseToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            PixelArt(sprite: configuration.isOn ? .c2YPause : .c2GPlay, unit: 2)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(configuration.isOn ? "Duraklat" : "Devam et")
+    }
+}
+
+/// Saat:dakika:saniye. Çalışırken sistem saatiyle kendi kendine ilerler; moladayken sabit durur.
+struct LiveClockText: View {
+    let state: ChronieAttributes.ContentState
+    let font: Font
+
+    var body: some View {
+        if state.running {
+            if #available(iOS 18.0, *) {
+                Text(.currentDate,
+                     format: SystemFormatStyle.Stopwatch(startingAt: state.timerStart,
+                                                         showsHours: true,
+                                                         maxFieldCount: 3,
+                                                         maxPrecision: .seconds(1)))
+                    .font(font)
+            } else {
+                Text(timerInterval: state.timerStart...Date.distantFuture, countsDown: false)
+                    .font(font)
+            }
+        } else {
+            Text(TimeText.hms(state.elapsed))
+                .font(font)
+        }
+    }
+}
+
+/// Kilit ekranındaki büyük sayaç (kırmızı piksel gölgeli).
 struct LiveTimer: View {
     let state: ChronieAttributes.ContentState
     let size: CGFloat
@@ -128,53 +165,28 @@ struct LiveTimer: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            timerText
+            LiveClockText(state: state, font: .pixel(size))
                 .foregroundColor(Pal.red)
                 .offset(x: shadow, y: shadow)
-            timerText
+            LiveClockText(state: state, font: .pixel(size))
                 .foregroundColor(Pal.yellow)
         }
-    }
-
-    @ViewBuilder
-    private var timerText: some View {
-        if state.running {
-            Text(timerInterval: state.timerStart...Date.distantFuture, countsDown: false)
-                .font(.pixel(size))
-                .multilineTextAlignment(.leading)
-        } else {
-            Text(TimeText.hmsShort(state.elapsed))
-                .font(.pixel(size))
-        }
+        .multilineTextAlignment(.leading)
+        .lineLimit(1)
     }
 }
 
-/// Dynamic Island'ın sağ tarafı: 3x5 piksel rakamlarla saat:dakika.
+/// Dynamic Island'ın sağ tarafı: 3x5 piksel rakamlarla 00:12:40.
+/// Bir piksel 5/3 nokta: 3x ekranda tam 5 piksele denk gelir, genişlik ~47 nokta (sınır ~52).
 struct CompactTime: View {
     let state: ChronieAttributes.ContentState
 
     var body: some View {
-        Group {
-            if state.running {
-                if #available(iOS 18.0, *) {
-                    Text(.currentDate,
-                         format: SystemFormatStyle.Stopwatch(startingAt: state.timerStart,
-                                                             showsHours: true,
-                                                             maxFieldCount: 2,
-                                                             maxPrecision: .seconds(1)))
-                        .font(.mini(15))
-                } else {
-                    Text(timerInterval: state.timerStart...Date.distantFuture, countsDown: false)
-                        .font(.mini(10))
-                }
-            } else {
-                Text(TimeText.hmShort(state.elapsed))
-                    .font(.mini(15))
-            }
-        }
-        .foregroundColor(state.running ? Pal.yellow : Pal.yellowDim)
-        .multilineTextAlignment(.trailing)
-        .frame(maxWidth: 52, alignment: .trailing)
+        LiveClockText(state: state, font: .mini(25.0 / 3.0))
+            .foregroundColor(state.running ? Pal.yellow : Pal.yellowDim)
+            .multilineTextAlignment(.trailing)
+            .lineLimit(1)
+            .frame(maxWidth: 52, alignment: .trailing)
     }
 }
 

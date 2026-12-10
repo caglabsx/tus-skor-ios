@@ -71,12 +71,12 @@ final class StopwatchEngine: ObservableObject {
         endLiveActivities()
     }
 
-    /// Kilit ekranı / Dynamic Island düğmesi: çalışıyorsa duraklat, moladaysa sürdür.
-    func toggleFromIntent() async {
-        switch phase {
-        case .running: pauseCore()
-        case .paused: startCore()
-        case .idle: break
+    /// Kilit ekranı / Dynamic Island düğmesi: istenen duruma geç (true: çalış, false: mola).
+    func setRunningFromIntent(_ running: Bool) async {
+        if running, phase == .paused {
+            startCore()
+        } else if !running, phase == .running {
+            pauseCore()
         }
         if phase == .idle {
             for activity in Activity<ChronieAttributes>.activities {
