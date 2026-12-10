@@ -15,9 +15,11 @@ platform :ios do
       in_house: false
     )
 
-    # Kilit ekranı eklentisinin kimliği Apple'da yoksa oluştur
-    ensure_bundle_id(APP_ID, "Chronie")
-    ensure_bundle_id(EXT_ID, "Chronie Live Activity")
+    # Paket kimlikleri ilk derlemede oluşturuldu; yeniden denetlemek için ENSURE_BUNDLE_IDS=1
+    if ENV["ENSURE_BUNDLE_IDS"] == "1"
+      ensure_bundle_id(APP_ID, "Chronie")
+      ensure_bundle_id(EXT_ID, "Chronie Live Activity")
+    end
 
     # Geçici anahtarlık; sertifika ve profiller şifreli olarak deponun "certs" dalında durur
     setup_ci
@@ -72,4 +74,7 @@ def ensure_bundle_id(identifier, name)
     UI.important("Paket kimliği oluşturuluyor: #{identifier}")
     Spaceship::ConnectAPI::BundleId.create(name: name, identifier: identifier, platform: "IOS")
   end
+rescue StandardError => e
+  # Kimlikler ilk derlemede oluşturuldu; Apple sunucusu geçici hata verirse bu adım atlanır.
+  UI.important("Paket kimliği denetlenemedi (#{e.message.lines.first&.strip}); devam ediliyor: #{identifier}")
 end
