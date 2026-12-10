@@ -84,7 +84,7 @@ final class StopwatchEngine: ObservableObject {
             }
             return
         }
-        let content = ActivityContent(state: contentState(at: Date()), staleDate: nil)
+        let content = makeContent(at: Date())
         for activity in Activity<ChronieAttributes>.activities {
             await activity.update(content)
         }
@@ -162,12 +162,23 @@ final class StopwatchEngine: ObservableObject {
                                               elapsed: Int(active))
     }
 
+    /// Çalışırken, toplam süre 10 saate vardığı an "eskimiş" sayılır; Dynamic Island o an
+    /// küçük rakamlara geçer ki "10:00" sığsın (uygulama o anda çalışmıyor olsa bile).
+    private func makeContent(at date: Date) -> ActivityContent<ChronieAttributes.ContentState> {
+        let state = contentState(at: date)
+        var stale: Date? = nil
+        if state.running && state.elapsed < 36_000 {
+            stale = state.timerStart.addingTimeInterval(36_000)
+        }
+        return ActivityContent(state: state, staleDate: stale)
+    }
+
     private func syncLiveActivity(startIfNeeded: Bool) {
         if phase == .idle {
             endLiveActivities()
             return
         }
-        let content = ActivityContent(state: contentState(at: Date()), staleDate: nil)
+        let content = makeContent(at: Date())
         let current = Activity<ChronieAttributes>.activities
         if current.isEmpty {
             guard startIfNeeded, ActivityAuthorizationInfo().areActivitiesEnabled else { return }

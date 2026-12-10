@@ -40,7 +40,8 @@ struct ChronieLiveActivity: Widget {
                     PixelArt(sprite: .miniPause, unit: 2.5)
                 }
             } compactTrailing: {
-                CompactTime(state: context.state)
+                CompactTime(state: context.state,
+                            small: context.isStale || context.state.elapsed >= 36_000)
             } minimal: {
                 if context.state.running {
                     PixelArt(sprite: .miniWatch, unit: 1.5)
@@ -132,7 +133,11 @@ struct PlayPauseToggleStyle: ToggleStyle {
     }
 }
 
-/// Saat:dakika:saniye. Çalışırken sistem saatiyle kendi kendine ilerler; moladayken sabit durur.
+/// Saat biçimleri her dilde ":" ile ve Latin rakamlarla yazılsın.
+private let clockLocale = Locale(identifier: "en_US_POSIX")
+
+/// 00:12:40. Çalışırken sistem saatiyle kendi kendine ilerler; moladayken sabit durur.
+/// Saat hanesi bir saatin altında da görünür (iOS'un kronometre biçimi bunu göstermiyordu).
 struct LiveClockText: View {
     let state: ChronieAttributes.ContentState
     let font: Font
@@ -140,11 +145,11 @@ struct LiveClockText: View {
     var body: some View {
         if state.running {
             if #available(iOS 18.0, *) {
-                Text(.currentDate,
-                     format: SystemFormatStyle.Stopwatch(startingAt: state.timerStart,
-                                                         showsHours: true,
-                                                         maxFieldCount: 3,
-                                                         maxPrecision: .seconds(1)))
+                Text(.durationOffset(to: state.timerStart),
+                     format: Duration.TimeFormatStyle(pattern: .hourMinuteSecond(padHourToLength: 2,
+                                                                                 fractionalSecondsLength: 0,
+                                                                                 roundFractionalSeconds: .down),
+                                                      locale: clockLocale))
                     .font(font)
             } else {
                 Text(timerInterval: state.timerStart...Date.distantFuture, countsDown: false)
@@ -176,17 +181,33 @@ struct LiveTimer: View {
     }
 }
 
-/// Dynamic Island'ın sağ tarafı: 3x5 piksel rakamlarla 00:12:40.
-/// Bir piksel 5/3 nokta: 3x ekranda tam 5 piksele denk gelir, genişlik ~47 nokta (sınır ~52).
+/// Dynamic Island'ın sağ tarafı: ilk tasarımdaki gibi 3x5 piksel rakamlarla saat:dakika (2:12).
+/// Bir piksel 3 nokta (15 pt yazı). 10 saati geçince "10:12" sığsın diye bir piksel 8/3 noktaya iner.
 struct CompactTime: View {
     let state: ChronieAttributes.ContentState
+    /// 10 saat ve üstü (ya da canlı etkinlik o ana vardığı için "eskimiş" sayıldı)
+    let small: Bool
 
     var body: some View {
-        LiveClockText(state: state, font: .mini(25.0 / 3.0))
-            .foregroundColor(state.running ? Pal.yellow : Pal.yellowDim)
-            .multilineTextAlignment(.trailing)
-            .lineLimit(1)
-            .frame(maxWidth: 52, alignment: .trailing)
+        Group {
+            if state.running {
+                if #available(iOS 18.0, *) {
+                    Text(.durationOffset(to: state.timerStart),
+                         format: Duration.TimeFormatStyle(pattern: .hourMinute(padHourToLength: 1, roundSeconds: .down),
+                                                          locale: clockLocale))
+                } else {
+                    Text(timerInterval: state.timerStart...Date.distantFuture, countsDown: false)
+                        .font(.mini(25.0 / 3.0))
+                }
+            } else {
+                Text(TimeText.hmShort(state.elapsed))
+            }
+        }
+        .font(.mini(small ? 40.0 / 3.0 : 15))
+        .foregroundColor(state.running ? Pal.yellow : Pal.yellowDim)
+        .multilineTextAlignment(.trailing)
+        .lineLimit(1)
+        .frame(width: 52, alignment: .trailing)
     }
 }
 
