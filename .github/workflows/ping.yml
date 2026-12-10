@@ -1,0 +1,9 @@
+name: ping
+on:
+  push:
+    branches: [ci-ping]
+jobs:
+  ubuntu:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "ubuntu ok"
