@@ -1,0 +1,167 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Yedek dosyası: {"app": "chronie", "v": 1, "exported": "...", "data": {...}}
+struct BackupFile: Codable {
+    var app: String
+    var v: Int
+    var exported: String
+    var data: StudyData
+}
+
+enum Backup {
+    static func encode(_ data: StudyData) throws -> Data {
+        let file = BackupFile(app: "chronie", v: 1, exported: ISO8601DateFormatter().string(from: Date()), data: data)
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.sortedKeys]
+        return try enc.encode(file)
+    }
+
+    /// Chronie yedeği, web sürümünün (TUS Skor) yedeği ya da doğrudan kayıt dosyası
+    static func decode(_ raw: Data) throws -> StudyData {
+        let dec = JSONDecoder()
+        if let file = try? dec.decode(BackupFile.self, from: raw) {
+            return file.data
+        }
+        guard let obj = try JSONSerialization.jsonObject(with: raw) as? [String: Any], obj["sessions"] != nil else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        return try dec.decode(StudyData.self, from: raw)
+    }
+
+    static func read(_ url: URL) throws -> StudyData {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer {
+            if scoped {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+        return try decode(Data(contentsOf: url))
+    }
+}
+
+struct BackupDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+
+    let data: StudyData
+
+    init(data: StudyData) {
+        self.data = data
+    }
+
+    init(configuration: ReadConfiguration) throws {
+        guard let raw = configuration.file.regularFileContents else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        data = try Backup.decode(raw)
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: try Backup.encode(data))
+    }
+}
+
+/// AYARLAR: SAVE POINT yedeği ve sürüm
+struct SettingsScreen: View {
+    @EnvironmentObject var engine: StopwatchEngine
+    let onBack: () -> Void
+    let onDialog: (AppDialog) -> Void
+    @State var exporting = false
+    @State var importing = false
+    @State var document: BackupDocument? = nil
+
+    private var version: String {
+        let info = Bundle.main.infoDictionary
+        let v = info?["CFBundleShortVersionString"] as? String ?? "1.0"
+        let b = info?["CFBundleVersion"] as? String ?? "1"
+        return "\(v) (\(b))"
+    }
+
+    var body: some View {
+        let today = DayKey.key(Date())
+        let last = engine.data.lastBackup.map { "SON YEDEK · " + DayFormat.short(DayKey.key(ms: $0), today: today) }
+        ScrollView {
+            VStack(spacing: 14) {
+                HStack {
+                    BackLink(label: "SAAT", action: onBack)
+                    Spacer()
+                }
+                ShadowText(text: "AYARLAR", size: 16, color: Pal.yellow, shadow: Pal.red, offset: 2)
+                VStack(spacing: 10) {
+                    HStack {
+                        HStack(spacing: 8) {
+                            PixelArt(sprite: .disk, unit: 2, tint: Pal.yellow)
+                            Text("SAVE POINT")
+                                .foregroundColor(Pal.red)
+                        }
+                        Spacer()
+                        Text(verbatim: last ?? "HENÜZ YEDEK YOK")
+                            .foregroundColor(Pal.grey)
+                    }
+                    .font(.pixel(8))
+                    .padding(.top, 4)
+                    Text(verbatim: "Kayıtlarını dosya olarak saklar. iCloud Drive'a kaydedersen telefonun değişse de kaybolmaz.")
+                        .font(.custom("VT323-Regular", fixedSize: 20))
+                        .foregroundColor(Color(rgb: 0xb8b8d0))
+                        .lineSpacing(3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 12) {
+                        Button("YEDEK AL") {
+                            document = BackupDocument(data: engine.data)
+                            exporting = true
+                        }
+                        .buttonStyle(PillButtonStyle(kind: .primary))
+                        .fileExporter(isPresented: $exporting, document: document, contentType: .json,
+                                      defaultFilename: "Chronie-Yedek-\(today)") { result in
+                            if case .success = result {
+                                engine.markBackup()
+                            }
+                        }
+                        Button("YEDEKTEN YÜKLE") {
+                            importing = true
+                        }
+                        .buttonStyle(PillButtonStyle(kind: .secondary))
+                        .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .plainText]) { result in
+                            switch result {
+                            case .success(let url):
+                                do {
+                                    onDialog(.restore(try Backup.read(url)))
+                                } catch {
+                                    onDialog(.notice("YEDEK OKUNAMADI", "Bu dosya bir Chronie yedeği değil ya da bozulmuş."))
+                                }
+                            case .failure:
+                                break
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .pixelBox(EdgeInsets(top: 8, leading: 12, bottom: 14, trailing: 12))
+                VStack(spacing: 0) {
+                    Text("HAKKINDA")
+                        .font(.pixel(8))
+                        .foregroundColor(Pal.red)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 4)
+                        .padding(.bottom, 6)
+                    HStack {
+                        Text("SÜRÜM")
+                            .foregroundColor(.white)
+                        Spacer()
+                        Text(verbatim: version)
+                            .foregroundColor(Pal.grey)
+                    }
+                    .font(.pixel(9))
+                    .frame(height: 40)
+                    .accessibilityElement(children: .combine)
+                }
+                .frame(maxWidth: .infinity)
+                .pixelBox(EdgeInsets(top: 8, leading: 12, bottom: 2, trailing: 12))
+            }
+            .padding(.top, 2)
+            .padding(.bottom, 16)
+        }
+        .scrollIndicators(.hidden)
+    }
+}

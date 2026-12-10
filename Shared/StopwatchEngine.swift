@@ -133,6 +133,101 @@ final class StopwatchEngine: ObservableObject {
         persist()
     }
 
+    // MARK: Bitirdiklerim
+
+    /// Eklenme sırasıyla (1. en eski)
+    var doneItems: [DoneItem] {
+        (data.done ?? []).sorted { $0.at < $1.at }
+    }
+
+    func addDone(_ title: String) {
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        var list = data.done ?? []
+        list.append(DoneItem(id: Self.uid(), t: String(t.prefix(80)), at: Date().ms))
+        data.done = list
+        persist()
+    }
+
+    func deleteDone(id: String) {
+        data.done = (data.done ?? []).filter { $0.id != id }
+        persist()
+    }
+
+    // MARK: SAVE POINT
+
+    func markBackup() {
+        data.lastBackup = Date().ms
+        persist()
+    }
+
+    /// Yedekten yükle: telefondaki kayıtların yerine geçer (öncekiler ayrı bir dosyada saklanır).
+    func replaceData(_ new: StudyData) {
+        StudyStore.saveCopy(data, name: "chronie-data-before-restore.json")
+        data = new
+        persist()
+        autoCommitIfNeeded()
+        if phase == .idle {
+            endLiveActivities()
+        } else {
+            syncLiveActivity(startIfNeeded: true)
+        }
+    }
+
+    // MARK: NEW HIGH SCORE ve CONTINUE?
+
+    /// Web sürümündeki gibi: 30 dakikadan kısa eski rekorlar için gösterilmez.
+    static let highScoreMin = 1800
+    /// Kronometre 4 saat hiç durmadan çalışırsa CONTINUE? sorulur.
+    static let continueAfterMs: Double = 4 * 3_600_000
+
+    /// Kronometre açıkken bugün önceki en iyi günü geçtiyse (günde bir kez): gün ve eski rekor
+    func pendingHighScore(at date: Date) -> (day: String, previous: Int)? {
+        guard phase != .idle else { return nil }
+        let today = DayKey.key(date)
+        guard data.hsShown != today else { return nil }
+        let totals = dayTotals(at: date)
+        var previous = 0
+        for (k, v) in totals where k != today {
+            previous = max(previous, v)
+        }
+        guard previous >= Self.highScoreMin, (totals[today] ?? 0) > previous else { return nil }
+        return (today, previous)
+    }
+
+    func markHighScoreShown(_ day: String) {
+        data.hsShown = day
+        persist()
+    }
+
+    /// CONTINUE? sorusunun anı (milisaniye): son başlatmadan ya da son "DEVAM"dan 4 saat sonra
+    func continueDue(at date: Date) -> Double? {
+        guard let run = data.run, run.isRunning, let last = run.segs.last, let start = last.first ?? nil else {
+            return nil
+        }
+        let due = max(start, run.chk ?? 0) + Self.continueAfterMs
+        return date.ms >= due ? due : nil
+    }
+
+    /// DEVAM: 4 saatlik süre yeniden başlar.
+    func continueYes() {
+        guard var run = data.run else { return }
+        run.chk = Date().ms
+        data.run = run
+        persist()
+    }
+
+    /// MOLA VER ya da cevap yok: kronometre sorunun sorulduğu anda molaya alınır.
+    func pauseAt(_ ms: Double) {
+        guard var run = data.run, run.isRunning, !run.segs.isEmpty else { return }
+        let i = run.segs.count - 1
+        let begin: Double = (run.segs[i].first ?? nil) ?? ms
+        run.segs[i] = [begin, max(begin, min(ms, Date().ms))]
+        data.run = run
+        persist()
+        syncLiveActivity(startIfNeeded: false)
+    }
+
     private func storeDay(_ key: String, _ info: DayInfo) {
         if info.note == nil && info.izin != true {
             data.days[key] = nil
@@ -195,9 +290,10 @@ final class StopwatchEngine: ObservableObject {
         if var run = data.run {
             if run.isRunning { return }
             run.segs.append([now, nil])
+            run.chk = now
             data.run = run
         } else {
-            data.run = RunState(segs: [[now, nil]], chk: nil)
+            data.run = RunState(segs: [[now, nil]], chk: now)
         }
         persist()
     }

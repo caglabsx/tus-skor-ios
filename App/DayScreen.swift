@@ -10,9 +10,8 @@ struct DayRoute: Equatable {
 struct DayScreen: View {
     @EnvironmentObject var engine: StopwatchEngine
     let route: DayRoute
-    @Binding var editingNote: Bool
     let onBack: () -> Void
-    let onDialog: (DayDialog) -> Void
+    let onDialog: (AppDialog) -> Void
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: engine.phase == .running ? 1 : 30)) { context in
@@ -83,7 +82,7 @@ struct DayScreen: View {
             }
             .frame(maxWidth: .infinity)
             .pixelBox(EdgeInsets(top: 12, leading: 12, bottom: 10, trailing: 4))
-            NoteField(dayKey: key, editing: $editingNote)
+            NoteField(dayKey: key)
             AddTimeButton {
                 onDialog(.add(key))
             }
@@ -265,7 +264,6 @@ struct LiveRow: View {
 struct NoteField: View {
     @EnvironmentObject var engine: StopwatchEngine
     let dayKey: String
-    @Binding var editing: Bool
     @State var text = ""
     @FocusState var focused: Bool
 
@@ -308,12 +306,6 @@ struct NoteField: View {
             if newValue != engine.note(dayKey) {
                 engine.setNote(dayKey, newValue)
             }
-        }
-        .onChange(of: focused) { _, isFocused in
-            editing = isFocused
-        }
-        .onDisappear {
-            editing = false
         }
     }
 }

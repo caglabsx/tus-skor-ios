@@ -79,6 +79,13 @@ S['cat'] = from_rects(13, 10, [
     ('#ff8fc7', [(1, 1, 1, 1), (11, 1, 1, 1), (1, 6, 2, 1), (10, 6, 2, 1), (6, 6, 1, 1)]),
     ('#2a1f4d', [(2, 4, 1, 1), (4, 4, 1, 1), (3, 5, 1, 1), (8, 4, 1, 1), (10, 4, 1, 1), (9, 5, 1, 1), (5, 7, 1, 1), (7, 7, 1, 1)])])
 
+# Kronometre ekranındaki ayarlar düğmesi: atari kolu
+JOY_ROWS = ['...RRR...', '..RRRRR..', '..RRRRR..', '...RRR...', '....G....', '....G....', '..YYGYY..', '.YYYYYYY.',
+            'YYDYYYDYY', 'YYYYYYYYY']
+JOY_COL = {'Y': '#ffd400', 'D': '#3a2e00', 'G': '#8c8ca8', 'R': '#ff3b3b'}
+S['joystick'] = from_rects(9, 10, [(JOY_COL[ch], [(x, y, 1, 1) for y, row in enumerate(JOY_ROWS)
+                                                   for x, v in enumerate(row) if v == ch]) for ch in 'YDGR'])
+
 # Kilit ekranı ve Dynamic Island: küçük saat ve mola işareti
 WATCH_BODY = [(4, 0, 3, 1), (5, 1, 1, 1), (3, 2, 5, 1), (2, 3, 7, 1), (1, 4, 9, 4), (2, 8, 7, 1), (3, 9, 5, 1)]
 WATCH_HAND = [(5, 4, 1, 3), (6, 6, 2, 1)]
@@ -104,6 +111,10 @@ MONO = {
     'plus_s': (5, 5, [(2, 0, 1, 5), (0, 2, 5, 1)]),
     'x_s': (5, 5, [(0, 0, 1, 1), (4, 0, 1, 1), (1, 1, 1, 1), (3, 1, 1, 1), (2, 2, 1, 1), (1, 3, 1, 1), (3, 3, 1, 1),
                    (0, 4, 1, 1), (4, 4, 1, 1)]),
+    'up_s': (5, 3, [(2, 0, 1, 1), (1, 1, 3, 1), (0, 2, 5, 1)]),
+    'down_s': (5, 3, [(0, 0, 5, 1), (1, 1, 3, 1), (2, 2, 1, 1)]),
+    'flag': (7, 7, [(0, 0, 5, 1), (0, 1, 7, 1), (0, 2, 5, 1), (0, 3, 1, 4)]),
+    'disk': (7, 8, [(0, 0, 6, 1), (0, 1, 1, 7), (6, 1, 1, 7), (1, 7, 5, 1), (2, 1, 3, 2), (2, 5, 3, 2)]),
 }
 for name, (W, H, rects) in MONO.items():
     S[name] = from_rects(W, H, [('#ffffff', rects)])

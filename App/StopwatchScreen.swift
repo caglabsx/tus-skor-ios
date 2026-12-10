@@ -6,10 +6,22 @@ private let unitU: CGFloat = 4.75
 struct StopwatchScreen: View {
     @EnvironmentObject var engine: StopwatchEngine
     let onOpen: (AppTab) -> Void
+    let onSettings: () -> Void
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             screen(now: context.date)
+        }
+        .overlay(alignment: .topTrailing) {
+            // Ayarlar: sağ üstte atari kolu
+            Button(action: onSettings) {
+                PixelArt(sprite: .joystick, unit: 2)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Ayarlar")
+            .offset(x: 12, y: -11)
         }
     }
 

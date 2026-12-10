@@ -56,6 +56,12 @@ extension Sprite {
         SpriteLayer(0xff8fc7, [1, 1, 1, 1, 11, 1, 1, 1, 1, 6, 2, 1, 6, 6, 1, 1, 10, 6, 2, 1]),
         SpriteLayer(0x2a1f4d, [2, 4, 1, 1, 4, 4, 1, 1, 8, 4, 1, 1, 10, 4, 1, 1, 3, 5, 1, 1, 9, 5, 1, 1, 5, 7, 1, 1, 7, 7, 1, 1])
     ])
+    static let joystick = Sprite(w: 9, h: 10, layers: [
+        SpriteLayer(0xffd400, [2, 6, 2, 1, 5, 6, 2, 1, 1, 7, 7, 1, 0, 8, 2, 1, 3, 8, 3, 1, 7, 8, 2, 1, 0, 9, 9, 1]),
+        SpriteLayer(0x3a2e00, [2, 8, 1, 1, 6, 8, 1, 1]),
+        SpriteLayer(0x8c8ca8, [4, 4, 1, 1, 4, 5, 1, 1, 4, 6, 1, 1]),
+        SpriteLayer(0xff3b3b, [3, 0, 3, 1, 2, 1, 5, 1, 2, 2, 5, 1, 3, 3, 3, 1])
+    ])
     static let miniWatch = Sprite(w: 12, h: 11, layers: [
         SpriteLayer(0xff3b3b, [6, 1, 2, 1, 10, 5, 1, 1, 10, 6, 1, 1, 10, 7, 1, 1, 9, 8, 2, 1, 8, 9, 2, 1, 4, 10, 5, 1]),
         SpriteLayer(0xffd400, [4, 0, 3, 1, 5, 1, 1, 1, 3, 2, 5, 1, 2, 3, 7, 1, 1, 4, 4, 1, 6, 4, 4, 1, 1, 5, 4, 1, 6, 5, 4, 1, 1, 6, 4, 1, 8, 6, 2, 1, 1, 7, 9, 1, 2, 8, 7, 1, 3, 9, 5, 1]),
@@ -104,5 +110,17 @@ extension Sprite {
     ])
     static let xS = Sprite(w: 5, h: 5, layers: [
         SpriteLayer(0xffffff, [0, 0, 1, 1, 4, 0, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 2, 2, 1, 1, 1, 3, 1, 1, 3, 3, 1, 1, 0, 4, 1, 1, 4, 4, 1, 1])
+    ])
+    static let upS = Sprite(w: 5, h: 3, layers: [
+        SpriteLayer(0xffffff, [2, 0, 1, 1, 1, 1, 3, 1, 0, 2, 5, 1])
+    ])
+    static let downS = Sprite(w: 5, h: 3, layers: [
+        SpriteLayer(0xffffff, [0, 0, 5, 1, 1, 1, 3, 1, 2, 2, 1, 1])
+    ])
+    static let flag = Sprite(w: 7, h: 7, layers: [
+        SpriteLayer(0xffffff, [0, 0, 5, 1, 0, 1, 7, 1, 0, 2, 5, 1, 0, 3, 1, 1, 0, 4, 1, 1, 0, 5, 1, 1, 0, 6, 1, 1])
+    ])
+    static let disk = Sprite(w: 7, h: 8, layers: [
+        SpriteLayer(0xffffff, [0, 0, 6, 1, 0, 1, 1, 1, 2, 1, 3, 1, 6, 1, 1, 1, 0, 2, 1, 1, 2, 2, 3, 1, 6, 2, 1, 1, 0, 3, 1, 1, 6, 3, 1, 1, 0, 4, 1, 1, 6, 4, 1, 1, 0, 5, 1, 1, 2, 5, 3, 1, 6, 5, 1, 1, 0, 6, 1, 1, 2, 6, 3, 1, 6, 6, 1, 1, 0, 7, 7, 1])
     ])
 }

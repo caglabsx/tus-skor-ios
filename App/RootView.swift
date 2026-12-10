@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UIKit
 
@@ -31,27 +32,30 @@ struct RootView: View {
     @State private var tab: AppTab = .saat
     @State private var month = MonthRef.of(DayKey.key(Date()))
     @State private var day: DayRoute?
-    @State private var dialog: DayDialog?
-    @State private var editingNote = false
+    @State private var settingsOpen = false
+    @State private var rekorPage: RekorPage?
+    @State private var weekPage: String?
+    @State private var dialog: AppDialog?
+    @State private var keyboardUp = false
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            if tab == .saat {
+            if tab == .saat && !settingsOpen {
                 StarField()
             }
             VStack(spacing: 18) {
                 screen
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if !editingNote {
-                    // Not yazarken klavyenin üstünde durmasın
+                if !keyboardUp {
+                    // Yazı yazarken klavyenin üstünde durmasın
                     NavBar(tab: tab, onSelect: selectTab)
                 }
             }
             .padding(.horizontal, 20)
             .padding(.top, 4)
             if let current = dialog {
-                DialogLayer(onClose: closeDialog) {
+                DialogLayer(dismissible: current.dismissible, onClose: closeDialog) {
                     dialogView(current)
                 }
                 .id(current.id)
@@ -61,29 +65,65 @@ struct RootView: View {
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            keyboardUp = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardUp = false
+        }
+        .task { @MainActor in
+            // CONTINUE? ve NEW HIGH SCORE! denetimi (uygulama açıkken saniyede bir)
+            while !Task.isCancelled {
+                checkPopups()
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+            }
+        }
     }
 
     @ViewBuilder
     private var screen: some View {
         switch tab {
         case .saat:
-            StopwatchScreen(onOpen: openShortcut)
+            if settingsOpen {
+                SettingsScreen(onBack: { settingsOpen = false }, onDialog: showDialog)
+            } else {
+                StopwatchScreen(onOpen: openShortcut, onSettings: { settingsOpen = true })
+            }
         case .takvim:
             if let route = day {
-                DayScreen(route: route, editingNote: $editingNote, onBack: closeDay, onDialog: showDialog)
+                DayScreen(route: route, onBack: closeDay, onDialog: showDialog)
                     .id(route.key)
             } else {
                 CalendarScreen(month: $month) { key in
                     day = DayRoute(key: key, from: .takvim)
                 }
             }
-        default:
+        case .analiz:
+            if let ws = weekPage {
+                WeeklyScreen(weekStart: ws, onBack: { weekPage = nil })
+            } else {
+                AnalysisScreen(onWeek: { weekPage = $0 })
+            }
+        case .rekor:
+            if let route = day {
+                DayScreen(route: route, onBack: closeDay, onDialog: showDialog)
+                    .id(route.key)
+            } else if rekorPage == .badges {
+                BadgesScreen(onBack: { rekorPage = nil }, onBadge: { showDialog(.badge($0)) })
+            } else if rekorPage == .done {
+                DoneScreen(onBack: { rekorPage = nil }, onDialog: showDialog)
+            } else {
+                RecordsScreen(onOpenDay: { key in
+                    day = DayRoute(key: key, from: .rekor)
+                }, onPage: { rekorPage = $0 })
+            }
+        case .grup:
             ComingSoonScreen(tab: tab)
         }
     }
 
     @ViewBuilder
-    private func dialogView(_ d: DayDialog) -> some View {
+    private func dialogView(_ d: AppDialog) -> some View {
         switch d {
         case .edit(let s):
             DurationDialog(mode: .edit(s), onClose: closeDialog)
@@ -91,14 +131,31 @@ struct RootView: View {
             DurationDialog(mode: .add(key), onClose: closeDialog)
         case .delete(let s):
             DeleteDialog(session: s, onClose: closeDialog)
+        case .addDone:
+            AddDoneDialog(onClose: closeDialog)
+        case .deleteDone(let item):
+            DeleteDoneDialog(item: item, onClose: closeDialog)
+        case .badge(let badge):
+            BadgeDialog(badge: badge, onClose: closeDialog)
+        case .restore(let data):
+            RestoreDialog(data: data, onClose: closeDialog)
+        case .notice(let title, let text):
+            NoticeDialog(title: title, text: text, onClose: closeDialog)
+        case .highScore(let day, let previous):
+            HighScoreDialog(day: day, previous: previous, onClose: closeDialog)
+        case .continueRun(let due):
+            ContinueDialog(due: due, onClose: closeDialog)
         }
     }
 
-    /// Alttaki sekme düğmeleri
+    /// Alttaki sekme düğmeleri: sekmenin ana sayfasına döner.
     private func selectTab(_ item: AppTab) {
         hideKeyboard()
         dialog = nil
         day = nil
+        settingsOpen = false
+        rekorPage = nil
+        weekPage = nil
         if item == .takvim {
             month = MonthRef.of(DayKey.key(Date()))
         }
@@ -107,6 +164,8 @@ struct RootView: View {
 
     /// Kronometre ekranındaki kısayollar: BUGÜN bugünün sayfasını açar.
     private func openShortcut(_ target: AppTab) {
+        day = nil
+        rekorPage = nil
         if target == .takvim {
             let today = DayKey.key(Date())
             month = MonthRef.of(today)
@@ -121,18 +180,33 @@ struct RootView: View {
         day = nil
         if route.from == .saat {
             tab = .saat
-        } else {
+        } else if route.from == .takvim {
             month = MonthRef.of(route.key)
         }
     }
 
-    private func showDialog(_ d: DayDialog) {
+    private func showDialog(_ d: AppDialog) {
         hideKeyboard()
         dialog = d
     }
 
     private func closeDialog() {
         dialog = nil
+    }
+
+    /// Kronometre 4 saattir durmadan çalışıyorsa CONTINUE?, bugün rekor kırıldıysa NEW HIGH SCORE!
+    private func checkPopups() {
+        guard dialog == nil else { return }
+        let engine = StopwatchEngine.shared
+        let now = Date()
+        if let due = engine.continueDue(at: now) {
+            showDialog(.continueRun(due))
+            return
+        }
+        if let hs = engine.pendingHighScore(at: now) {
+            engine.markHighScoreShown(hs.day)
+            showDialog(.highScore(day: hs.day, previous: hs.previous))
+        }
     }
 
     private func hideKeyboard() {

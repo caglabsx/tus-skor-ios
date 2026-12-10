@@ -48,11 +48,40 @@ struct RunState: Codable, Equatable {
     }
 }
 
+/// Bitirilen büyük iş (BİTİRDİKLERİM)
+struct DoneItem: Codable, Identifiable, Equatable {
+    var id: String
+    /// İşin adı
+    var t: String
+    /// Eklendiği an (milisaniye)
+    var at: Double
+}
+
 struct StudyData: Codable, Equatable {
     var v: Int = 1
     var sessions: [StudySession] = []
     var days: [String: DayInfo] = [:]
     var run: RunState? = nil
+    /// Bitirilen büyük işler
+    var done: [DoneItem]? = nil
+    /// Son yedeğin alındığı an (milisaniye)
+    var lastBackup: Double? = nil
+    /// NEW HIGH SCORE penceresinin gösterildiği gün
+    var hsShown: String? = nil
+
+    init() {}
+
+    /// Eksik alanlar boş sayılır (eski ya da web sürümünden gelen yedekler için).
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        v = try c.decodeIfPresent(Int.self, forKey: .v) ?? 1
+        sessions = try c.decodeIfPresent([StudySession].self, forKey: .sessions) ?? []
+        days = try c.decodeIfPresent([String: DayInfo].self, forKey: .days) ?? [:]
+        run = try c.decodeIfPresent(RunState.self, forKey: .run)
+        done = try c.decodeIfPresent([DoneItem].self, forKey: .done)
+        lastBackup = try c.decodeIfPresent(Double.self, forKey: .lastBackup)
+        hsShown = try c.decodeIfPresent(String.self, forKey: .hsShown)
+    }
 }
 
 extension Date {
@@ -93,24 +122,52 @@ enum DayKey {
         String(format: "%04d-%02d-%02d", y, m, d)
     }
 
-    private static func noon(_ y: Int, _ m: Int, _ d: Int) -> Date {
-        var c = DateComponents()
-        c.year = y
-        c.month = m
-        c.day = d
-        c.hour = 12
-        return calendar.date(from: c) ?? Date()
+    /// 1970-01-01'den bu yana gün sayısı (takvim hesabı, saat diliminden bağımsız)
+    static func number(_ y: Int, _ m: Int, _ d: Int) -> Int {
+        let yy = m <= 2 ? y - 1 : y
+        let era = (yy >= 0 ? yy : yy - 399) / 400
+        let yoe = yy - era * 400
+        let doy = (153 * ((m + 9) % 12) + 2) / 5 + d - 1
+        let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+        return era * 146_097 + doe - 719_468
+    }
+
+    static func number(_ key: String) -> Int {
+        let p = parts(key)
+        return number(p.y, p.m, p.d)
+    }
+
+    static func key(number n: Int) -> String {
+        let z = n + 719_468
+        let era = (z >= 0 ? z : z - 146_096) / 146_097
+        let doe = z - era * 146_097
+        let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365
+        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+        let mp = (5 * doy + 2) / 153
+        let d = doy - (153 * mp + 2) / 5 + 1
+        let m = mp < 10 ? mp + 3 : mp - 9
+        let y = yoe + era * 400 + (m <= 2 ? 1 : 0)
+        return make(y, m, d)
+    }
+
+    /// Bir güne gün ekler: add("2026-12-31", 1) = "2027-01-01"
+    static func add(_ key: String, _ n: Int) -> String {
+        self.key(number: number(key) + n)
     }
 
     static func daysInMonth(y: Int, m: Int) -> Int {
-        calendar.range(of: .day, in: .month, for: noon(y, m, 1))?.count ?? 30
+        let next = m == 12 ? number(y + 1, 1, 1) : number(y, m + 1, 1)
+        return next - number(y, m, 1)
     }
 
     /// Haftanın günü: 0 = pazartesi ... 6 = pazar
     static func weekdayIndex(_ key: String) -> Int {
-        let p = parts(key)
-        let wd = calendar.component(.weekday, from: noon(p.y, p.m, p.d))   // 1 = pazar
-        return (wd + 5) % 7
+        ((number(key) + 3) % 7 + 7) % 7
+    }
+
+    /// Haftanın pazartesisi
+    static func weekStart(_ key: String) -> String {
+        add(key, -weekdayIndex(key))
     }
 
     /// Verilen günün bir sonraki gününün 04:00'ı (milisaniye)
@@ -173,6 +230,12 @@ enum StudyStore {
             return StudyData()
         }
         return data
+    }
+
+    /// Ayrı bir dosyaya kopya (yedekten yüklemeden önceki kayıtlar)
+    static func saveCopy(_ data: StudyData, name: String) {
+        guard let raw = try? JSONEncoder().encode(data) else { return }
+        try? raw.write(to: fileURL.deletingLastPathComponent().appendingPathComponent(name), options: [.atomic])
     }
 
     static func save(_ data: StudyData) {
