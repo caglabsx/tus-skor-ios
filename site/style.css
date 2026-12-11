@@ -26,3 +26,19 @@ p { font-size: 17px; line-height: 1.45; color: #d8d8f0; }
 .box p { font-size: 16px; }
 .small { font-family: "ChroniePixel", monospace; font-size: 8px; color: #8c8ca8; line-height: 1.8; }
 [hidden] { display: none !important; }
+/* Gizlilik ve destek sayfaları */
+main.doc { max-width: 560px; align-items: stretch; text-align: left; gap: 16px; padding-top: 48px; }
+main.doc > h1, main.doc > .date, main.doc > .home { align-self: center; text-align: center; }
+.doc h1 { font-size: 16px; }
+.doc h2 { font-family: "ChroniePixel", monospace; font-size: 10px; font-weight: 400; color: #ff3b3b; line-height: 1.8;
+          margin-top: 10px; }
+.doc p, .doc li { font-size: 16px; line-height: 1.55; color: #d8d8f0; }
+.doc ul { padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.doc a:not(.btn) { color: #ffd400; }
+.doc .date { font-family: "ChroniePixel", monospace; font-size: 8px; color: #8c8ca8; line-height: 1.8; }
+.doc .box .btn { margin-top: 6px; font-size: 10px; text-align: center; }
+.doc .box.en .px { color: #23d5ff; }
+.home { display: block; }
+.foot { display: flex; gap: 24px; justify-content: center; margin-top: 12px; }
+.foot a { font-family: "ChroniePixel", monospace; font-size: 8px; color: #8c8ca8; text-decoration: none; line-height: 2; }
+.doc .foot a { color: #8c8ca8; }

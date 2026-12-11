@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chronie · Gizlilik Politikası</title>
+<meta name="description" content="Chronie gizlilik politikası: hangi bilgilerin nerede tutulduğu ve nasıl silindiği.">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="doc">
+  <a href="/" class="home"><img class="logo" src="/apple-touch-icon.png" alt="Chronie ana sayfa"></a>
+  <h1>GİZLİLİK POLİTİKASI</h1>
+  <span class="date">SON GÜNCELLEME · 11 ARALIK 2026</span>
+
+  <div class="box lead">
+    <span class="px">KISACA</span>
+    <p>Chronie reklam göstermez, seni takip etmez ve analiz aracı kullanmaz. Çalışma kayıtların telefonunda durur. GRUP özelliğini kullanırsan grup bilgilerin telefonunda şifrelenip Apple'ın iCloud altyapısında saklanır; bu bilgileri geliştirici de okuyamaz.</p>
+  </div>
+
+  <h2>1. TELEFONUNDA TUTULANLAR</h2>
+  <p>Kronometre oturumların, günlük toplamların, notların, izin günlerin, BİTİRDİKLERİM listen, rozetlerin ve ayarların yalnızca telefonunda, Chronie'nin kendi alanında saklanır. Bu bilgiler geliştiriciye ya da başka birine gönderilmez. Chronie'yi silersen hepsi silinir.</p>
+
+  <h2>2. YEDEKLER (SAVE POINT)</h2>
+  <p>YEDEK AL'a bastığında kayıtların bir dosya olarak, senin seçtiğin yere (örneğin iCloud Drive'a) kaydedilir. Bu dosya tamamen senin kontrolündedir. İçinde grup davet anahtarların da bulunduğu için dosyayı başkalarıyla paylaşmamanı öneririz.</p>
+
+  <h2>3. GRUP</h2>
+  <p>Bir grup kurduğunda ya da bir gruba katıldığında şu bilgiler Apple'ın CloudKit hizmetinde, Chronie'ye ayrılmış ortak alanda saklanır:</p>
+  <ul>
+    <li>grubun adı ve kurucusunun oyuncu adı,</li>
+    <li>her üyenin oyuncu adı ve son 35 günün günlük çalışma toplamları,</li>
+    <li>kronometren çalışıyorsa, çalışmaya başladığın an (ÇALIŞTIĞIMI GÖSTER kapalıysa bu bilgi gönderilmez).</li>
+  </ul>
+  <p>Bu bilgiler gönderilmeden önce telefonunda şifrelenir (AES-256). Şifre anahtarı yalnızca davet bağlantısında ve grup üyelerinin telefonlarında bulunur; geliştiricide ya da Apple'da yoktur. Bu yüzden bu bilgileri yalnızca grubun üyeleri görebilir.</p>
+  <p>CloudKit her kaydı, onu oluşturan iCloud hesabına bağlı ama yalnızca Chronie'ye özel, anonim bir kimlikle işaretler. Bu kimlik adını, e-posta adresini ya da Apple hesabını göstermez. CloudKit onunla herkesin yalnızca kendi kaydını değiştirebilmesini sağlar; Chronie de onunla grubun kurucusunu ve senin kendi kaydını tanır.</p>
+  <p>GRUP için iPhone'unda iCloud'a giriş yapmış olman gerekir; grup bilgileri iCloud depolama alanından yer kaplamaz. Apple'ın iCloud verilerini nasıl işlediği <a href="https://www.apple.com/tr/legal/privacy/">Apple'ın gizlilik politikasında</a> anlatılır.</p>
+
+  <h2>4. DAVET BAĞLANTISI</h2>
+  <p>Davet bağlantıları bu siteye (chronie.caglabsx.workers.dev) gelir. Site Cloudflare'de barınır; her web sitesinde olduğu gibi Cloudflare, sayfayı açan cihazın IP adresi gibi teknik bağlantı bilgilerini güvenlik amacıyla işleyebilir. Grubun şifre anahtarı bağlantıda "#" işaretinden sonra durur; tarayıcılar bu kısmı sunucuya hiç göndermez.</p>
+
+  <h2>5. FOTOĞRAFLAR</h2>
+  <p>FOTOĞRAFLARA KAYDET'e bastığında Chronie yalnızca fotoğraf ekleme izni ister. Bu izinle fotoğraflarını göremez; sadece hazırladığı görseli Fotoğraflar'a ekler.</p>
+
+  <h2>6. KULLANILMAYANLAR</h2>
+  <p>Chronie'de reklam, analiz aracı, takip ya da üçüncü taraf yazılım kiti yoktur. Chronie konumunu, kişilerini, kamerayı ya da mikrofonu kullanmaz; hesap açtırmaz.</p>
+
+  <h2>7. BİLGİLERİNİ SİLMEK</h2>
+  <ul>
+    <li>Telefonundaki kayıtlar: Chronie'yi silmek hepsini siler.</li>
+    <li>Bir gruptan çıktığında oyuncu kaydın CloudKit'ten hemen silinir.</li>
+    <li>Kurucu grubu sildiğinde grup kaydı silinir; üyelerin kayıtları, uygulamalarını bir sonraki açışlarında silinir.</li>
+    <li>Gruptan çıkarıldığında kaydın, uygulamanı bir sonraki açışında silinir.</li>
+    <li>Silinmesini istediğin başka bir şey olursa bize yaz.</li>
+  </ul>
+
+  <h2>8. ÇOCUKLAR</h2>
+  <p>Chronie hiçbir yaştaki kullanıcıdan ad, e-posta ya da başka bir kişisel bilgi istemez.</p>
+
+  <h2>9. DEĞİŞİKLİKLER</h2>
+  <p>Bu politika değişirse yeni hâli bu sayfada, tarihiyle birlikte yayınlanır.</p>
+
+  <h2>10. İLETİŞİM</h2>
+  <p>Chronie'yi bağımsız bir geliştirici olarak Çağlar Tezcan geliştiriyor. Soruların için: <a href="mailto:chronielabs@gmail.com">chronielabs@gmail.com</a></p>
+
+  <div class="box en" lang="en">
+    <span class="px">IN ENGLISH</span>
+    <p>Chronie shows no ads, does no tracking and uses no analytics or third-party SDKs. Your study records stay on your iPhone. If you use GROUPS, your player name, your daily study totals for the last 35 days and, while your stopwatch runs, its start time are encrypted on your device (AES-256) and stored in the app's CloudKit public database. The key exists only in the invite link and on group members' devices, so neither the developer nor Apple can read this data. CloudKit marks each record with an anonymous, app-specific identifier of its iCloud creator. The invite page is hosted on Cloudflare, which may process technical connection data such as IP addresses; the group key is in the link's "#" part and is never sent to the server. Chronie asks only for add-only access to Photos, to save share images. To delete group data, leave or delete the group; deleting the app removes all local data. Contact: <a href="mailto:chronielabs@gmail.com">chronielabs@gmail.com</a></p>
+  </div>
+
+  <nav class="foot"><a href="/">ANA SAYFA</a><a href="/destek">DESTEK</a></nav>
+</main>
+</body>
+</html>
