@@ -2,10 +2,13 @@ import AppIntents
 import Foundation
 
 /// Kilit ekranı ve Dynamic Island'daki PAUSE/START düğmesi. Sistem bunu uygulamanın içinde çalıştırır.
-/// Düğme bir Toggle olduğu için iOS simgeyi dokunulduğu anda değiştirir; `value` istenen yeni durumdur.
-struct ToggleTimerIntent: LiveActivityIntent, SetValueIntent {
+/// `value`, düğmenin gösterdiği komuttur (true: başlat, false: duraklat); kronometre zaten o
+/// durumdaysa bir şey değişmez, kilit ekranı yalnızca tazelenir.
+struct ToggleTimerIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Kronometreyi duraklat veya sürdür"
     static var description = IntentDescription("Chronie kronometresini kilit ekranından duraklatır ya da sürdürür.")
+    /// Telefon kilitliyken de çalışabilsin (iOS yine de kimlik doğrulaması isteyebilir).
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 
     /// true: çalışsın, false: mola
     @Parameter(title: "Çalışıyor", default: false)

@@ -112,24 +112,15 @@ struct TimerRow: View {
         HStack(alignment: .center, spacing: 8) {
             LiveTimer(state: state, size: 24, shadow: 3)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            // Toggle: iOS düğmenin görünümünü dokunulduğu anda değiştirir, uygulama arkadan yetişir.
-            Toggle(isOn: state.running, intent: ToggleTimerIntent(value: !state.running)) {
-                Text(state.running ? "Duraklat" : "Devam et")
+            // Düz düğme: simge her zaman gerçek durumu gösterir ve gördüğün komutu gönderir.
+            // (Toggle, Face ID beklerken simgeyi önceden çeviriyordu; onay iptal edilince ters kalıyordu.)
+            Button(intent: ToggleTimerIntent(value: !state.running)) {
+                PixelArt(sprite: state.running ? .c2YPause : .c2GPlay, unit: 2)
+                    .contentShape(Rectangle())
             }
-            .toggleStyle(PlayPauseToggleStyle())
+            .buttonStyle(.plain)
+            .accessibilityLabel(state.running ? "Duraklat" : "Devam et")
         }
-    }
-}
-
-struct PlayPauseToggleStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Button {
-            configuration.isOn.toggle()
-        } label: {
-            PixelArt(sprite: configuration.isOn ? .c2YPause : .c2GPlay, unit: 2)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(configuration.isOn ? "Duraklat" : "Devam et")
     }
 }
 
