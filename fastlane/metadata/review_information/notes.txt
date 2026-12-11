@@ -1,0 +1,7 @@
+Chronie is a study stopwatch. No account or login is needed.
+
+GROUPS (the GRUP tab) use the app's CloudKit public database and require the device to be signed in to iCloud. Groups are private and invite-only: people join only by opening an invite link shared by a group member. The only content other members can see is the group name, each player's chosen display name and their daily study totals. All of it is encrypted on device (AES-GCM) with a key that exists only in the invite link and on members' devices. The group founder can remove any member, and anyone can leave a group at any time. Users can contact us from Settings (BİZE YAZ) to report a problem: chronielabs@gmail.com
+
+To try groups with one device: GRUP > GRUP KUR, enter a group name and a player name, then tap DAVET ET to see the invite link.
+
+The stopwatch keeps running in the background and shows a Live Activity on the Lock Screen and in the Dynamic Island, where it can be paused and resumed.

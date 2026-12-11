@@ -6,6 +6,7 @@ on:
     paths-ignore:            # yalnızca bunlar değiştiyse uygulama derlenmez
       - "cloudkit/**"
       - "site/**"
+      - "fastlane/metadata/**"
       - ".github/workflows/cloudkit-schema.yml"
   workflow_dispatch:
 

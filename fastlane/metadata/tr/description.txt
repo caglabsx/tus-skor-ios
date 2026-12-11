@@ -1,0 +1,35 @@
+Chronie, ders çalışırken geçen her dakikayı sayan, arcade oyunu görünümlü bir kronometre. START'a bas, çalış, STOP'a bas: Chronie sürelerini kaydeder; günlerini, haftalarını ve aylarını senin için toplar.
+
+TUS, YKS, KPSS, ALES ya da başka bir sınava hazırlanırken çalışma saatini artırmak istiyorsan Chronie seni her gün biraz daha ileri gitmeye çağırır: HI-SCORE'unu geç, seriyi bozma, rozetleri topla.
+
+KRONOMETRE
+• START, PAUSE, STOP: tek dokunuşla başlat, mola ver, bitir.
+• Uygulamayı kapatsan da süre işler. Kilit ekranından ve Dynamic Island'dan duraklatıp sürdürebilirsin.
+• 4 saat hiç durmadan çalışırsa CONTINUE? diye sorar; kronometreyi açık unutmazsın.
+• Başka bir kronometreyle ölçtüğün süreyi elle ekleyebilirsin.
+
+TAKVİM
+• Her günün skoru, oturumları ve notları.
+• İzin günü işaretle; serin bozulmaz.
+
+ANALİZ
+• Son 8 haftanın grafiği; haftanın hangi günlerinde ve günün hangi saatlerinde daha çok çalıştığın.
+• Oturum karnesi ve haftalık özet: geçen haftaya göre ne kadar ilerlediğini gör.
+
+REKOR VE ROZETLER
+• Toplam skorun, en iyi günün, en iyi haftan ve en iyi 10 günün.
+• Kazanılacak 50 rozet: seriler, maratonlar, erkenci kuş, gece kuşu ve gizli rozetler.
+• BİTİRDİKLERİM: bitirdiğin kitapları, konuları ve denemeleri listele.
+
+GRUP
+• Arkadaşlarınla özel bir çalışma grubu kur, davet bağlantısını paylaş.
+• Günlük ve haftalık sıralama; kimin şu anda çalıştığını canlı gör.
+• Gruplara yalnızca davetle girilir. İsimler ve süreler telefonunda şifrelenir.
+
+DAHA FAZLASI
+• Günün ya da haftanın süresini piksel bir görsel olarak Fotoğraflar'a kaydet, paylaş.
+• SAVE POINT: kayıtlarını yedekle, yeni telefonuna taşı.
+• 8-bit sesler ve titreşim; istersen kapat.
+
+GİZLİLİK
+Reklam yok, takip yok, hesap açmak yok. Çalışma kayıtların telefonunda durur.
