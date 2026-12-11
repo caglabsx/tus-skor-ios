@@ -303,6 +303,7 @@ struct WeeklyScreen: View {
     @EnvironmentObject var engine: StopwatchEngine
     let weekStart: String
     let onBack: () -> Void
+    let onDialog: (AppDialog) -> Void
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: engine.phase == .running ? 5 : 60)) { context in
@@ -384,6 +385,9 @@ struct WeeklyScreen: View {
             }
             .frame(maxWidth: .infinity)
             .pixelBox(EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14))
+            if w.total > 0 {
+                SaveToPhotosButton(seconds: w.total, week: true, onDialog: onDialog)
+            }
         }
         .padding(.top, 2)
         .padding(.bottom, 16)

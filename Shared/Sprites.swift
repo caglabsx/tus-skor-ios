@@ -151,4 +151,7 @@ extension Sprite {
     static let share = Sprite(w: 7, h: 8, layers: [
         SpriteLayer(0xffffff, [3, 0, 1, 1, 2, 1, 3, 1, 1, 2, 5, 1, 3, 3, 1, 1, 3, 4, 1, 1, 3, 5, 1, 1, 0, 6, 1, 1, 6, 6, 1, 1, 0, 7, 7, 1])
     ])
+    static let saveDown = Sprite(w: 7, h: 8, layers: [
+        SpriteLayer(0xffffff, [3, 0, 1, 1, 3, 1, 1, 1, 1, 2, 1, 1, 3, 2, 1, 1, 5, 2, 1, 1, 2, 3, 3, 1, 3, 4, 1, 1, 0, 5, 1, 1, 6, 5, 1, 1, 0, 6, 1, 1, 6, 6, 1, 1, 0, 7, 7, 1])
+    ])
 }

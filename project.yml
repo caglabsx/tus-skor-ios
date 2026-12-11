@@ -44,6 +44,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: true
+        NSPhotoLibraryAddUsageDescription: "Paylaşım görsellerini Fotoğraflar'a kaydetmek için. Chronie fotoğraflarını göremez, yalnızca yenisini ekler."
         UIAppFonts: [ChroniePixel.ttf, ChronieMini.ttf, VT323-Regular.ttf]
         UILaunchScreen:
           UIColorName: LaunchBG

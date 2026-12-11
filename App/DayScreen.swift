@@ -86,6 +86,9 @@ struct DayScreen: View {
             AddTimeButton {
                 onDialog(.add(key))
             }
+            if count > 0 && total > 0 {
+                SaveToPhotosButton(seconds: total, week: false, onDialog: onDialog)
+            }
         }
         .padding(.top, 2)
         .padding(.bottom, 16)

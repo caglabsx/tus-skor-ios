@@ -421,3 +421,93 @@ struct BadgeBook {
         recent = Array(got.sorted { ($0.earned ?? "") > ($1.earned ?? "") }.prefix(3))
     }
 }
+
+extension BadgeCatalog {
+    /// YENİ ROZET penceresindeki metin: koşulun geçmiş zamanlı hâli ve bir kutlama
+    static func wonText(_ def: BadgeDef) -> String {
+        let id = def.id
+        if let n = hourBadges.first(where: { $0.0 == id })?.1 {
+            return "Toplam \(n) saat çalıştın. Böyle devam!"
+        }
+        if let n = dayBadges.first(where: { $0.0 == id })?.1 {
+            return "Bir günde \(n) saat çalıştın. Böyle devam!"
+        }
+        if let n = weekBadges.first(where: { $0.0 == id })?.1 {
+            return "Bir haftada \(n) saat çalıştın. Böyle devam!"
+        }
+        if let n = monthBadges.first(where: { $0.0 == id })?.1 {
+            return "Bir takvim ayında \(n) saat çalıştın. Böyle devam!"
+        }
+        if let n = streakBadges.first(where: { $0.0 == id })?.1 {
+            return "Üst üste \(n) gün, her gün en az 1 saat çalıştın. Seriyi bozma!"
+        }
+        switch id {
+        case "erkenci": return "Sabah 5 ile 7 arasında kronometreyi başlattın. Günaydın!"
+        case "maraton": return "STOP'a basmadan, tek oturumda 3 saat çalıştın. Böyle devam!"
+        case "savasci": return "Aynı hafta sonu cumartesi ve pazar 5'er saat çalıştın. Böyle devam!"
+        case "odak": return "Hiç mola vermeden 2 saat çalıştın. Böyle devam!"
+        case "dengeli": return "Bir haftanın 6 gününde en az 1'er saat çalıştın, 1 gün dinlendin. Böyle devam!"
+        case "donus": return "Bir aradan sonra yeniden çalışmaya başladın. Hoş geldin!"
+        case "ilkhafta": return "Chronie ile ilk haftanı tamamladın. Böyle devam!"
+        case "rekor1": return "Günlük rekorunu ilk kez kırdın. Böyle devam!"
+        case "rekor5": return "Günlük rekorunu 5 kez kırdın. Böyle devam!"
+        case "rekor10": return "Günlük rekorunu 10 kez kırdın. Böyle devam!"
+        case "haftarekor": return "En iyi haftanı geçtin. Böyle devam!"
+        case "grupkatil": return "Bir çalışma grubuna girdin. Birlikte daha güzel!"
+        case "gunbirinci": return "Grubunda günü birinci bitirdin. Böyle devam!"
+        case "haftasampiyon": return "Grubunda haftayı birinci bitirdin. Böyle devam!"
+        case "sampiyon4": return "Grubunda 4 hafta birinci oldun. Böyle devam!"
+        case "birlikte": return "Grubundan biriyle aynı anda çalıştın. Birlikte daha güzel!"
+        case "is1": return "BİTİRDİKLERİM listesine ilk büyük işini ekledin. Böyle devam!"
+        case "is5": return "BİTİRDİKLERİM listesine 5 iş ekledin. Böyle devam!"
+        case "is10": return "BİTİRDİKLERİM listesine 10 iş ekledin. Böyle devam!"
+        case "is25": return "BİTİRDİKLERİM listesine 25 iş ekledin. Böyle devam!"
+        case "is50": return "BİTİRDİKLERİM listesine 50 iş ekledin. Böyle devam!"
+        case "izin": return "Bir günü izin günü olarak işaretledin. Dinlenmek de çalışmanın parçası."
+        case "kayipsiz": return "Bir ayın her gününde en az 1 saat çalıştın. Böyle devam!"
+        case "gecekusu": return "Gece yarısından sonra çalıştın. Uykunu da ihmal etme!"
+        case "yilbasi": return "Yılın ilk gününde en az 1 saat çalıştın. Mutlu yıllar!"
+        case "biryil": return "Chronie ile 1 yılını doldurdun. Böyle devam!"
+        default: return def.info
+        }
+    }
+}
+
+/// YENİ ROZET: yeni kazanılan rozetleri kazanılma sırasıyla, birer birer duyurur.
+/// Bu özellik ilk kez çalıştığında o ana kadar kazanılmış rozetler duyurulmaz.
+@MainActor
+final class BadgeAnnouncer {
+    static let shared = BadgeAnnouncer()
+
+    private var lastData: StudyData?
+    private var lastCheck = Date.distantPast
+    private var pending: [BadgeStatus] = []
+
+    /// Gösterilecek sıradaki yeni rozet; döndürülen rozet gösterilmiş sayılır.
+    func next(_ engine: StopwatchEngine, now: Date) -> BadgeStatus? {
+        // Kayıtlar değiştiyse ya da 30 saniye geçtiyse yeniden hesapla (zamana bağlı rozetler için)
+        if engine.data != lastData || now.timeIntervalSince(lastCheck) >= 30 {
+            lastCheck = now
+            pending = fresh(engine, now: now)
+            lastData = engine.data
+        }
+        guard !pending.isEmpty else { return nil }
+        let badge = pending.removeFirst()
+        engine.markBadgesSeen([badge.def.id])
+        lastData = engine.data
+        return badge
+    }
+
+    private func fresh(_ engine: StopwatchEngine, now: Date) -> [BadgeStatus] {
+        let book = BadgeBook(engine.snapshot(at: now))
+        let earned = book.sections.flatMap { $0.items }.filter { $0.earned != nil }
+        guard let seen = engine.badgesSeen else {
+            engine.markBadgesSeen(earned.map { $0.def.id })
+            return []
+        }
+        let known = Set(seen)
+        return earned
+            .filter { !known.contains($0.def.id) }
+            .sorted { ($0.earned ?? "") < ($1.earned ?? "") }
+    }
+}

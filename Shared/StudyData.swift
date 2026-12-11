@@ -94,6 +94,8 @@ struct StudyData: Codable, Equatable {
     var groupBadges: [String: String]? = nil
     /// Grupta birinci olunan haftalar ("grup|pazartesi")
     var groupWins: [String]? = nil
+    /// YENİ ROZET penceresi gösterilmiş rozetler (nil: özellik ilk kez çalışacak)
+    var badgesSeen: [String]? = nil
 
     init() {}
 
@@ -110,6 +112,7 @@ struct StudyData: Codable, Equatable {
         groups = try c.decodeIfPresent([GroupMembership].self, forKey: .groups)
         groupBadges = try c.decodeIfPresent([String: String].self, forKey: .groupBadges)
         groupWins = try c.decodeIfPresent([String].self, forKey: .groupWins)
+        badgesSeen = try c.decodeIfPresent([String].self, forKey: .badgesSeen)
     }
 }
 

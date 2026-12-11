@@ -8,6 +8,7 @@ enum AppDialog: Identifiable {
     case addDone
     case deleteDone(DoneItem)
     case badge(BadgeStatus)
+    case newBadge(BadgeStatus)
     case restore(StudyData)
     case notice(String, String)
     case highScore(day: String, previous: Int)
@@ -26,6 +27,7 @@ enum AppDialog: Identifiable {
         case .addDone: return "addDone"
         case .deleteDone(let it): return "deleteDone-" + it.id
         case .badge(let b): return "badge-" + b.def.id
+        case .newBadge(let b): return "newBadge-" + b.def.id
         case .restore: return "restore"
         case .notice(let title, _): return "notice-" + title
         case .highScore(let day, _): return "highScore-" + day
@@ -436,6 +438,37 @@ struct BadgeDialog: View {
             }
             Button("TAMAM", action: onClose)
                 .buttonStyle(PillButtonStyle(kind: .primary))
+        }
+    }
+}
+
+/// YENİ ROZET: rozet kazanınca
+struct NewBadgeDialog: View {
+    let badge: BadgeStatus
+    let onBadges: () -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        let today = DayKey.key(Date())
+        VStack(spacing: 16) {
+            ShadowText(text: "YENİ ROZET!", size: 16, color: Pal.yellow, shadow: Pal.red, offset: 2)
+            CoinView(glyph: badge.def.glyph, palette: badge.palette, on: true, unit: 4)
+            Text(verbatim: badge.def.name)
+                .font(.pixel(12))
+                .foregroundColor(.white)
+                .multilineTextAlignment(.center)
+            HelpText(text: BadgeCatalog.wonText(badge.def))
+            if let day = badge.earned {
+                Text(verbatim: "KAZANDIN · \(DayFormat.short(day, today: today))")
+                    .font(.pixel(8))
+                    .foregroundColor(Pal.green)
+            }
+            HStack(spacing: 12) {
+                Button("ROZETLER", action: onBadges)
+                    .buttonStyle(PillButtonStyle(kind: .secondary))
+                Button("TAMAM", action: onClose)
+                    .buttonStyle(PillButtonStyle(kind: .primary))
+            }
         }
     }
 }

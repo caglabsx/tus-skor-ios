@@ -114,7 +114,7 @@ struct RootView: View {
             }
         case .analiz:
             if let ws = weekPage {
-                WeeklyScreen(weekStart: ws, onBack: { weekPage = nil })
+                WeeklyScreen(weekStart: ws, onBack: { weekPage = nil }, onDialog: showDialog)
             } else {
                 AnalysisScreen(onWeek: { weekPage = $0 })
             }
@@ -151,6 +151,8 @@ struct RootView: View {
             DeleteDoneDialog(item: item, onClose: closeDialog)
         case .badge(let badge):
             BadgeDialog(badge: badge, onClose: closeDialog)
+        case .newBadge(let badge):
+            NewBadgeDialog(badge: badge, onBadges: openBadges, onClose: closeDialog)
         case .restore(let data):
             RestoreDialog(data: data, onClose: closeDialog)
         case .notice(let title, let text):
@@ -218,18 +220,34 @@ struct RootView: View {
         dialog = nil
     }
 
-    /// Kronometre 4 saattir durmadan çalışıyorsa CONTINUE?, bugün rekor kırıldıysa NEW HIGH SCORE!
+    /// YENİ ROZET penceresindeki ROZETLER: Rekor sekmesindeki rozetler sayfası
+    private func openBadges() {
+        selectTab(.rekor)
+        rekorPage = .badges
+    }
+
+    /// Kronometre 4 saattir durmadan çalışıyorsa CONTINUE?, bugün rekor kırıldıysa NEW HIGH SCORE!,
+    /// yeni bir rozet kazanıldıysa YENİ ROZET (pencereler üst üste binmez, sırayla gelir).
     private func checkPopups() {
         guard dialog == nil else { return }
         let engine = StopwatchEngine.shared
         let now = Date()
         if let due = engine.continueDue(at: now) {
             showDialog(.continueRun(due))
+            Feedback.shared.fire(.continueAsk)
             return
         }
         if let hs = engine.pendingHighScore(at: now) {
             engine.markHighScoreShown(hs.day)
             showDialog(.highScore(day: hs.day, previous: hs.previous))
+            Feedback.shared.fire(.highScore)
+            return
+        }
+        // Yazı yazılırken araya girmesin
+        guard !keyboardUp else { return }
+        if let badge = BadgeAnnouncer.shared.next(engine, now: now) {
+            showDialog(.newBadge(badge))
+            Feedback.shared.fire(.badge)
         }
     }
 

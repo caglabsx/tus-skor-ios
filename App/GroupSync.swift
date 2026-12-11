@@ -5,7 +5,8 @@ import Foundation
 import UIKit
 
 // GRUP: Apple'ın uygulamaya ayırdığı ortak alanda (CloudKit public database) iki kayıt türü durur.
-//   Grup   - kayıt adı grubun kimliği; "box": şifreli grup adı, "kicked": çıkarılan kullanıcılar
+//   Grup   - kayıt adı grubun kimliği; "box": şifreli grup adı, "kicked": çıkarılan üyeliklerin kayıt adları
+//            (kişi değil üyelik çıkarılır: çıkarılan kişi davet bağlantısıyla yeni bir üyelikle geri dönebilir)
 //   Oyuncu - her üyenin kendi kaydı; "grp": grubun kimliği, "box": şifreli oyuncu adı ve süreler
 // Şifre anahtarı yalnızca davet bağlantısında ve üyelerin telefonlarında durur; ortak alanda yoktur.
 // Herkes yalnızca kendi oluşturduğu kayda yazabilir (CloudKit'in "_creator" izni).
@@ -373,8 +374,8 @@ final class GroupSync: ObservableObject {
                 return
             }
             let info = (groupRecord["box"] as? Data).flatMap { try? GroupCrypto.open(GroupInfoPayload.self, from: $0, key: key) }
-            let kicked = groupRecord["kicked"] as? [String] ?? []
-            if let me = me, kicked.contains(me) {
+            let kicked = Set(groupRecord["kicked"] as? [String] ?? [])
+            if kicked.contains(m.member) {
                 await drop(m, notice: Notice(title: "GRUPTAN ÇIKARILDIN", text: "\(m.name) grubunun kurucusu seni gruptan çıkardı."))
                 return
             }
@@ -384,7 +385,7 @@ final class GroupSync: ObservableObject {
             for r in try await memberRecords(gid) {
                 let user = norm(r.creatorUserRecordID, me: me)
                 let mine = r.recordID.recordName == m.member
-                if let u = user, kicked.contains(u) { continue }
+                if kicked.contains(r.recordID.recordName) { continue }
                 if !mine, let u = user, u == me {
                     stale.append(r.recordID)   // aynı kişinin eski kaydı (ör. yeniden katılmış)
                     continue
@@ -466,9 +467,9 @@ final class GroupSync: ObservableObject {
                   let info = try? GroupCrypto.open(GroupInfoPayload.self, from: box, key: key) else {
                 throw GroupError.badLink
             }
-            let kicked = record["kicked"] as? [String] ?? []
+            let kicked = Set(record["kicked"] as? [String] ?? [])
             let records = (try? await memberRecords(gid)) ?? []
-            let count = records.filter { !kicked.contains($0.creatorUserRecordID?.recordName ?? "") }.count
+            let count = records.filter { !kicked.contains($0.recordID.recordName) }.count
             return InviteInfo(key: keyText, id: gid, name: info.n, founder: info.o, count: count)
         } catch {
             throw GroupError.from(error)
@@ -527,14 +528,15 @@ final class GroupSync: ObservableObject {
         selectedID = memberships.first?.id
     }
 
-    /// Üyeyi çıkar (kurucu): kullanıcısı grubun "kicked" listesine eklenir.
+    /// Üyeyi çıkar (kurucu): üyelik kaydının adı grubun "kicked" listesine eklenir.
+    /// Kişi yasaklanmaz; davet bağlantısıyla yeniden katılırsa yeni bir üyelikle gruba döner.
     func kick(_ gid: String, memberID: String) async throws {
-        guard let user = snapshots[gid]?.members.first(where: { $0.id == memberID })?.user else { return }
+        guard snapshots[gid]?.members.contains(where: { $0.id == memberID && !$0.me }) == true else { return }
         do {
             let record = try await db.record(for: CKRecord.ID(recordName: gid))
             var list = record["kicked"] as? [String] ?? []
-            if !list.contains(user) {
-                list.append(user)
+            if !list.contains(memberID) {
+                list.append(memberID)
             }
             record["kicked"] = list
             _ = try await db.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys, atomically: false)

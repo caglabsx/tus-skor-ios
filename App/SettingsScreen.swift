@@ -61,7 +61,7 @@ struct BackupDocument: FileDocument {
     }
 }
 
-/// AYARLAR: SAVE POINT yedeği ve sürüm
+/// AYARLAR: ses ve titreşim, SAVE POINT yedeği ve sürüm
 struct SettingsScreen: View {
     @EnvironmentObject var engine: StopwatchEngine
     let onBack: () -> Void
@@ -87,6 +87,7 @@ struct SettingsScreen: View {
                     Spacer()
                 }
                 ShadowText(text: "AYARLAR", size: 16, color: Pal.yellow, shadow: Pal.red, offset: 2)
+                SoundSettingsBox()
                 VStack(spacing: 10) {
                     HStack {
                         HStack(spacing: 8) {
@@ -163,5 +164,54 @@ struct SettingsScreen: View {
             .padding(.bottom, 16)
         }
         .scrollIndicators(.hidden)
+    }
+}
+
+/// SES VE TİTREŞİM: iki anahtar
+struct SoundSettingsBox: View {
+    @AppStorage(SettingsKey.sound) private var soundOn = true
+    @AppStorage(SettingsKey.haptics) private var hapticsOn = true
+
+    init() {}
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text("SES VE TİTREŞİM")
+                .font(.pixel(8))
+                .foregroundColor(Pal.red)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 4)
+                .padding(.bottom, 6)
+            row("SES", spoken: "Ses", on: soundOn) {
+                soundOn.toggle()
+                if soundOn {
+                    Feedback.shared.play(.baslat)   // açınca örnek ses
+                }
+            }
+            Rectangle()
+                .fill(Pal.rowLine)
+                .frame(height: 2)
+            row("TİTREŞİM", spoken: "Titreşim", on: hapticsOn) {
+                hapticsOn.toggle()
+                if hapticsOn {
+                    Feedback.shared.tap()   // açınca örnek titreşim
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .pixelBox(EdgeInsets(top: 8, leading: 12, bottom: 4, trailing: 12))
+    }
+
+    private func row(_ label: String, spoken: String, on: Bool, action: @escaping () -> Void) -> some View {
+        HStack {
+            Text(label)
+                .font(.pixel(9))
+                .foregroundColor(.white)
+                .accessibilityHidden(true)
+            Spacer()
+            PixelSwitch(on: on, action: action)
+                .accessibilityLabel(spoken)
+        }
+        .frame(height: 44)
     }
 }

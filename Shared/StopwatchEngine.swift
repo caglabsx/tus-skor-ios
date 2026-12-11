@@ -249,6 +249,20 @@ final class StopwatchEngine: ObservableObject {
         persist()
     }
 
+    // MARK: YENİ ROZET
+
+    /// Penceresi gösterilmiş rozetler; nil ise bu özellik henüz hiç çalışmadı.
+    var badgesSeen: [String]? { data.badgesSeen }
+
+    func markBadgesSeen(_ ids: [String]) {
+        var all = Set(data.badgesSeen ?? [])
+        all.formUnion(ids)
+        let list = all.sorted()
+        guard list != data.badgesSeen else { return }
+        data.badgesSeen = list
+        persist()
+    }
+
     /// CONTINUE? sorusunun anı (milisaniye): son başlatmadan ya da son "DEVAM"dan 4 saat sonra
     func continueDue(at date: Date) -> Double? {
         guard let run = data.run, run.isRunning, let last = run.segs.last, let start = last.first ?? nil else {

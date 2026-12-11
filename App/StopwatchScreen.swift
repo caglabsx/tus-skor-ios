@@ -12,17 +12,25 @@ struct StopwatchScreen: View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             screen(now: context.date)
         }
-        .overlay(alignment: .topTrailing) {
-            // Ayarlar: sağ üstte atari kolu
-            Button(action: onSettings) {
-                PixelArt(sprite: .joystick, unit: 2)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+        .overlayPreferenceValue(HudBoundsKey.self) { hud in
+            // Ayarlar: sağ üstte atari kolu, BUGÜN / HI-SCORE satırının tam dikey ortasında
+            GeometryReader { proxy in
+                if let hud {
+                    settingsButton
+                        .position(x: proxy.size.width - 10, y: proxy[hud].midY)
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Ayarlar")
-            .offset(x: 12, y: -11)
         }
+    }
+
+    private var settingsButton: some View {
+        Button(action: onSettings) {
+            PixelArt(sprite: .joystick, unit: 2)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Ayarlar")
     }
 
     private func screen(now: Date) -> some View {
@@ -32,6 +40,7 @@ struct StopwatchScreen: View {
                 HudItem(label: "BUGÜN", value: TimeText.hm(engine.todayTotal(at: now))) { onOpen(.takvim) }
                 HudItem(label: "HI-SCORE", value: TimeText.hm(engine.hiScore(at: now))) { onOpen(.rekor) }
             }
+            .anchorPreference(key: HudBoundsKey.self, value: .bounds) { $0 }
             VStack(spacing: 24) {
                 Text("PLAYER 1")
                     .font(.pixel(10))
@@ -44,6 +53,15 @@ struct StopwatchScreen: View {
             ControlButtons(phase: phase, engine: engine)
                 .padding(.bottom, 16)
         }
+    }
+}
+
+/// Üstteki BUGÜN / HI-SCORE satırının yeri (atari kolunu ona göre ortalamak için)
+private struct HudBoundsKey: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
     }
 }
 
@@ -104,11 +122,11 @@ struct ControlButtons: View {
     var body: some View {
         HStack(alignment: .bottom, spacing: 44) {
             if phase == .running {
-                Button { engine.pause() } label: { EmptyView() }
+                Button { engine.pause(); Feedback.shared.fire(.pause) } label: { EmptyView() }
                     .buttonStyle(PixelButtonStyle(up: .c2YPause, down: .c2YPauseDown, label: "PAUSE", color: Pal.yellow))
                     .accessibilityLabel("Duraklat")
             } else {
-                Button { engine.start() } label: { EmptyView() }
+                Button { engine.start(); Feedback.shared.fire(.start) } label: { EmptyView() }
                     .buttonStyle(PixelButtonStyle(up: .c2GPlay, down: .c2GPlayDown, label: "START", color: Pal.startLabel))
                     .accessibilityLabel("Başlat")
             }
@@ -119,7 +137,7 @@ struct ControlButtons: View {
                 }
                 .accessibilityHidden(true)
             } else {
-                Button { engine.stop() } label: { EmptyView() }
+                Button { engine.stop(); Feedback.shared.fire(.stop) } label: { EmptyView() }
                     .buttonStyle(PixelButtonStyle(up: .c2RStop, down: .c2RStopDown, label: "STOP", color: Pal.stopLabel))
                     .accessibilityLabel("Bitir")
             }
