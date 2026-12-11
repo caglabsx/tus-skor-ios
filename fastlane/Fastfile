@@ -96,6 +96,65 @@ platform :ios do
     )
   end
 
+  desc "App Store Connect'teki düzenlenebilir sürümü okur, eksikleri yazar; hiçbir şeyi değiştirmez"
+  lane :kontrol do
+    app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: ENV.fetch("ASC_KEY_PATH"),
+      duration: 1200,
+      in_house: false
+    )
+    say = ->(text) { UI.message("KONTROL | #{text}") }
+    bos = ->(v) { v.to_s.strip.empty? ? "YOK" : "var" }
+    app = Spaceship::ConnectAPI::App.find(APP_ID)
+    UI.user_error!("Uygulama bulunamadı") unless app
+    say.("ad: #{app.name} | birincil dil: #{app.primary_locale} | içerik hakları: #{app.content_rights_declaration || 'CEVAPLANMAMIŞ'}")
+
+    version = app.get_edit_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
+    if version.nil?
+      say.("düzenlenebilir sürüm yok")
+    else
+      say.("sürüm #{version.version_string} | durum: #{version.app_store_state} | yayın: #{version.release_type || 'SEÇİLMEMİŞ'} | telif: #{version.copyright || 'YOK'}")
+      begin
+        build = version.get_build
+        say.("build: #{build ? "#{build.version} (#{build.processing_state})" : 'BAĞLANMAMIŞ'}")
+      rescue => e
+        say.("build okunamadı: #{e.message}")
+      end
+      version.get_app_store_version_localizations.each do |loc|
+        say.("sürüm dili #{loc.locale}: açıklama #{loc.description.to_s.length} kr, anahtar #{loc.keywords.to_s.length} kr, tanıtım #{loc.promotional_text.to_s.length} kr, destek #{loc.support_url || 'YOK'}")
+        loc.get_app_screenshot_sets.each do |set|
+          say.("  görsel #{set.screenshot_display_type}: #{(set.app_screenshots || []).count}")
+        end
+      end
+      begin
+        rd = version.fetch_app_store_review_detail
+        if rd
+          say.("inceleme: ad #{bos.(rd.contact_first_name)}, soyad #{bos.(rd.contact_last_name)}, telefon #{bos.(rd.contact_phone)}, e-posta #{rd.contact_email || 'YOK'}, giriş gerekli: #{rd.demo_account_required.inspect}, not #{rd.notes.to_s.length} kr")
+        else
+          say.("inceleme bilgisi YOK")
+        end
+      rescue => e
+        say.("inceleme bilgisi okunamadı: #{e.message}")
+      end
+    end
+
+    info = app.fetch_edit_app_info || app.fetch_live_app_info
+    if info
+      say.("kategori: #{info.primary_category&.id} / #{info.secondary_category&.id} | yaş sınırı: #{info.app_store_age_rating || 'YOK'}")
+      info.get_app_info_localizations.each do |l|
+        say.("bilgi dili #{l.locale}: ad '#{l.name}', alt başlık '#{l.subtitle}', gizlilik #{l.privacy_policy_url || 'YOK'}")
+      end
+      begin
+        age = info.fetch_age_rating_declaration
+        say.("yaş anketi: kullanıcı içeriği #{age&.user_generated_content.inspect}, mesajlaşma #{age&.messaging_and_chat.inspect}, sosyal #{age&.social_media.inspect}, reklam #{age&.advertising.inspect}, web #{age&.unrestricted_web_access.inspect}")
+      rescue => e
+        say.("yaş anketi okunamadı: #{e.message}")
+      end
+    end
+  end
+
   desc "Ekran görüntülerini (fastlane/screenshots) App Store Connect'e yükler; öncekilerin yerine geçer"
   lane :screenshots do
     api_key = app_store_connect_api_key(

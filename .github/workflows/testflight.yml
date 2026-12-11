@@ -11,6 +11,7 @@ on:
       - ".github/workflows/cloudkit-schema.yml"
       - ".github/workflows/appstore-metadata.yml"
       - ".github/workflows/appstore-screenshots.yml"
+      - ".github/workflows/appstore-check.yml"
   workflow_dispatch:
 
 permissions:
