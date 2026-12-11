@@ -18,6 +18,8 @@ enum AppDialog: Identifiable {
     case icloud
     case groupEdit(String, GroupField)
     case groupConfirm(GroupConfirm)
+    /// ÜYELER listesinde birine dokununca (grup, üyenin kaydı)
+    case groupMember(String, String)
 
     var id: String {
         switch self {
@@ -37,6 +39,7 @@ enum AppDialog: Identifiable {
         case .icloud: return "icloud"
         case .groupEdit(let g, let f): return "groupEdit-\(g)-\(f == .groupName ? "n" : "p")"
         case .groupConfirm(let c): return "groupConfirm-" + c.id
+        case .groupMember(let g, let m): return "groupMember-\(g)-\(m)"
         }
     }
 

@@ -17,12 +17,14 @@ enum GroupConfirm {
     case delete(String)
     /// grup, üyenin kaydı, oyuncu adı
     case kick(String, String, String)
+    /// Kurucu ENGELLE: çıkarır ve davet bağlantısıyla da geri dönemez (grup, üyenin kaydı, oyuncu adı)
+    case ban(String, String, String)
 
     var groupID: String {
         switch self {
         case .leave(let g), .delete(let g):
             return g
-        case .kick(let g, _, _):
+        case .kick(let g, _, _), .ban(let g, _, _):
             return g
         }
     }
@@ -32,6 +34,7 @@ enum GroupConfirm {
         case .leave(let g): return "leave-" + g
         case .delete(let g): return "delete-" + g
         case .kick(let g, let m, _): return "kick-\(g)-\(m)"
+        case .ban(let g, let m, _): return "ban-\(g)-\(m)"
         }
     }
 }
@@ -105,23 +108,35 @@ struct GroupCreateDialog: View {
     @State var name = ""
     @State var player = ""
     @State var busy = false
+    @State var rulesOK = GroupRules.accepted
+    @State var badName = false
 
     var body: some View {
         let ready = !name.trimmed.isEmpty && !player.trimmed.isEmpty && !busy
         VStack(spacing: 16) {
-            ShadowText(text: "GRUP KUR", size: 16, color: Pal.yellow, shadow: Pal.red, offset: 2)
-            PixelField(label: "GRUP ADI", text: $name, maxLength: 14, autofocus: true)
-            PixelField(label: "OYUNCU ADIN", text: $player, maxLength: 10) {
-                if ready {
-                    create()
+            if !rulesOK {
+                GroupRulesView(onAccept: {
+                    GroupRules.accept()
+                    rulesOK = true
+                }, onCancel: onClose)
+            } else {
+                ShadowText(text: "GRUP KUR", size: 16, color: Pal.yellow, shadow: Pal.red, offset: 2)
+                PixelField(label: "GRUP ADI", text: $name, maxLength: 14, autofocus: true)
+                PixelField(label: "OYUNCU ADIN", text: $player, maxLength: 10) {
+                    if ready {
+                        create()
+                    }
                 }
-            }
-            HStack(spacing: 12) {
-                Button("VAZGEÇ", action: onClose)
-                    .buttonStyle(PillButtonStyle(kind: .secondary))
-                Button(busy ? "KURULUYOR" : "KUR", action: create)
-                    .buttonStyle(PillButtonStyle(kind: .primary))
-                    .disabled(!ready)
+                if badName {
+                    BadNameText()
+                }
+                HStack(spacing: 12) {
+                    Button("VAZGEÇ", action: onClose)
+                        .buttonStyle(PillButtonStyle(kind: .secondary))
+                    Button(busy ? "KURULUYOR" : "KUR", action: create)
+                        .buttonStyle(PillButtonStyle(kind: .primary))
+                        .disabled(!ready)
+                }
             }
         }
         .onAppear {
@@ -129,10 +144,20 @@ struct GroupCreateDialog: View {
                 player = engine.groups.last?.player ?? ""
             }
         }
+        .onChange(of: name) { _, _ in
+            badName = false
+        }
+        .onChange(of: player) { _, _ in
+            badName = false
+        }
     }
 
     private func create() {
         guard !busy else { return }
+        guard NameFilter.allows(name) && NameFilter.allows(player) else {
+            badName = true
+            return
+        }
         busy = true
         Task { @MainActor in
             do {
@@ -156,10 +181,17 @@ struct GroupJoinDialog: View {
     @State var info: GroupSync.InviteInfo? = nil
     @State var player = ""
     @State var busy = false
+    @State var rulesOK = GroupRules.accepted
+    @State var badName = false
 
     var body: some View {
         VStack(spacing: 16) {
-            if let info = info {
+            if !rulesOK {
+                GroupRulesView(onAccept: {
+                    GroupRules.accept()
+                    rulesOK = true
+                }, onCancel: onClose)
+            } else if let info = info {
                 let ready = !player.trimmed.isEmpty && !busy
                 VStack(spacing: 12) {
                     HStack(spacing: 0) {
@@ -180,6 +212,9 @@ struct GroupJoinDialog: View {
                     if ready {
                         join(info)
                     }
+                }
+                if badName {
+                    BadNameText()
                 }
                 HStack(spacing: 12) {
                     Button("VAZGEÇ", action: onClose)
@@ -209,10 +244,17 @@ struct GroupJoinDialog: View {
                 onDialog(GroupDialogs.errorDialog(GroupError.from(error)))
             }
         }
+        .onChange(of: player) { _, _ in
+            badName = false
+        }
     }
 
     private func join(_ info: GroupSync.InviteInfo) {
         guard !busy else { return }
+        guard NameFilter.allows(player) else {
+            badName = true
+            return
+        }
         busy = true
         Task { @MainActor in
             do {
@@ -252,6 +294,7 @@ struct GroupEditDialog: View {
     let onDialog: (AppDialog) -> Void
     @State var text = ""
     @State var busy = false
+    @State var badName = false
 
     var body: some View {
         let isGroup = field == .groupName
@@ -263,6 +306,9 @@ struct GroupEditDialog: View {
                 if ready {
                     save()
                 }
+            }
+            if badName {
+                BadNameText()
             }
             HStack(spacing: 12) {
                 Button("VAZGEÇ", action: onClose)
@@ -280,10 +326,17 @@ struct GroupEditDialog: View {
                 text = m?.player ?? ""
             }
         }
+        .onChange(of: text) { _, _ in
+            badName = false
+        }
     }
 
     private func save() {
         guard !busy else { return }
+        guard NameFilter.allows(text) else {
+            badName = true
+            return
+        }
         busy = true
         let value = text.trimmed
         Task { @MainActor in
@@ -302,7 +355,7 @@ struct GroupEditDialog: View {
     }
 }
 
-/// GRUPTAN ÇIKILSIN MI? / GRUP SİLİNSİN Mİ? / ÜYE ÇIKARILSIN MI?
+/// GRUPTAN ÇIKILSIN MI? / GRUP SİLİNSİN Mİ? / ÜYE ÇIKARILSIN MI? / ÜYE ENGELLENSİN Mİ?
 struct GroupConfirmDialog: View {
     @EnvironmentObject var groups: GroupSync
     @EnvironmentObject var engine: StopwatchEngine
@@ -316,12 +369,14 @@ struct GroupConfirmDialog: View {
         case .leave: return "GRUPTAN ÇIKILSIN MI?"
         case .delete: return "GRUP SİLİNSİN Mİ?"
         case .kick: return "ÜYE ÇIKARILSIN MI?"
+        case .ban: return "ÜYE ENGELLENSİN Mİ?"
         }
     }
 
     private var warning: String {
         switch kind {
         case .delete: return "TÜM OYUNCULAR GRUPTAN ÇIKAR\nGERİ ALINAMAZ"
+        case .ban: return "GRUPTAN ÇIKAR\nDAVET BAĞLANTISIYLA\nGERİ DÖNEMEZ"
         default: return "TEKRAR KATILMAK İÇİN\nDAVET GEREKİR"
         }
     }
@@ -331,6 +386,7 @@ struct GroupConfirmDialog: View {
         case .leave: return "ÇIK"
         case .delete: return "SİL"
         case .kick: return "ÇIKAR"
+        case .ban: return "ENGELLE"
         }
     }
 
@@ -339,9 +395,10 @@ struct GroupConfirmDialog: View {
         let name = groups.snapshots[gid]?.name ?? engine.groups.first { $0.id == gid }?.name ?? ""
         let count = groups.snapshots[gid]?.members.count ?? 0
         let detail: String
-        if case .kick(_, _, let player) = kind {
+        switch kind {
+        case .kick(_, _, let player), .ban(_, _, let player):
             detail = "\(player) · \(name)"
-        } else {
+        default:
             detail = count > 0 ? "\(name) · \(count) OYUNCU" : name
         }
         return VStack(spacing: 16) {
@@ -380,6 +437,8 @@ struct GroupConfirmDialog: View {
                     try await groups.deleteGroup(g)
                 case .kick(let g, let member, _):
                     try await groups.kick(g, memberID: member)
+                case .ban(let g, let member, _):
+                    try await groups.ban(g, memberID: member)
                 }
                 onClose()
             } catch {

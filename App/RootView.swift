@@ -171,6 +171,8 @@ struct RootView: View {
             GroupEditDialog(groupID: g, field: f, onClose: closeDialog, onDialog: showDialog)
         case .groupConfirm(let c):
             GroupConfirmDialog(kind: c, onClose: closeDialog, onDialog: showDialog)
+        case .groupMember(let g, let m):
+            GroupMemberDialog(groupID: g, memberID: m, onClose: closeDialog, onDialog: showDialog)
         }
     }
 

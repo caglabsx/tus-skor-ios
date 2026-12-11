@@ -6,7 +6,8 @@ import UIKit
 
 // GRUP: Apple'ın uygulamaya ayırdığı ortak alanda (CloudKit public database) iki kayıt türü durur.
 //   Grup   - kayıt adı grubun kimliği; "box": şifreli grup adı, "kicked": çıkarılan üyeliklerin kayıt adları
-//            (kişi değil üyelik çıkarılır: çıkarılan kişi davet bağlantısıyla yeni bir üyelikle geri dönebilir)
+//            (ÇIKAR üyeliği çıkarır: kişi davet bağlantısıyla yeni bir üyelikle geri dönebilir) ve
+//            engellenen kişiler ("ban:" + iCloud kullanıcısı; ENGELLE: davet bağlantısıyla da dönemez)
 //   Oyuncu - her üyenin kendi kaydı; "grp": grubun kimliği, "box": şifreli oyuncu adı ve süreler
 // Şifre anahtarı yalnızca davet bağlantısında ve üyelerin telefonlarında durur; ortak alanda yoktur.
 // Herkes yalnızca kendi oluşturduğu kayda yazabilir (CloudKit'in "_creator" izni).
@@ -99,6 +100,13 @@ struct PlayerPayload: Codable, Equatable {
     func sameContent(_ o: PlayerPayload) -> Bool {
         n == o.n && d == o.d && s == o.s
     }
+
+    /// Başkasının adı uygunsuz ad süzgecinden geçmezse yıldızla gösterilir.
+    var filtered: PlayerPayload {
+        var c = self
+        c.n = NameFilter.shown(n)
+        return c
+    }
 }
 
 enum GroupError: Error, Equatable {
@@ -106,6 +114,7 @@ enum GroupError: Error, Equatable {
     case offline
     case notFound
     case badLink
+    case banned
     case server(String)
 
     static func from(_ error: Error) -> GroupError {
@@ -133,6 +142,7 @@ enum GroupError: Error, Equatable {
         case .noAccount: return "iCLOUD GEREKLİ"
         case .offline: return "BAĞLANTI YOK"
         case .notFound, .badLink: return "DAVET GEÇERSİZ"
+        case .banned: return "GRUBA KATILAMAZSIN"
         case .server: return "BİR SORUN ÇIKTI"
         }
     }
@@ -145,6 +155,8 @@ enum GroupError: Error, Equatable {
             return "İnternet bağlantını kontrol edip tekrar dene."
         case .notFound, .badLink:
             return "Bu grup silinmiş ya da bağlantı hatalı. Seni davet eden kişiden yeni bir bağlantı iste."
+        case .banned:
+            return "Bu grubun kurucusu seni engellemiş. Bu bağlantıyla gruba katılamazsın."
         case .server(let code):
             return "iCloud isteği tamamlanamadı (\(code)). Biraz sonra tekrar dene."
         }
@@ -163,6 +175,11 @@ final class GroupSync: ObservableObject {
         let payload: PlayerPayload
         let me: Bool
         let founder: Bool
+
+        /// ENGELLE için kişinin kimliği: iCloud kullanıcısı, yoksa üyelik kaydı
+        var blockKey: String {
+            user ?? id
+        }
 
         /// Süren bölümün başlangıcı (gösteriliyorsa ve çok eski değilse)
         func liveStart(at now: Date) -> Double? {
@@ -203,6 +220,8 @@ final class GroupSync: ObservableObject {
     @Published private(set) var offline = false
     @Published var pendingInvite: Invite?
     @Published var notice: Notice?
+    /// ENGELLE (bu telefonda): sıralamada gizlenen kişiler
+    @Published private(set) var blocked: Set<String> = Set(UserDefaults.standard.stringArray(forKey: GroupSafetyKey.blocked) ?? [])
 
     private let container = CKContainer(identifier: GroupConfig.containerID)
     private var db: CKDatabase { container.publicCloudDatabase }
@@ -271,6 +290,25 @@ final class GroupSync: ObservableObject {
     private func norm(_ id: CKRecord.ID?, me: String?) -> String? {
         guard let n = id?.recordName else { return nil }
         return n == CKCurrentUserDefaultName ? me : n
+    }
+
+    // MARK: Engelleme
+
+    private static let banPrefix = "ban:"
+
+    /// Grubun kurucusunun engellediği iCloud kullanıcıları
+    private static func bannedUsers(_ kicked: [String]) -> Set<String> {
+        Set(kicked.filter { $0.hasPrefix(banPrefix) }.map { String($0.dropFirst(banPrefix.count)) })
+    }
+
+    /// ENGELLE / ENGELİ KALDIR (bu telefonda): kişi bütün gruplarda sıralamadan gizlenir.
+    func setBlocked(_ m: Member, _ on: Bool) {
+        if on {
+            blocked.insert(m.blockKey)
+        } else {
+            blocked.remove(m.blockKey)
+        }
+        UserDefaults.standard.set(blocked.sorted(), forKey: GroupSafetyKey.blocked)
     }
 
     // MARK: Kendi kaydın
@@ -374,8 +412,10 @@ final class GroupSync: ObservableObject {
                 return
             }
             let info = (groupRecord["box"] as? Data).flatMap { try? GroupCrypto.open(GroupInfoPayload.self, from: $0, key: key) }
-            let kicked = Set(groupRecord["kicked"] as? [String] ?? [])
-            if kicked.contains(m.member) {
+            let kickList = groupRecord["kicked"] as? [String] ?? []
+            let kicked = Set(kickList)
+            let banned = Self.bannedUsers(kickList)
+            if kicked.contains(m.member) || (me.map { banned.contains($0) } ?? false) {
                 await drop(m, notice: Notice(title: "GRUPTAN ÇIKARILDIN", text: "\(m.name) grubunun kurucusu seni gruptan çıkardı."))
                 return
             }
@@ -386,21 +426,23 @@ final class GroupSync: ObservableObject {
                 let user = norm(r.creatorUserRecordID, me: me)
                 let mine = r.recordID.recordName == m.member
                 if kicked.contains(r.recordID.recordName) { continue }
+                if !mine, let u = user, banned.contains(u) { continue }
                 if !mine, let u = user, u == me {
                     stale.append(r.recordID)   // aynı kişinin eski kaydı (ör. yeniden katılmış)
                     continue
                 }
                 guard let box = r["box"] as? Data,
                       let p = try? GroupCrypto.open(PlayerPayload.self, from: box, key: key) else { continue }
-                members.append(Member(id: r.recordID.recordName, user: user, payload: p, me: mine,
+                members.append(Member(id: r.recordID.recordName, user: user, payload: mine ? p : p.filtered, me: mine,
                                       founder: user != nil && user == founderUser))
             }
             if !members.contains(where: { $0.me }) {
                 members.append(Member(id: m.member, user: me, payload: payload(player: m.player, live: m.live ?? true),
                                       me: true, founder: m.owner))
             }
-            let name = info?.n ?? m.name
-            let snap = Snapshot(id: gid, name: name, founderName: info?.o ?? "", members: members, fetched: Date())
+            let name = NameFilter.shown(info?.n ?? m.name)
+            let snap = Snapshot(id: gid, name: name, founderName: NameFilter.shown(info?.o ?? ""), members: members,
+                                fetched: Date())
             snapshots[gid] = snap
             if name != m.name {
                 engine.updateGroup(gid) { $0.name = name }
@@ -467,10 +509,20 @@ final class GroupSync: ObservableObject {
                   let info = try? GroupCrypto.open(GroupInfoPayload.self, from: box, key: key) else {
                 throw GroupError.badLink
             }
-            let kicked = Set(record["kicked"] as? [String] ?? [])
+            let kickList = record["kicked"] as? [String] ?? []
+            let kicked = Set(kickList)
+            let banned = Self.bannedUsers(kickList)
+            if let me = try? await myName(), banned.contains(me) {
+                throw GroupError.banned
+            }
             let records = (try? await memberRecords(gid)) ?? []
-            let count = records.filter { !kicked.contains($0.recordID.recordName) }.count
-            return InviteInfo(key: keyText, id: gid, name: info.n, founder: info.o, count: count)
+            let count = records.filter { r in
+                if kicked.contains(r.recordID.recordName) { return false }
+                guard let u = r.creatorUserRecordID?.recordName else { return true }
+                return !banned.contains(u)
+            }.count
+            return InviteInfo(key: keyText, id: gid, name: NameFilter.shown(info.n), founder: NameFilter.shown(info.o),
+                              count: count)
         } catch {
             throw GroupError.from(error)
         }
@@ -482,6 +534,12 @@ final class GroupSync: ObservableObject {
                                 name: invite.name, player: player, owner: false, joined: Date().ms, live: nil)
         let p = payload(player: player, live: true)
         do {
+            // Kurucu engellediyse davet bağlantısıyla da katılınamaz.
+            let me = try await myName()
+            let group = try await db.record(for: CKRecord.ID(recordName: invite.id))
+            if Self.bannedUsers(group["kicked"] as? [String] ?? []).contains(me) {
+                throw GroupError.banned
+            }
             _ = try await db.modifyRecords(saving: [try memberRecord(m, payload: p)], deleting: [], savePolicy: .allKeys,
                                            atomically: false)
         } catch {
@@ -532,14 +590,35 @@ final class GroupSync: ObservableObject {
     /// Kişi yasaklanmaz; davet bağlantısıyla yeniden katılırsa yeni bir üyelikle gruba döner.
     func kick(_ gid: String, memberID: String) async throws {
         guard snapshots[gid]?.members.contains(where: { $0.id == memberID && !$0.me }) == true else { return }
+        try await addToKickList(gid, [memberID])
+    }
+
+    /// Üyeyi engelle (kurucu): çıkarır ve iCloud kullanıcısını da listeye yazar; davet bağlantısıyla da dönemez.
+    func ban(_ gid: String, memberID: String) async throws {
+        guard let target = snapshots[gid]?.members.first(where: { $0.id == memberID && !$0.me }) else { return }
+        var entries = [memberID]
+        if let u = target.user {
+            entries.append(Self.banPrefix + u)
+        }
+        try await addToKickList(gid, entries)
+    }
+
+    /// Grubun "kicked" listesine ekler (yalnızca kurucu yazabilir).
+    private func addToKickList(_ gid: String, _ entries: [String]) async throws {
         do {
             let record = try await db.record(for: CKRecord.ID(recordName: gid))
             var list = record["kicked"] as? [String] ?? []
-            if !list.contains(memberID) {
-                list.append(memberID)
+            for e in entries where !list.contains(e) {
+                list.append(e)
             }
             record["kicked"] = list
-            _ = try await db.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys, atomically: false)
+            let result = try await db.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys,
+                                                    atomically: false)
+            for (_, res) in result.saveResults {
+                if case .failure(let e) = res {
+                    throw e
+                }
+            }
         } catch {
             throw GroupError.from(error)
         }

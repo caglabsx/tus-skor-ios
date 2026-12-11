@@ -139,8 +139,10 @@ struct GroupBoard {
     /// Lidere (ya da lider sensen 2.'ye) fark
     let gap: Int?
 
+    /// blocked: ENGELLE ile gizlenen kişiler sıralamada görünmez.
     @MainActor
-    init(snapshot: GroupSync.Snapshot?, membership m: GroupMembership, engine: StopwatchEngine, weekly: Bool, now: Date) {
+    init(snapshot: GroupSync.Snapshot?, membership m: GroupMembership, engine: StopwatchEngine, weekly: Bool, now: Date,
+         blocked: Set<String> = []) {
         let today = DayKey.key(now)
         let dayStart = DayKey.nextDayStartMs(DayKey.add(today, -1))
         let ws = DayKey.weekStart(today)
@@ -159,7 +161,7 @@ struct GroupBoard {
         }
         var entries: [Entry] = []
         let members = snapshot?.members ?? []
-        for member in members where !member.me {
+        for member in members where !member.me && !blocked.contains(member.blockKey) {
             let d = member.payload.d
             var live = 0
             if let s = member.liveStart(at: now) {
@@ -253,7 +255,8 @@ struct GroupRankScreen: View {
 
     private func page(now: Date) -> some View {
         let snap = groups.snapshots[membership.id]
-        let board = GroupBoard(snapshot: snap, membership: membership, engine: engine, weekly: weekly, now: now)
+        let board = GroupBoard(snapshot: snap, membership: membership, engine: engine, weekly: weekly, now: now,
+                               blocked: groups.blocked)
         let today = DayKey.key(now)
         let subtitle: String
         if snap == nil {
@@ -497,7 +500,7 @@ struct GroupSettingsScreen: View {
                             .frame(height: 34)
                     }
                     ForEach(members) { mem in
-                        memberRow(mem, snap: snap)
+                        memberRow(mem)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -562,31 +565,47 @@ struct GroupSettingsScreen: View {
         .accessibilityLabel("\(label): \(value)")
     }
 
-    private func memberRow(_ mem: GroupSync.Member, snap: GroupSync.Snapshot?) -> some View {
+    /// Başkasının satırına dokununca BİLDİR / ENGELLE (kurucuya ÇIKAR da) penceresi açılır.
+    @ViewBuilder
+    private func memberRow(_ mem: GroupSync.Member) -> some View {
+        if mem.me {
+            memberRowContent(mem, blocked: false)
+        } else {
+            let blocked = groups.blocked.contains(mem.blockKey)
+            Button {
+                onDialog(.groupMember(membership.id, mem.id))
+            } label: {
+                memberRowContent(mem, blocked: blocked)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(membership.owner ? "Bildir, çıkar ya da engelle" : "Bildir ya da engelle")
+        }
+    }
+
+    private func memberRowContent(_ mem: GroupSync.Member, blocked: Bool) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Text(verbatim: mem.payload.n)
                     .font(.pixel(9))
-                    .foregroundColor(.white)
+                    .foregroundColor(blocked ? Pal.grey : .white)
                     .lineLimit(1)
                 if mem.me {
                     MeTag()
                 }
                 Spacer()
-                if mem.founder {
+                if blocked {
+                    Text("ENGELLİ")
+                        .font(.pixel(8))
+                        .foregroundColor(Pal.red)
+                } else if mem.founder {
                     Text("KURUCU")
                         .font(.pixel(8))
                         .foregroundColor(Pal.grey)
-                } else if membership.owner && !mem.me {
-                    Button {
-                        onDialog(.groupConfirm(.kick(membership.id, mem.id, mem.payload.n)))
-                    } label: {
-                        PixelArt(sprite: .xS, unit: 2, tint: Pal.grey)
-                            .frame(width: 34, height: 34, alignment: .trailing)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("\(mem.payload.n) gruptan çıkar")
+                }
+                if !mem.me {
+                    PixelArt(sprite: .chevron, unit: 2, tint: Pal.grey)
+                        .accessibilityHidden(true)
                 }
             }
             .frame(height: 34)
