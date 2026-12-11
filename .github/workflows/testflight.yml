@@ -3,6 +3,10 @@ name: TestFlight
 on:
   push:
     branches: [main]
+    paths-ignore:            # yalnızca bunlar değiştiyse uygulama derlenmez
+      - "cloudkit/**"
+      - "site/**"
+      - ".github/workflows/cloudkit-schema.yml"
   workflow_dispatch:
 
 permissions:
@@ -41,23 +45,6 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/prepare_secrets.py
-
-      - name: CloudKit şeması (geliştirme ortamına)
-        continue-on-error: true
-        env:
-          CLOUDKIT_MANAGEMENT_TOKEN: ${{ secrets.CK_MANAGEMENT_TOKEN }}
-        run: |
-          if [ -z "$CLOUDKIT_MANAGEMENT_TOKEN" ]; then
-            echo "CK_MANAGEMENT_TOKEN yok; şema adımı atlandı."
-            exit 0
-          fi
-          CK="--team-id 4588ZM5757 --container-id iCloud.com.caglartezcan.chronie"
-          echo "--- Şu anki geliştirme şeması"
-          xcrun cktool export-schema $CK --environment development --output-file "$RUNNER_TEMP/dev.ckdb" && cat "$RUNNER_TEMP/dev.ckdb"
-          echo "--- Şema yükleniyor"
-          xcrun cktool import-schema $CK --environment development --file cloudkit/schema.ckdb
-          echo "--- Canlı (production) şema"
-          xcrun cktool export-schema $CK --environment production --output-file "$RUNNER_TEMP/prod.ckdb" && cat "$RUNNER_TEMP/prod.ckdb"
 
       - name: Derle, imzala, TestFlight'a yükle
         env:
