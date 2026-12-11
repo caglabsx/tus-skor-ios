@@ -10,6 +10,8 @@ enum AppDialog: Identifiable {
     case badge(BadgeStatus)
     case newBadge(BadgeStatus)
     case restore(StudyData)
+    /// AYARLAR > SIFIRLA: bütün kayıtlar silinsin mi?
+    case resetAll
     case notice(String, String)
     case highScore(day: String, previous: Int)
     case continueRun(Double)
@@ -31,6 +33,7 @@ enum AppDialog: Identifiable {
         case .badge(let b): return "badge-" + b.def.id
         case .newBadge(let b): return "newBadge-" + b.def.id
         case .restore: return "restore"
+        case .resetAll: return "resetAll"
         case .notice(let title, _): return "notice-" + title
         case .highScore(let day, _): return "highScore-" + day
         case .continueRun(let due): return "continue-\(Int(due))"
@@ -506,6 +509,40 @@ struct RestoreDialog: View {
                     onClose()
                 }
                 .buttonStyle(PillButtonStyle(kind: .primary))
+            }
+        }
+    }
+}
+
+/// SIFIRLA: HER ŞEY SİLİNSİN Mİ?
+struct ResetDialog: View {
+    @EnvironmentObject var engine: StopwatchEngine
+    let onClose: () -> Void
+    let onDialog: (AppDialog) -> Void
+
+    var body: some View {
+        let data = engine.data
+        let days = Set(data.sessions.map { $0.day }).count
+        VStack(spacing: 16) {
+            ShadowText(text: "HER ŞEY SİLİNSİN Mİ?", size: 14, color: Pal.yellow, shadow: Pal.red, offset: 2)
+            VStack(spacing: 10) {
+                Text(verbatim: "\(data.sessions.count) OTURUM · \(days) GÜN · \(data.done?.count ?? 0) İŞ")
+                    .font(.pixel(8))
+                    .foregroundColor(Pal.grey)
+                Text(verbatim: "GERİ ALINAMAZ")
+                    .font(.pixel(8))
+                    .foregroundColor(Pal.stopLabel)
+            }
+            .accessibilityElement(children: .combine)
+            HelpText(text: "Önce SAVE POINT ile yedek alabilirsin. Grup üyeliklerin ve ses ayarların kalır.")
+            HStack(spacing: 12) {
+                Button("VAZGEÇ", action: onClose)
+                    .buttonStyle(PillButtonStyle(kind: .secondary))
+                Button("SİL") {
+                    engine.resetAll()
+                    onDialog(.notice("SIFIRLANDI", "Bütün kayıtlar silindi. Kronometre sıfırdan başlıyor."))
+                }
+                .buttonStyle(PillButtonStyle(kind: .danger))
             }
         }
     }

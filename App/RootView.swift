@@ -153,6 +153,8 @@ struct RootView: View {
             BadgeDialog(badge: badge, onClose: closeDialog)
         case .newBadge(let badge):
             NewBadgeDialog(badge: badge, onBadges: openBadges, onClose: closeDialog)
+        case .resetAll:
+            ResetDialog(onClose: closeDialog, onDialog: showDialog)
         case .restore(let data):
             RestoreDialog(data: data, onClose: closeDialog)
         case .notice(let title, let text):

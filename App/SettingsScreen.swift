@@ -61,7 +61,7 @@ struct BackupDocument: FileDocument {
     }
 }
 
-/// AYARLAR: ses ve titreşim, SAVE POINT yedeği ve sürüm
+/// AYARLAR: ses ve titreşim, SAVE POINT yedeği, hakkında ve SIFIRLA
 struct SettingsScreen: View {
     @EnvironmentObject var engine: StopwatchEngine
     let onBack: () -> Void
@@ -167,6 +167,25 @@ struct SettingsScreen: View {
                 }
                 .frame(maxWidth: .infinity)
                 .pixelBox(EdgeInsets(top: 8, leading: 12, bottom: 2, trailing: 12))
+                VStack(spacing: 10) {
+                    Text("SIFIRLA")
+                        .font(.pixel(8))
+                        .foregroundColor(Pal.red)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 4)
+                    Text(verbatim: "Bütün çalışma kayıtlarını, notları, BİTİRDİKLERİM listesini ve rozetleri siler. Grup üyeliklerin ve ses ayarların kalır.")
+                        .font(.custom("VT323-Regular", fixedSize: 20))
+                        .foregroundColor(Color(rgb: 0xb8b8d0))
+                        .lineSpacing(3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("TÜM KAYITLARI SİL") {
+                        onDialog(.resetAll)
+                    }
+                    .buttonStyle(PillButtonStyle(kind: .danger))
+                }
+                .frame(maxWidth: .infinity)
+                .pixelBox(EdgeInsets(top: 8, leading: 12, bottom: 14, trailing: 12))
             }
             .padding(.top, 2)
             .padding(.bottom, 16)

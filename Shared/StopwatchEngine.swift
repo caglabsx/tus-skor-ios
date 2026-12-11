@@ -223,6 +223,19 @@ final class StopwatchEngine: ObservableObject {
         }
     }
 
+    // MARK: SIFIRLA
+
+    /// TÜM KAYITLARI SİL: çalışma kayıtları, notlar, izin günleri, BİTİRDİKLERİM, rozetler ve süren
+    /// kronometre silinir. Grup üyelikleri ve son yedeğin tarihi kalır (ses ayarları zaten ayrı tutulur).
+    func resetAll() {
+        var fresh = StudyData()
+        fresh.groups = data.groups
+        fresh.lastBackup = data.lastBackup
+        data = fresh
+        persist()
+        endLiveActivities()
+    }
+
     // MARK: NEW HIGH SCORE ve CONTINUE?
 
     /// Web sürümündeki gibi: 30 dakikadan kısa eski rekorlar için gösterilmez.
