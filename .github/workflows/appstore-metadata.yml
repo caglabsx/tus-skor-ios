@@ -1,0 +1,44 @@
+name: App Store bilgileri
+
+# fastlane/metadata altındaki mağaza metinlerini App Store Connect'e yükler.
+# Uygulama dosyası ve ekran görüntüsü yüklemez; incelemeye de göndermez.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "fastlane/metadata/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appstore-metadata
+  cancel-in-progress: false
+
+jobs:
+  metadata:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Anahtarı hazırla
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/prepare_secrets.py
+
+      - name: Metinleri yükle
+        run: |
+          set -o pipefail
+          fastlane metadata 2>&1 | tee fastlane.log
+
+      - name: Hata özeti
+        if: failure()
+        run: python3 .github/scripts/annotate_failure.py

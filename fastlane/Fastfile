@@ -69,6 +69,32 @@ platform :ios do
       distribute_external: false
     )
   end
+
+  desc "Mağaza metinlerini (fastlane/metadata) App Store Connect'e yükler; uygulama dosyası ve ekran görüntüsü yüklemez"
+  lane :metadata do
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: ENV.fetch("ASC_KEY_PATH"),
+      duration: 1200,
+      in_house: false
+    )
+
+    deliver(
+      api_key: api_key,
+      app_identifier: APP_ID,
+      app_version: ENV.fetch("APP_VERSION", "1.0"),
+      platform: "ios",
+      metadata_path: "./fastlane/metadata",
+      skip_binary_upload: true,
+      skip_screenshots: true,
+      skip_metadata: false,
+      force: true,                     # HTML önizleme onayı sorma
+      submit_for_review: false,        # incelemeye göndermek ayrı ve elle yapılacak
+      run_precheck_before_submit: false,
+      precheck_include_in_app_purchases: false
+    )
+  end
 end
 
 # Uygulama kimliğinde bir yetenek kapalıysa açar; açtıysa true döner.
