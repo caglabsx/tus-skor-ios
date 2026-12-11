@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Chronie · Grup daveti</title>
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <img class="logo" src="/apple-touch-icon.png" alt="">
+  <h1>GRUP DAVETİ</h1>
+  <span class="px tag">CHRONIE · BİRLİKTE ÇALIŞ</span>
+  <div id="ok" hidden>
+    <p>Bu bağlantı seni bir Chronie çalışma grubuna çağırıyor.</p>
+  </div>
+  <a id="open" class="btn" href="#" hidden>CHRONIE'DE AÇ</a>
+  <div id="bad" hidden>
+    <p>Bu davet bağlantısı eksik görünüyor. Seni davet eden kişiden bağlantıyı yeniden göndermesini iste.</p>
+  </div>
+  <div class="box">
+    <span class="px">CHRONIE YÜKLÜ DEĞİL Mİ?</span>
+    <p>Önce Chronie'yi iPhone'una yükle, sonra bu bağlantıya tekrar dokun. Chronie henüz App Store'da değil; deneme sürümü için seni davet eden kişiye yaz.</p>
+  </div>
+  <span class="small">GRUBUN ANAHTARI BAĞLANTININ # SONRASINDAKİ KISIMDA DURUR VE BU SİTEYE HİÇ GÖNDERİLMEZ.</span>
+</main>
+<script>
+  // Anahtar adres çubuğunda "#" işaretinden sonra; tarayıcılar bu kısmı sunucuya göndermez.
+  var key = location.hash.slice(1);
+  if (/^[A-Za-z0-9_-]{20,64}$/.test(key)) {
+    document.getElementById('ok').hidden = false;
+    var a = document.getElementById('open');
+    a.href = 'chronie://katil#' + key;
+    a.hidden = false;
+  } else {
+    document.getElementById('bad').hidden = false;
+  }
+</script>
+</body>
+</html>

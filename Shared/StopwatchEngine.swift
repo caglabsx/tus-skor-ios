@@ -154,6 +154,55 @@ final class StopwatchEngine: ObservableObject {
         persist()
     }
 
+    // MARK: GRUP
+
+    var groups: [GroupMembership] {
+        data.groups ?? []
+    }
+
+    func addGroup(_ g: GroupMembership) {
+        var list = groups.filter { $0.id != g.id }
+        list.append(g)
+        data.groups = list
+        persist()
+    }
+
+    func removeGroup(_ id: String) {
+        data.groups = groups.filter { $0.id != id }
+        persist()
+    }
+
+    func updateGroup(_ id: String, _ change: (inout GroupMembership) -> Void) {
+        var list = groups
+        guard let i = list.firstIndex(where: { $0.id == id }) else { return }
+        var g = list[i]
+        change(&g)
+        guard g != list[i] else { return }
+        list[i] = g
+        data.groups = list
+        persist()
+    }
+
+    /// Grup rozeti: ilk kazanıldığı gün saklanır.
+    func recordGroupBadge(_ id: String, day: String) {
+        var b = data.groupBadges ?? [:]
+        if let d = b[id], d <= day { return }
+        b[id] = day
+        data.groupBadges = b
+        persist()
+    }
+
+    /// Grupta birinci olunan hafta; toplam birincilik sayısını döndürür.
+    func recordGroupWin(_ key: String) -> Int {
+        var wins = Set(data.groupWins ?? [])
+        if !wins.contains(key) {
+            wins.insert(key)
+            data.groupWins = wins.sorted()
+            persist()
+        }
+        return wins.count
+    }
+
     // MARK: SAVE POINT
 
     func markBackup() {

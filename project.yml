@@ -52,12 +52,17 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
+        CFBundleURLTypes:
+          - CFBundleURLName: com.caglartezcan.chronie
+            CFBundleURLSchemes: [chronie]
     entitlements:
       path: App/Chronie.entitlements
       properties:
         aps-environment: production
         com.apple.developer.icloud-container-identifiers: [iCloud.com.caglartezcan.chronie]
         com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.icloud-container-environment: Production
+        com.apple.developer.associated-domains: [applinks:chronie.pages.dev]
 
   ChronieLive:
     type: app-extension

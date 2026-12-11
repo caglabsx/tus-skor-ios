@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["4588ZM5757.com.caglartezcan.chronie"],
+        "components": [
+          { "/": "/katil", "comment": "Chronie grup daveti" },
+          { "/": "/katil/*", "comment": "Chronie grup daveti" }
+        ]
+      }
+    ]
+  }
+}

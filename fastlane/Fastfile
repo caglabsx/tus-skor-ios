@@ -21,9 +21,13 @@ platform :ios do
       ensure_bundle_id(EXT_ID, "Chronie Live Activity")
     end
 
+    # GRUP davet bağlantıları için "Associated Domains" yeteneği; yeni açıldıysa profiller yenilenir
+    refresh_profiles = ensure_capability(APP_ID, "ASSOCIATED_DOMAINS")
+
     # Geçici anahtarlık; sertifika ve profiller şifreli olarak deponun "certs" dalında durur
     setup_ci
     match(
+      force: refresh_profiles || ENV["FORCE_PROFILES"] == "1",
       type: "appstore",
       app_identifier: [APP_ID, EXT_ID],
       team_id: TEAM_ID,
@@ -65,6 +69,25 @@ platform :ios do
       distribute_external: false
     )
   end
+end
+
+# Uygulama kimliğinde bir yetenek kapalıysa açar; açtıysa true döner.
+def ensure_capability(identifier, type)
+  bundle = Spaceship::ConnectAPI::BundleId.find(identifier)
+  return false unless bundle
+  enabled = bundle.get_capabilities.any? do |c|
+    c.capability_type == type || c.id.to_s.end_with?(type)
+  end
+  if enabled
+    UI.message("#{type} açık: #{identifier}")
+    return false
+  end
+  UI.important("#{type} açılıyor: #{identifier}")
+  bundle.create_capability(type)
+  true
+rescue StandardError => e
+  UI.important("Yetenek denetlenemedi (#{e.message.lines.first&.strip}); devam ediliyor")
+  false
 end
 
 def ensure_bundle_id(identifier, name)

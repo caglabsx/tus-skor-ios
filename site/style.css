@@ -1,0 +1,28 @@
+@font-face { font-family: "ChroniePixel"; src: url("/fonts/ChroniePixel.woff") format("woff"); font-display: swap; }
+* { box-sizing: border-box; margin: 0; }
+html, body { background: #000; color: #fff; }
+body { min-height: 100vh; display: flex; justify-content: center; font-family: -apple-system, system-ui, sans-serif;
+       -webkit-font-smoothing: none; }
+body::after { content: ""; position: fixed; inset: 0; pointer-events: none;
+       background: repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px); }
+main { width: 100%; max-width: 420px; padding: 64px 24px 40px; display: flex; flex-direction: column; align-items: center;
+       gap: 22px; text-align: center; }
+.px { font-family: "ChroniePixel", monospace; letter-spacing: 0; }
+h1 { font-family: "ChroniePixel", monospace; font-size: 20px; font-weight: 400; color: #ffd400; text-shadow: 3px 3px 0 #ff3b3b;
+     line-height: 1.5; }
+.tag { font-size: 9px; color: #23d5ff; }
+.logo { width: 96px; height: 96px; image-rendering: pixelated; }
+p { font-size: 17px; line-height: 1.45; color: #d8d8f0; }
+.btn { font-family: "ChroniePixel", monospace; display: block; width: 100%; padding: 18px 12px; font-size: 11px; color: #2a1f00;
+       background: #ffd400; text-decoration: none; box-shadow: 0 5px 0 #a88a00;
+       clip-path: polygon(0 10px, 5px 10px, 5px 5px, 10px 5px, 10px 0, calc(100% - 10px) 0, calc(100% - 10px) 5px,
+         calc(100% - 5px) 5px, calc(100% - 5px) 10px, 100% 10px, 100% calc(100% - 10px), calc(100% - 5px) calc(100% - 10px),
+         calc(100% - 5px) calc(100% - 5px), calc(100% - 10px) calc(100% - 5px), calc(100% - 10px) 100%, 10px 100%,
+         10px calc(100% - 5px), 5px calc(100% - 5px), 5px calc(100% - 10px), 0 calc(100% - 10px)); }
+.btn:active { transform: translateY(3px); }
+.box { width: 100%; border: 3px solid #2a2a4a; background: #0a0a1a; padding: 16px 14px; display: flex; flex-direction: column;
+       gap: 10px; text-align: left; }
+.box .px { font-size: 9px; color: #ff3b3b; }
+.box p { font-size: 16px; }
+.small { font-family: "ChroniePixel", monospace; font-size: 8px; color: #8c8ca8; line-height: 1.8; }
+[hidden] { display: none !important; }

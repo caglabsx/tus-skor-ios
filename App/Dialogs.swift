@@ -12,6 +12,11 @@ enum AppDialog: Identifiable {
     case notice(String, String)
     case highScore(day: String, previous: Int)
     case continueRun(Double)
+    case groupCreate
+    case groupJoin(String)
+    case icloud
+    case groupEdit(String, GroupField)
+    case groupConfirm(GroupConfirm)
 
     var id: String {
         switch self {
@@ -25,6 +30,11 @@ enum AppDialog: Identifiable {
         case .notice(let title, _): return "notice-" + title
         case .highScore(let day, _): return "highScore-" + day
         case .continueRun(let due): return "continue-\(Int(due))"
+        case .groupCreate: return "groupCreate"
+        case .groupJoin(let key): return "groupJoin-" + String(key.prefix(8))
+        case .icloud: return "icloud"
+        case .groupEdit(let g, let f): return "groupEdit-\(g)-\(f == .groupName ? "n" : "p")"
+        case .groupConfirm(let c): return "groupConfirm-" + c.id
         }
     }
 

@@ -57,6 +57,26 @@ struct DoneItem: Codable, Identifiable, Equatable {
     var at: Double
 }
 
+/// Üye olunan grup. Anahtar yalnızca telefonda ve yedek dosyasında durur.
+struct GroupMembership: Codable, Identifiable, Equatable {
+    /// Grubun ortak alandaki kimliği (anahtarın özetinden türetilir)
+    var id: String
+    /// Grubun şifre anahtarı (base64url); davet bağlantısında # işaretinden sonra gelir
+    var key: String
+    /// Kendi oyuncu kaydının adı
+    var member: String
+    /// Grubun adı (son görülen)
+    var name: String
+    /// Bu gruptaki oyuncu adı
+    var player: String
+    /// Grubu kuran kişi mi
+    var owner: Bool
+    /// Katılma anı (milisaniye)
+    var joined: Double
+    /// ŞU AN ÇALIŞIYOR bilgisini göster (nil = açık)
+    var live: Bool?
+}
+
 struct StudyData: Codable, Equatable {
     var v: Int = 1
     var sessions: [StudySession] = []
@@ -68,6 +88,12 @@ struct StudyData: Codable, Equatable {
     var lastBackup: Double? = nil
     /// NEW HIGH SCORE penceresinin gösterildiği gün
     var hsShown: String? = nil
+    /// Üye olunan gruplar
+    var groups: [GroupMembership]? = nil
+    /// Gruplarda kazanılan rozetler: rozet → gün
+    var groupBadges: [String: String]? = nil
+    /// Grupta birinci olunan haftalar ("grup|pazartesi")
+    var groupWins: [String]? = nil
 
     init() {}
 
@@ -81,6 +107,9 @@ struct StudyData: Codable, Equatable {
         done = try c.decodeIfPresent([DoneItem].self, forKey: .done)
         lastBackup = try c.decodeIfPresent(Double.self, forKey: .lastBackup)
         hsShown = try c.decodeIfPresent(String.self, forKey: .hsShown)
+        groups = try c.decodeIfPresent([GroupMembership].self, forKey: .groups)
+        groupBadges = try c.decodeIfPresent([String: String].self, forKey: .groupBadges)
+        groupWins = try c.decodeIfPresent([String].self, forKey: .groupWins)
     }
 }
 

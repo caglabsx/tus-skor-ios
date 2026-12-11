@@ -369,6 +369,11 @@ struct BadgeBook {
             }
         }
 
+        // GRUP rozetleri gruplardaki sıralamadan gelir ve telefonda saklanır.
+        for (id, day) in s.data.groupBadges ?? [:] {
+            earn(id, day)
+        }
+
         // BÜYÜK İŞLER
         let done = (s.data.done ?? []).sorted { $0.at < $1.at }
         for (id, c) in BadgeCatalog.doneBadges where done.count >= c {
@@ -398,9 +403,7 @@ struct BadgeBook {
         for (id, _) in BadgeCatalog.doneBadges {
             progress[id] = "\(done.count) İŞ BİTİRDİN"
         }
-        for id in BadgeCatalog.groupBadges {
-            progress[id] = "GRUP ÖZELLİĞİYLE GELECEK"
-        }
+        progress["sampiyon4"] = "\(s.data.groupWins?.count ?? 0) HAFTA BİRİNCİ OLDUN"
 
         var secs: [(group: BadgeGroup, items: [BadgeStatus])] = []
         var all: [BadgeStatus] = []

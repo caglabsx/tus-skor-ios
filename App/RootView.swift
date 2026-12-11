@@ -71,6 +71,20 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             keyboardUp = false
         }
+        .onReceive(GroupSync.shared.$pendingInvite) { invite in
+            // Davet bağlantısıyla açıldı: GRUP sekmesi ve KATIL penceresi
+            guard let invite = invite else { return }
+            GroupSync.shared.pendingInvite = nil
+            selectTab(.grup)
+            if !invite.member {
+                showDialog(.groupJoin(invite.key))
+            }
+        }
+        .onReceive(GroupSync.shared.$notice) { notice in
+            guard let notice = notice else { return }
+            GroupSync.shared.notice = nil
+            showDialog(.notice(notice.title, notice.text))
+        }
         .task { @MainActor in
             // CONTINUE? ve NEW HIGH SCORE! denetimi (uygulama açıkken saniyede bir)
             while !Task.isCancelled {
@@ -118,7 +132,7 @@ struct RootView: View {
                 }, onPage: { rekorPage = $0 })
             }
         case .grup:
-            ComingSoonScreen(tab: tab)
+            GroupTab(onDialog: showDialog)
         }
     }
 
@@ -145,6 +159,16 @@ struct RootView: View {
             HighScoreDialog(day: day, previous: previous, onClose: closeDialog)
         case .continueRun(let due):
             ContinueDialog(due: due, onClose: closeDialog)
+        case .groupCreate:
+            GroupCreateDialog(onClose: closeDialog, onDialog: showDialog)
+        case .groupJoin(let key):
+            GroupJoinDialog(key: key, onClose: closeDialog, onDialog: showDialog)
+        case .icloud:
+            ICloudDialog(onClose: closeDialog)
+        case .groupEdit(let g, let f):
+            GroupEditDialog(groupID: g, field: f, onClose: closeDialog, onDialog: showDialog)
+        case .groupConfirm(let c):
+            GroupConfirmDialog(kind: c, onClose: closeDialog, onDialog: showDialog)
         }
     }
 
