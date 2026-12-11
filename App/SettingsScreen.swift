@@ -156,6 +156,14 @@ struct SettingsScreen: View {
                     .font(.pixel(9))
                     .frame(height: 40)
                     .accessibilityElement(children: .combine)
+                    Rectangle()
+                        .fill(Pal.rowLine)
+                        .frame(height: 2)
+                    linkRow("GİZLİLİK POLİTİKASI", spoken: "Gizlilik politikası", url: AppLinks.privacy)
+                    Rectangle()
+                        .fill(Pal.rowLine)
+                        .frame(height: 2)
+                    linkRow("BİZE YAZ", spoken: "Bize yaz", url: AppLinks.mail)
                 }
                 .frame(maxWidth: .infinity)
                 .pixelBox(EdgeInsets(top: 8, leading: 12, bottom: 2, trailing: 12))
@@ -165,6 +173,30 @@ struct SettingsScreen: View {
         }
         .scrollIndicators(.hidden)
     }
+
+    /// HAKKINDA'daki bağlantı satırı: sayfa Safari'de, e-posta Mail'de açılır
+    private func linkRow(_ label: String, spoken: String, url: URL) -> some View {
+        Link(destination: url) {
+            HStack {
+                Text(label)
+                    .font(.pixel(9))
+                    .foregroundColor(.white)
+                Spacer()
+                PixelArt(sprite: .chevron, unit: 2, tint: Pal.grey)
+            }
+            .frame(height: 40)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(spoken)
+    }
+}
+
+/// Uygulamanın dışarıya açılan adresleri
+enum AppLinks {
+    static let privacy = URL(string: "https://\(GroupConfig.host)/gizlilik")!
+    static let support = URL(string: "https://\(GroupConfig.host)/destek")!
+    static let mail = URL(string: "mailto:chronielabs@gmail.com?subject=Chronie")!
 }
 
 /// SES VE TİTREŞİM: iki anahtar
