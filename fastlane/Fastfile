@@ -115,7 +115,8 @@ platform :ios do
       skip_binary_upload: true,
       skip_metadata: true,
       skip_screenshots: false,
-      overwrite_screenshots: true,     # 1179x2556: orta boy Dynamic Island, 1290x2796: büyük
+      # SCREENSHOTS_OVERWRITE=0: yüklenmiş olanlara dokunma, yalnızca eksikleri yükle
+      overwrite_screenshots: ENV.fetch("SCREENSHOTS_OVERWRITE", "1") == "1",   # 1179x2556 orta, 1290x2796 büyük
       force: true,
       submit_for_review: false,
       run_precheck_before_submit: false,

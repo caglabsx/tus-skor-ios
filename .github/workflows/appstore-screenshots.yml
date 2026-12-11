@@ -9,6 +9,10 @@ on:
     paths:
       - "fastlane/screenshots/**"
   workflow_dispatch:
+    inputs:
+      overwrite:
+        description: "1: hepsini yeniden yükle, 0: yalnızca eksikleri yükle"
+        default: "1"
 
 permissions:
   contents: read
@@ -20,9 +24,12 @@ concurrency:
 jobs:
   screenshots:
     runs-on: macos-26-intel
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
+      SCREENSHOTS_OVERWRITE: ${{ github.event.inputs.overwrite || '1' }}
+      DELIVER_NUMBER_OF_THREADS: "2"          # Apple'ın sunucusu aynı anda çok isteğe 500 dönebiliyor
+      SPACESHIP_SCREENSHOT_UPLOAD_TIMEOUT: "5" # 500 sonrası bekleme en çok 5 dakika
     steps:
       - uses: actions/checkout@v5
 
