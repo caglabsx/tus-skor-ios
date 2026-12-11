@@ -12,8 +12,8 @@ import UIKit
 
 /// GRUP ayarları
 enum GroupConfig {
-    /// Davet bağlantısının sitesi (Cloudflare Pages)
-    static let host = "chronie.pages.dev"
+    /// Davet bağlantısının sitesi (Cloudflare)
+    static let host = "chronie.caglabsx.workers.dev"
     static let containerID = "iCloud.com.caglartezcan.chronie"
     /// Bu kadar süredir çalışıyor görünen birinin canlı süresi sayılmaz (kronometre açık unutulmuş olabilir).
     static let liveLimitMs: Double = 12 * 3_600_000

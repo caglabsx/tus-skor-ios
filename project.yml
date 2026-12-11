@@ -62,7 +62,7 @@ targets:
         com.apple.developer.icloud-container-identifiers: [iCloud.com.caglartezcan.chronie]
         com.apple.developer.icloud-services: [CloudKit]
         com.apple.developer.icloud-container-environment: Production
-        com.apple.developer.associated-domains: [applinks:chronie.pages.dev]
+        com.apple.developer.associated-domains: [applinks:chronie.caglabsx.workers.dev]
 
   ChronieLive:
     type: app-extension
