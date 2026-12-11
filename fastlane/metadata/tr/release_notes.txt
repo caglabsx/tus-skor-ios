@@ -1,0 +1,2 @@
+- Kilit ekranındaki duraklat/başlat düğmesi artık her zaman kronometrenin gerçek durumunu gösteriyor. Face ID onayı iptal edildiğinde düğmenin ters kalması düzeltildi.
+- Ayarlar'a SIFIRLA bölümü eklendi: Tüm çalışma kayıtlarını silip sıfırdan başlayabilirsin.
