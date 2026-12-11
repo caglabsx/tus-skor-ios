@@ -7,8 +7,10 @@ on:
       - "cloudkit/**"
       - "site/**"
       - "fastlane/metadata/**"
+      - "fastlane/screenshots/**"
       - ".github/workflows/cloudkit-schema.yml"
       - ".github/workflows/appstore-metadata.yml"
+      - ".github/workflows/appstore-screenshots.yml"
   workflow_dispatch:
 
 permissions:
