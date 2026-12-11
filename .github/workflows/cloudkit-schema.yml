@@ -1,0 +1,48 @@
+name: CloudKit şeması
+
+# cloudkit/schema.ckdb dosyasını CloudKit'in geliştirme (development) ortamına yükler.
+# Canlıya (production) geçirmek için CloudKit Console'da "Deploy Schema Changes" gerekir.
+# Anahtar: GitHub sırrı CK_MANAGEMENT_TOKEN (CloudKit Console > Settings > Tokens).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cloudkit/**"
+      - ".github/workflows/cloudkit-schema.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudkit-schema
+  cancel-in-progress: false
+
+jobs:
+  schema:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Şemayı geliştirme ortamına yükle
+        env:
+          CLOUDKIT_MANAGEMENT_TOKEN: ${{ secrets.CK_MANAGEMENT_TOKEN }}
+        run: |
+          if [ -z "$CLOUDKIT_MANAGEMENT_TOKEN" ]; then
+            echo "::warning::CK_MANAGEMENT_TOKEN yok; şema yüklenmedi."
+            echo "SONUC: ANAHTAR YOK"
+            exit 0
+          fi
+          CK="--team-id 4588ZM5757 --container-id iCloud.com.caglartezcan.chronie"
+          echo "--- Önceki geliştirme şeması"
+          xcrun cktool export-schema $CK --environment development --output-file "$RUNNER_TEMP/dev-once.ckdb" && cat "$RUNNER_TEMP/dev-once.ckdb" || true
+          echo "--- Şema yükleniyor"
+          xcrun cktool import-schema $CK --environment development --file cloudkit/schema.ckdb
+          echo "--- Yüklenen geliştirme şeması"
+          xcrun cktool export-schema $CK --environment development --output-file "$RUNNER_TEMP/dev.ckdb"
+          cat "$RUNNER_TEMP/dev.ckdb"
+          echo "--- Canlı (production) şema"
+          xcrun cktool export-schema $CK --environment production --output-file "$RUNNER_TEMP/prod.ckdb" && cat "$RUNNER_TEMP/prod.ckdb" || true
+          echo "SONUC: YUKLENDI"
