@@ -24,6 +24,7 @@ p { font-size: 17px; line-height: 1.45; color: #d8d8f0; }
        gap: 10px; text-align: left; }
 .box .px { font-size: 9px; color: #ff3b3b; }
 .box p { font-size: 16px; }
+.box .btn { font-size: 10px; text-align: center; }
 .small { font-family: "ChroniePixel", monospace; font-size: 8px; color: #8c8ca8; line-height: 1.8; }
 [hidden] { display: none !important; }
 /* Gizlilik ve destek sayfaları */
