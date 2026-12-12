@@ -110,6 +110,15 @@ platform :ios do
     app = Spaceship::ConnectAPI::App.find(APP_ID)
     UI.user_error!("Uygulama bulunamadı") unless app
     say.("ad: #{app.name} | birincil dil: #{app.primary_locale} | içerik hakları: #{app.content_rights_declaration || 'CEVAPLANMAMIŞ'}")
+    say.("apple id: #{app.id} | mağaza bağlantısı: https://apps.apple.com/tr/app/id#{app.id}")
+    begin
+      app.get_app_store_versions.first(4).each do |v|
+        state = v.respond_to?(:app_version_state) ? v.app_version_state : nil
+        say.("sürüm geçmişi: #{v.version_string} → #{state || v.app_store_state}")
+      end
+    rescue => e
+      say.("sürümler okunamadı: #{e.message}")
+    end
 
     version = app.get_edit_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
     if version.nil?
