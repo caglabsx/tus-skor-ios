@@ -16,7 +16,6 @@ struct ChronieApp: App {
             RootView()
                 .environmentObject(engine)
                 .environmentObject(groups)
-                .preferredColorScheme(.dark)
                 .onOpenURL { url in
                     groups.handle(url)
                 }

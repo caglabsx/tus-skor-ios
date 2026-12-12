@@ -5,6 +5,8 @@ import UIKit
 enum SettingsKey {
     static let sound = "ayar.ses"
     static let haptics = "ayar.titresim"
+    /// Görünüm teması (ARCADE ya da CHRONIE OS)
+    static let theme = "ayar.tema"
 }
 
 /// Ses ve titreşim. Ayarlar'daki SES / TİTREŞİM anahtarlarına uyar.

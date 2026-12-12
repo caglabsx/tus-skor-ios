@@ -88,6 +88,9 @@ struct SettingsScreen: View {
                 }
                 ShadowText(text: "AYARLAR", size: 16, color: Pal.yellow, shadow: Pal.red, offset: 2)
                 SoundSettingsBox()
+                if AppTheme.choiceEnabled {
+                    ThemeSettingsBox()
+                }
                 VStack(spacing: 10) {
                     HStack {
                         HStack(spacing: 8) {

@@ -37,34 +37,27 @@ struct RootView: View {
     @State private var weekPage: String?
     @State private var dialog: AppDialog?
     @State private var keyboardUp = false
+    @AppStorage(SettingsKey.theme) private var themeRaw = AppTheme.arcade.rawValue
+    /// CHRONIE OS açılış ekranı gösterildi mi (yalnızca uygulama sıfırdan açılırken gösterilir)
+    @State private var booted: Bool
+
+    init() {
+        _booted = State(initialValue: AppTheme.current != .os)
+    }
+
+    private var theme: AppTheme {
+        AppTheme.effective(themeRaw)
+    }
 
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            if tab == .saat && !settingsOpen {
-                StarField()
+        Group {
+            if theme == .os {
+                osBody
+            } else {
+                arcadeBody
             }
-            VStack(spacing: 18) {
-                screen
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if !keyboardUp {
-                    // Yazı yazarken klavyenin üstünde durmasın
-                    NavBar(tab: tab, onSelect: selectTab)
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 4)
-            if let current = dialog {
-                DialogLayer(dismissible: current.dismissible, onClose: closeDialog) {
-                    dialogView(current)
-                }
-                .id(current.id)
-            }
-            ScanLines()
-                .fill(Color.white.opacity(0.035))
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
         }
+        .preferredColorScheme(theme == .os ? .light : .dark)
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             keyboardUp = true
         }
@@ -91,6 +84,106 @@ struct RootView: View {
                 checkPopups()
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
+        }
+    }
+
+    /// ARCADE: siyah ekran, yıldızlar, alttaki sekme çubuğu ve tarama çizgileri
+    private var arcadeBody: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            if tab == .saat && !settingsOpen {
+                StarField()
+            }
+            VStack(spacing: 18) {
+                screen
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if !keyboardUp {
+                    // Yazı yazarken klavyenin üstünde durmasın
+                    NavBar(tab: tab, onSelect: selectTab)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 4)
+            if let current = dialog {
+                DialogLayer(dismissible: current.dismissible, onClose: closeDialog) {
+                    dialogView(current)
+                }
+                .id(current.id)
+            }
+            ScanLines()
+                .fill(Color.white.opacity(0.035))
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+        }
+    }
+
+    /// CHRONIE OS: krem masaüstü, pencereler ve alttaki görev çubuğu.
+    /// Saat dışındaki ekranlar şimdilik ARCADE görünümünde, bir pencerenin içinde durur.
+    private var osBody: some View {
+        ZStack {
+            OSWallpaper()
+            VStack(spacing: 8) {
+                osScreen
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 6)
+                if !keyboardUp {
+                    OSTaskbar(tab: tab, settingsOpen: settingsOpen, onSelect: selectTab, onSettings: toggleSettings)
+                }
+            }
+            if let current = dialog {
+                DialogLayer(dismissible: current.dismissible, onClose: closeDialog) {
+                    dialogView(current)
+                }
+                .environment(\.colorScheme, .dark)
+                .id(current.id)
+            }
+            if !booted {
+                OSBootScreen {
+                    withAnimation(.easeOut(duration: 0.15)) {
+                        booted = true
+                    }
+                }
+                .transition(.opacity)
+                .zIndex(10)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var osScreen: some View {
+        if tab == .saat && !settingsOpen {
+            OSStopwatchWindow(onOpen: openShortcut, onDialog: showDialog)
+        } else {
+            OSWindow(title: settingsOpen && tab == .saat ? "AYARLAR" : tab.osTitle,
+                     icon: settingsOpen && tab == .saat ? Sprite.osLogo : tab.osIcon,
+                     onClose: closeOSWindow) {
+                screen
+                    .padding(.horizontal, 8)
+                    .padding(.top, 4)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.black)
+                    .environment(\.colorScheme, .dark)
+            }
+        }
+    }
+
+    /// Görev çubuğundaki Chronie logosu: Ayarlar'ı açar, açıksa kapatır.
+    private func toggleSettings() {
+        if tab == .saat && settingsOpen {
+            settingsOpen = false
+        } else {
+            selectTab(.saat)
+            settingsOpen = true
+        }
+    }
+
+    /// Pencerenin köşesindeki kapat düğmesi: ana ekrana döner.
+    private func closeOSWindow() {
+        if settingsOpen {
+            settingsOpen = false
+        } else {
+            selectTab(.saat)
         }
     }
 
