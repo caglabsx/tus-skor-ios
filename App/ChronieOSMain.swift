@@ -72,9 +72,9 @@ struct OSStopwatchWindow: View {
     }
 
     /// Ekranın boyuna göre süre panelinin ve düğmelerin yüksekliği.
-    /// Panel pencerenin yarısı kadar, düğmeler sekizde biri kadar; Rekor satırı aradaki boşluğun ortasında durur.
+    /// Panel pencerenin beşte ikisi kadar, düğmeler sekizde biri kadar; Rekor satırı panelin hemen altında.
     private func fit(_ height: CGFloat) -> (panel: CGFloat, button: CGFloat) {
-        let panel = min(360, max(150, (height * 0.5).rounded()))
+        let panel = min(300, max(150, (height * 0.4).rounded()))
         let button = min(88, max(64, (height * 0.13).rounded()))
         return (panel, button)
     }
@@ -85,11 +85,11 @@ struct OSStopwatchWindow: View {
         return VStack(spacing: 0) {
             menuBar
             timePanel(engine.activeSeconds(at: now), height: size.panel)
-            Spacer(minLength: 12)
             infoRow(icon: .osTrophy, title: "Rekor", value: OSDuration.text(engine.hiScore(at: now))) {
                 onOpen(.rekor)
             }
             .padding(.horizontal, 12)
+            .padding(.top, 18)
             Spacer(minLength: 12)
             controls(phase, height: size.button)
                 .padding(.horizontal, 8)
