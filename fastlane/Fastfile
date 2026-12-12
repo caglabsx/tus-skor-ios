@@ -121,10 +121,10 @@ platform :ios do
     end
     begin
       client = Spaceship::ConnectAPI.client.tunes_request_client
-      av = client.get("apps/#{app.id}/appAvailabilityV2")
+      av = client.get("v1/apps/#{app.id}/appAvailabilityV2")
       av_id = av.body.dig("data", "id")
       say.("yeni ülkelere otomatik: #{av.body.dig('data', 'attributes', 'availableInNewTerritories').inspect}")
-      ta = client.get("https://api.appstoreconnect.apple.com/v2/appAvailabilities/#{av_id}/territoryAvailabilities",
+      ta = client.get("v2/appAvailabilities/#{av_id}/territoryAvailabilities",
                       { "include" => "territory", "limit" => 200 })
       rows = ta.body["data"] || []
       open_count = rows.count { |r| r.dig("attributes", "available") }
