@@ -2,9 +2,10 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// CHRONIE OS ana ekranı: CHRONIE.EXE penceresi.
-/// Menüler (Dosya, Görünüm, Yardım), büyük süre, Bugün ve Rekor satırları, düğmeler ve durum çubuğu.
+/// Menüler (Dosya, Görünüm, Yardım), büyük süre, Çevrimiçi arkadaşlar, Rekor, düğmeler ve durum çubuğu.
 struct OSStopwatchWindow: View {
     @EnvironmentObject var engine: StopwatchEngine
+    @EnvironmentObject var groups: GroupSync
     let onOpen: (AppTab) -> Void
     let onDialog: (AppDialog) -> Void
 
@@ -25,8 +26,11 @@ struct OSStopwatchWindow: View {
 
     var body: some View {
         OSWindow(title: "CHRONIE.EXE") {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                content(now: context.date)
+            GeometryReader { geo in
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    content(now: context.date, height: geo.size.height)
+                        .frame(width: geo.size.width, height: geo.size.height)
+                }
             }
         }
         .overlayPreferenceValue(OSMenuBoundsKey.self) { anchors in
@@ -66,24 +70,51 @@ struct OSStopwatchWindow: View {
                 }
             }
         }
-    }
-
-    private func content(now: Date) -> some View {
-        let phase = engine.phase
-        return VStack(spacing: 0) {
-            menuBar
-            timePanel(engine.activeSeconds(at: now))
-            VStack(spacing: 12) {
-                infoRow(icon: .osCal, title: "Bugün", value: TimeText.hms(engine.todayTotal(at: now))) {
-                    onOpen(.takvim)
+        .task { @MainActor in
+            // Ana pencere açıkken arkadaşların durumu dakikada bir yenilenir
+            // (uygulamaya dönünce zaten yenileniyor; çalışanların süresi arada telefonda sayılır)
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 60_000_000_000)
+                if Task.isCancelled {
+                    break
                 }
-                infoRow(icon: .osTrophy, title: "Rekor", value: TimeText.hms(engine.hiScore(at: now))) {
-                    onOpen(.rekor)
+                if !groups.memberships.isEmpty {
+                    await groups.refreshAll()
                 }
             }
+        }
+    }
+
+    /// Ekranın boyuna göre süre panelinin yüksekliği ve listede görünen satır sayısı.
+    /// Büyük telefonlarda 5 satır ve 172 noktalık panel; küçük ekranlarda ikisi de biraz küçülür.
+    private func fit(_ height: CGFloat) -> (panel: CGFloat, rows: Int) {
+        let fixed: CGFloat = 36 + 2 + 14 + OSOnlineBox.chrome + 12 + 38 + 12 + 64 + 18 + 32
+        let room = height - fixed
+        let rows = min(5, max(2, Int((room - 130) / OSOnlineBox.rowHeight)))
+        let panel = max(110, min(172, room - CGFloat(rows) * OSOnlineBox.rowHeight))
+        return (panel, rows)
+    }
+
+    private func content(now: Date, height: CGFloat) -> some View {
+        let phase = engine.phase
+        let size = fit(height)
+        return VStack(spacing: 0) {
+            menuBar
+            timePanel(engine.activeSeconds(at: now), height: size.panel)
+            OSOnlineBox(entries: OSOnline.entries(groups: groups, engine: engine, now: now),
+                        hasGroup: !groups.memberships.isEmpty,
+                        offline: groups.offline,
+                        rows: size.rows) {
+                onOpen(.grup)
+            }
+            .padding(.horizontal, 4)
+            .padding(.top, 14)
+            infoRow(icon: .osTrophy, title: "Rekor", value: OSDuration.text(engine.hiScore(at: now))) {
+                onOpen(.rekor)
+            }
             .padding(.horizontal, 12)
-            .padding(.top, 18)
-            Spacer(minLength: 16)
+            .padding(.top, 12)
+            Spacer(minLength: 12)
             controls(phase)
                 .padding(.horizontal, 8)
                 .padding(.bottom, 18)
@@ -186,7 +217,7 @@ struct OSStopwatchWindow: View {
 
     // MARK: Süre
 
-    private func timePanel(_ seconds: Int) -> some View {
+    private func timePanel(_ seconds: Int, height: CGFloat) -> some View {
         let text = TimeText.hms(seconds)
         let sprite = OSDigits.sprite(text)
         return GeometryReader { geo in
@@ -202,7 +233,7 @@ struct OSStopwatchWindow: View {
                     .padding(.top, 4)
             }
         }
-        .frame(height: 172)
+        .frame(height: height)
         .background(OSPal.paper)
         .osSunken()
         .padding(.horizontal, 4)

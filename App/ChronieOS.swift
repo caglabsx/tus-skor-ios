@@ -372,7 +372,7 @@ struct OSTaskbar: View {
             let sep = max(0, geo.size.width - w * 6 - gap * 4)
             HStack(spacing: 0) {
                 Button(action: onSettings) {
-                    PixelArt(sprite: .osLogo, unit: 3)
+                    PixelArt(sprite: .osLogo, unit: 2)
                 }
                 .buttonStyle(OSTabStyle(active: settingsOpen))
                 .frame(width: w, height: height)
@@ -387,7 +387,7 @@ struct OSTaskbar: View {
                         Button {
                             onSelect(item)
                         } label: {
-                            PixelArt(sprite: item.osIcon, unit: 3)
+                            PixelArt(sprite: item.osIcon, unit: 2)
                         }
                         .buttonStyle(OSTabStyle(active: on))
                         .frame(width: w, height: height)
