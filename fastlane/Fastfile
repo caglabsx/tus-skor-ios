@@ -119,6 +119,23 @@ platform :ios do
     rescue => e
       say.("sürümler okunamadı: #{e.message}")
     end
+    begin
+      client = Spaceship::ConnectAPI.client.tunes_request_client
+      av = client.get("apps/#{app.id}/appAvailabilityV2")
+      av_id = av.body.dig("data", "id")
+      say.("yeni ülkelere otomatik: #{av.body.dig('data', 'attributes', 'availableInNewTerritories').inspect}")
+      ta = client.get("https://api.appstoreconnect.apple.com/v2/appAvailabilities/#{av_id}/territoryAvailabilities",
+                      { "include" => "territory", "limit" => 200 })
+      rows = ta.body["data"] || []
+      open_count = rows.count { |r| r.dig("attributes", "available") }
+      say.("ülkeler: #{rows.count} kayıt, açık: #{open_count}")
+      statuses = rows.flat_map { |r| r.dig("attributes", "contentStatuses") || [] }.tally
+      say.("ülke durumları: #{statuses.inspect}")
+      tur = rows.find { |r| r.dig("relationships", "territory", "data", "id") == "TUR" }
+      say.("Türkiye: #{tur ? tur['attributes'].inspect : 'LİSTEDE YOK'}")
+    rescue => e
+      say.("ülkeler okunamadı: #{e.class}: #{e.message}")
+    end
 
     version = app.get_edit_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
     if version.nil?
