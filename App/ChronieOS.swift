@@ -552,6 +552,30 @@ enum OSDate {
     }
 }
 
+// MARK: Süre yazısı
+
+/// Toplam süreler saniyesiz yazılır ki kronometreyle karışmasın: "1 sa 24 dk", "35 dk"
+enum OSDuration {
+    static func text(_ seconds: Int) -> String {
+        let minutes = max(0, seconds) / 60
+        let hours = minutes / 60
+        if hours > 0 {
+            return "\(hours) sa " + String(format: "%02d", minutes % 60) + " dk"
+        }
+        return "\(minutes) dk"
+    }
+
+    /// Sesli okuma için: "1 saat 24 dakika"
+    static func spoken(_ seconds: Int) -> String {
+        let minutes = max(0, seconds) / 60
+        let hours = minutes / 60
+        if hours > 0 {
+            return minutes % 60 > 0 ? "\(hours) saat \(minutes % 60) dakika" : "\(hours) saat"
+        }
+        return "\(minutes) dakika"
+    }
+}
+
 // MARK: Açılış ekranı
 
 /// "Chronie OS yükleniyor": en fazla 1 saniye, yalnızca uygulama sıfırdan açılırken. Dokununca geçer.

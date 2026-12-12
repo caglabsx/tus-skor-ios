@@ -238,6 +238,21 @@ final class GroupSync: ObservableObject {
     func start() {
         guard !started else { return }
         started = true
+        // Başlat, duraklat, bitir: beklemeden yaz. Kilit ekranındaki düğme de bu yazmanın bitmesini bekler.
+        engine.onStateChange = {
+            await GroupSync.shared.pushMine()
+        }
+        engine.$data
+            .map { data in data.run.map { run in run.isRunning } }
+            .removeDuplicates()
+            .dropFirst()
+            .sink { _ in
+                Task { @MainActor in
+                    await GroupSync.shared.pushMine()
+                }
+            }
+            .store(in: &bag)
+        // Diğer değişiklikler (kayıt ekleme, silme…) toplanıp 2 saniye sonra yazılır
         engine.$data
             .debounce(for: .seconds(2), scheduler: DispatchQueue.main)
             .sink { _ in

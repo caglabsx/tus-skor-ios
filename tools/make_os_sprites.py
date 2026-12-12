@@ -16,34 +16,9 @@ PAL = {
     "b": 0x6D9BD1,  # açık mavi
     "p": 0xF0C9A0,  # ten rengi
     "s": 0xC9BFA6,  # gölge
-    "G": 0x43B04F,  # yeşil ışık
-    "D": 0x1D5A2A,  # yeşil ışığın kenarı
-    "L": 0xD4F5CF,  # yeşil ışığın parıltısı
-    "F": 0xB8B09C,  # sönük ışık
-    "O": 0x6E6758,  # sönük ışığın kenarı
-    "H": 0xE9E3D3,  # sönük ışığın parıltısı
 }
 
 SPRITES = {
-    # Çevrimiçi listesi: şu an çalışıyor (yeşil) ve çalışmıyor (sönük)
-    "osLedOn": [
-        "..DDD..",
-        ".DGGGD.",
-        "DGLGGGD",
-        "DGGGGGD",
-        "DGGGGGD",
-        ".DGGGD.",
-        "..DDD..",
-    ],
-    "osLedOff": [
-        "..OOO..",
-        ".OFFFO.",
-        "OFHFFFO",
-        "OFFFFFO",
-        "OFFFFFO",
-        ".OFFFO.",
-        "..OOO..",
-    ],
     # Chronie OS logosu: lacivert başlıklı pencerede saat
     "osLogo": [
         "kkkkkkkkkkkkkkkk",

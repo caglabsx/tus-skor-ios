@@ -17,6 +17,10 @@ final class StopwatchEngine: ObservableObject {
 
     @Published private(set) var data: StudyData
 
+    /// Uygulamanın kurduğu iş: kronometre durumu değişince gruplara hemen haber verir.
+    /// Kilit ekranı düğmesi bunu bekler ki iPhone uygulamayı uyutmadan haber gitsin (widget'ta boş kalır).
+    var onStateChange: (() async -> Void)?
+
     private init() {
         data = StudyStore.load()
     }
@@ -350,6 +354,7 @@ final class StopwatchEngine: ObservableObject {
         for activity in Activity<ChronieAttributes>.activities {
             await activity.update(content)
         }
+        await onStateChange?()
     }
 
     /// Uygulama öne geldiğinde: dünden kalan molayı kaydet, kilit ekranını tazele.

@@ -2,10 +2,9 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// CHRONIE OS ana ekranı: CHRONIE.EXE penceresi.
-/// Menüler (Dosya, Görünüm, Yardım), büyük süre, Çevrimiçi arkadaşlar, Rekor, düğmeler ve durum çubuğu.
+/// Menüler (Dosya, Görünüm, Yardım), büyük süre, Rekor, düğmeler ve durum çubuğu.
 struct OSStopwatchWindow: View {
     @EnvironmentObject var engine: StopwatchEngine
-    @EnvironmentObject var groups: GroupSync
     let onOpen: (AppTab) -> Void
     let onDialog: (AppDialog) -> Void
 
@@ -70,29 +69,14 @@ struct OSStopwatchWindow: View {
                 }
             }
         }
-        .task { @MainActor in
-            // Ana pencere açıkken arkadaşların durumu dakikada bir yenilenir
-            // (uygulamaya dönünce zaten yenileniyor; çalışanların süresi arada telefonda sayılır)
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 60_000_000_000)
-                if Task.isCancelled {
-                    break
-                }
-                if !groups.memberships.isEmpty {
-                    await groups.refreshAll()
-                }
-            }
-        }
     }
 
-    /// Ekranın boyuna göre süre panelinin yüksekliği ve listede görünen satır sayısı.
-    /// Büyük telefonlarda 5 satır ve 172 noktalık panel; küçük ekranlarda ikisi de biraz küçülür.
-    private func fit(_ height: CGFloat) -> (panel: CGFloat, rows: Int) {
-        let fixed: CGFloat = 36 + 2 + 14 + OSOnlineBox.chrome + 12 + 38 + 12 + 64 + 18 + 32
-        let room = height - fixed
-        let rows = min(5, max(2, Int((room - 130) / OSOnlineBox.rowHeight)))
-        let panel = max(110, min(172, room - CGFloat(rows) * OSOnlineBox.rowHeight))
-        return (panel, rows)
+    /// Ekranın boyuna göre süre panelinin ve düğmelerin yüksekliği.
+    /// Panel pencerenin yarısı kadar, düğmeler sekizde biri kadar; Rekor satırı aradaki boşluğun ortasında durur.
+    private func fit(_ height: CGFloat) -> (panel: CGFloat, button: CGFloat) {
+        let panel = min(360, max(150, (height * 0.5).rounded()))
+        let button = min(88, max(64, (height * 0.13).rounded()))
+        return (panel, button)
     }
 
     private func content(now: Date, height: CGFloat) -> some View {
@@ -101,21 +85,13 @@ struct OSStopwatchWindow: View {
         return VStack(spacing: 0) {
             menuBar
             timePanel(engine.activeSeconds(at: now), height: size.panel)
-            OSOnlineBox(entries: OSOnline.entries(groups: groups, engine: engine, now: now),
-                        hasGroup: !groups.memberships.isEmpty,
-                        offline: groups.offline,
-                        rows: size.rows) {
-                onOpen(.grup)
-            }
-            .padding(.horizontal, 4)
-            .padding(.top, 14)
+            Spacer(minLength: 12)
             infoRow(icon: .osTrophy, title: "Rekor", value: OSDuration.text(engine.hiScore(at: now))) {
                 onOpen(.rekor)
             }
             .padding(.horizontal, 12)
-            .padding(.top, 12)
             Spacer(minLength: 12)
-            controls(phase)
+            controls(phase, height: size.button)
                 .padding(.horizontal, 8)
                 .padding(.bottom, 18)
             statusBar(phase, now: now)
@@ -262,40 +238,44 @@ struct OSStopwatchWindow: View {
 
     // MARK: Düğmeler
 
-    private func controls(_ phase: TimerPhase) -> some View {
-        HStack(spacing: 12) {
+    private func controls(_ phase: TimerPhase, height: CGFloat) -> some View {
+        // Düğme büyüdükçe yazı ve simge de biraz büyür
+        let font = min(36, max(31, (height * 0.43).rounded()))
+        let unit: CGFloat = height >= 76 ? 3 : 2
+        return HStack(spacing: 12) {
             switch phase {
             case .running:
-                osButton(icon: .osPause, title: "Duraklat", isDefault: true) {
+                osButton(icon: .osPause, title: "Duraklat", isDefault: true, font: font, unit: unit) {
                     engine.pause()
                     Feedback.shared.fire(.pause)
                 }
             case .paused:
-                osButton(icon: .osPlay, title: "Devam", isDefault: true) {
+                osButton(icon: .osPlay, title: "Devam", isDefault: true, font: font, unit: unit) {
                     engine.start()
                     Feedback.shared.fire(.start)
                 }
             case .idle:
-                osButton(icon: .osPlay, title: "Başlat", isDefault: true) {
+                osButton(icon: .osPlay, title: "Başlat", isDefault: true, font: font, unit: unit) {
                     engine.start()
                     Feedback.shared.fire(.start)
                 }
             }
-            osButton(icon: phase == .idle ? .osStopDim : .osStop, title: "Bitir", isDefault: false) {
+            osButton(icon: phase == .idle ? .osStopDim : .osStop, title: "Bitir", isDefault: false, font: font, unit: unit) {
                 engine.stop()
                 Feedback.shared.fire(.stop)
             }
             .disabled(phase == .idle)
         }
-        .frame(height: 64)
+        .frame(height: height)
     }
 
-    private func osButton(icon: Sprite, title: String, isDefault: Bool, action: @escaping () -> Void) -> some View {
+    private func osButton(icon: Sprite, title: String, isDefault: Bool, font: CGFloat, unit: CGFloat,
+                          action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                PixelArt(sprite: icon, unit: 2)
+                PixelArt(sprite: icon, unit: unit)
                 Text(verbatim: title)
-                    .font(OSPal.text(31))
+                    .font(OSPal.text(font))
                     .padding(.horizontal, isDefault ? 4 : 0)
                     .overlay {
                         if isDefault {
