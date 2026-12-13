@@ -357,6 +357,11 @@ final class StopwatchEngine: ObservableObject {
         await onStateChange?()
     }
 
+    /// Tema değişince kilit ekranı ve Dynamic Island hemen yeni görünüme geçsin.
+    func refreshLiveActivity() {
+        syncLiveActivity(startIfNeeded: false)
+    }
+
     /// Uygulama öne geldiğinde: dünden kalan molayı kaydet, kilit ekranını tazele.
     func appBecameActive() {
         autoCommitIfNeeded()
@@ -427,7 +432,8 @@ final class StopwatchEngine: ObservableObject {
         let active = (data.run?.activeMs(now: date.ms) ?? 0) / 1000
         return ChronieAttributes.ContentState(running: phase == .running,
                                               timerStart: date.addingTimeInterval(-active),
-                                              elapsed: Int(active))
+                                              elapsed: Int(active),
+                                              theme: LiveTheme.current)
     }
 
     /// Çalışırken, toplam süre 10 saate vardığı an "eskimiş" sayılır; Dynamic Island o an

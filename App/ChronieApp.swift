@@ -9,6 +9,8 @@ struct ChronieApp: App {
     init() {
         // Kronometre değişince süreni gruplara yazar (kilit ekranından başlatıp durdurunca da)
         GroupSync.shared.start()
+        // Kilit ekranı hangi temada çizilsin (uygulama arkada açıldığında da geçerli)
+        LiveTheme.set(AppTheme.current.rawValue)
     }
 
     var body: some Scene {

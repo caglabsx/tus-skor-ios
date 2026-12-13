@@ -593,16 +593,15 @@ struct OSCoinView: View {
 
 // MARK: Fotoğraflara kaydet
 
+/// Fotoğraflara kaydet: görseli `make` hazırlar (OSShare.dayPNG / weekPNG)
 struct OSSaveToPhotosButton: View {
-    let seconds: Int
-    let week: Bool
     let onDialog: (AppDialog) -> Void
+    let make: @MainActor () -> Data?
     @State private var busy = false
 
-    init(seconds: Int, week: Bool, onDialog: @escaping (AppDialog) -> Void) {
-        self.seconds = seconds
-        self.week = week
+    init(onDialog: @escaping (AppDialog) -> Void, make: @escaping @MainActor () -> Data?) {
         self.onDialog = onDialog
+        self.make = make
     }
 
     var body: some View {
@@ -612,7 +611,7 @@ struct OSSaveToPhotosButton: View {
     }
 
     private func save() {
-        guard let png = ShareCard.png(seconds: seconds, week: week) else {
+        guard let png = make() else {
             onDialog(.notice("KAYDEDİLEMEDİ", "Görsel hazırlanamadı. Bir daha dene."))
             return
         }

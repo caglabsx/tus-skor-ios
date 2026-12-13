@@ -60,6 +60,11 @@ struct RootView: View {
             }
         }
         .preferredColorScheme(theme == .os ? .light : .dark)
+        .onChange(of: themeRaw) { _, _ in
+            // Kilit ekranı ve Dynamic Island da hemen yeni temaya geçsin
+            LiveTheme.set(theme.rawValue)
+            StopwatchEngine.shared.refreshLiveActivity()
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             keyboardUp = true
         }
@@ -124,6 +129,8 @@ struct RootView: View {
     private var osBody: some View {
         ZStack {
             OSWallpaper()
+            OSTouchSpyInstaller()
+                .frame(width: 0, height: 0)
             VStack(spacing: 8) {
                 osScreen
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -148,6 +155,8 @@ struct RootView: View {
                 .transition(.opacity)
                 .zIndex(10)
             }
+            OSCursorLayer()
+                .zIndex(20)
         }
     }
 

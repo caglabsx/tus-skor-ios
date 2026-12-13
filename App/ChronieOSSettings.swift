@@ -10,6 +10,7 @@ struct OSSettingsView: View {
     @AppStorage(SettingsKey.sound) var soundOn = true
     @AppStorage(SettingsKey.haptics) var hapticsOn = true
     @AppStorage(SettingsKey.theme) var themeRaw = AppTheme.arcade.rawValue
+    @AppStorage(SettingsKey.cursor) var cursorOn = true
     @State var exporting = false
     @State var importing = false
     @State var document: BackupDocument? = nil
@@ -45,13 +46,20 @@ struct OSSettingsView: View {
                 .padding(.top, 8)
                 if AppTheme.choiceEnabled {
                     OSGroupBox(title: "Tema") {
-                        HStack(spacing: 32) {
-                            OSRadio(label: "Chronie OS", on: AppTheme.effective(themeRaw) == .os) {
-                                themeRaw = AppTheme.os.rawValue
-                                Feedback.shared.tap()
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack(spacing: 32) {
+                                OSRadio(label: "Chronie OS", on: AppTheme.effective(themeRaw) == .os) {
+                                    themeRaw = AppTheme.os.rawValue
+                                    Feedback.shared.tap()
+                                }
+                                OSRadio(label: "Arcade", on: AppTheme.effective(themeRaw) == .arcade) {
+                                    themeRaw = AppTheme.arcade.rawValue
+                                    Feedback.shared.tap()
+                                }
                             }
-                            OSRadio(label: "Arcade", on: AppTheme.effective(themeRaw) == .arcade) {
-                                themeRaw = AppTheme.arcade.rawValue
+                            // Dokunulan yere giden ok; grup işi sürerken kum saati
+                            OSCheckbox(label: "Fare imleci", on: cursorOn) {
+                                cursorOn.toggle()
                                 Feedback.shared.tap()
                             }
                         }

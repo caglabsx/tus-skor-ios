@@ -267,8 +267,10 @@ struct OSWeekView: View {
             }
             .padding(.top, 12)
             if w.total > 0 {
-                OSSaveToPhotosButton(seconds: w.total, week: true, onDialog: onDialog)
-                    .padding(.top, 14)
+                OSSaveToPhotosButton(onDialog: onDialog) {
+                    OSShare.weekPNG(weekStart: w.ws, total: w.total, average: w.average, bars: bars)
+                }
+                .padding(.top, 14)
             }
         }
         .padding(.horizontal, 4)

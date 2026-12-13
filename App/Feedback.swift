@@ -7,15 +7,19 @@ enum SettingsKey {
     static let haptics = "ayar.titresim"
     /// Görünüm teması (ARCADE ya da CHRONIE OS)
     static let theme = "ayar.tema"
+    /// CHRONIE OS fare imleci (başta açık)
+    static let cursor = "ayar.imlec"
 }
 
 /// Ses ve titreşim. Ayarlar'daki SES / TİTREŞİM anahtarlarına uyar.
 /// Sesler telefonun sessiz anahtarına uyar ve arkada çalan müziği durdurmaz.
+/// CHRONIE OS temasında aynı olaylar yumuşak masaüstü seslerini (os_ ile başlayan dosyalar) çalar.
 @MainActor
 final class Feedback {
     static let shared = Feedback()
 
-    /// Resources/Sounds altındaki dosyalar (tools/make_sounds.py üretir)
+    /// Resources/Sounds altındaki dosyalar: ARCADE için tools/make_sounds.py,
+    /// CHRONIE OS için tools/make_os_sounds.py üretir ("os_" + ad).
     enum Sound: String {
         case baslat, mola, stop, rekor, rozet, devam
     }
@@ -24,7 +28,8 @@ final class Feedback {
         case start, pause, stop, highScore, badge, continueAsk
     }
 
-    private var players: [Sound: AVAudioPlayer] = [:]
+    /// Dosya adına göre (iki temanın sesleri ayrı)
+    private var players: [String: AVAudioPlayer] = [:]
     private var sessionReady = false
 
     var soundOn: Bool {
@@ -59,8 +64,9 @@ final class Feedback {
     }
 
     func play(_ sound: Sound) {
-        guard soundOn, let player = player(for: sound) else { return }
-        for (other, p) in players where other != sound && p.isPlaying {
+        let file = (AppTheme.current == .os ? "os_" : "") + sound.rawValue
+        guard soundOn, let player = loadPlayer(file) else { return }
+        for (other, p) in players where other != file && p.isPlaying {
             p.stop()   // üst üste binmesin: son ses çalar
         }
         player.currentTime = 0
@@ -77,20 +83,20 @@ final class Feedback {
         UINotificationFeedbackGenerator().notificationOccurred(kind)
     }
 
-    private func player(for sound: Sound) -> AVAudioPlayer? {
+    private func loadPlayer(_ file: String) -> AVAudioPlayer? {
         if !sessionReady {
             sessionReady = true
             // .ambient: sessiz anahtarına uyar, başka uygulamanın sesini kesmez
             try? AVAudioSession.sharedInstance().setCategory(.ambient)
         }
-        if let p = players[sound] {
+        if let p = players[file] {
             return p
         }
-        guard let url = Bundle.main.url(forResource: sound.rawValue, withExtension: "wav"),
+        guard let url = Bundle.main.url(forResource: file, withExtension: "wav"),
               let p = try? AVAudioPlayer(contentsOf: url) else { return nil }
         p.volume = 0.8
         p.prepareToPlay()
-        players[sound] = p
+        players[file] = p
         return p
     }
 }

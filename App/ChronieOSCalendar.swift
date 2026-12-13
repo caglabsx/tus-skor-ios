@@ -327,7 +327,9 @@ struct OSDayView: View {
                     onDialog(.add(key))
                 }
                 if count > 0 && total > 0 {
-                    OSSaveToPhotosButton(seconds: total, week: false, onDialog: onDialog)
+                    OSSaveToPhotosButton(onDialog: onDialog) {
+                        OSShare.dayPNG(key: key, total: total, rank: rank, sessions: sessions, live: live)
+                    }
                 }
             }
             .padding(.top, 16)

@@ -35,26 +35,7 @@ enum BuildKind {
 
 // MARK: Renkler ve yazı
 
-/// CHRONIE OS renkleri: krem masaüstü, bej pencereler, lacivert başlıklar
-enum OSPal {
-    static let face = Color(rgb: 0xd9d2c0)
-    static let faceLight = Color(rgb: 0xeae4d6)
-    static let light = Color(rgb: 0xfffcf2)
-    static let lightIn = Color(rgb: 0xeae4d4)
-    static let dark = Color(rgb: 0x3e392f)
-    static let darkIn = Color(rgb: 0x8c8473)
-    static let ink = Color(rgb: 0x1e1b16)
-    static let inkDim = Color(rgb: 0x8c8473)
-    static let label = Color(rgb: 0x5e574c)
-    static let paper = Color(rgb: 0xf7f3e8)
-    static let navy = Color(rgb: 0x1f3a6e)
-    static let red = Color(rgb: 0xb83a2e)
-
-    /// Pencerelerin içindeki ince piksel yazı
-    static func text(_ size: CGFloat) -> Font {
-        .custom("VT323-Regular", fixedSize: size)
-    }
-}
+// OSPal (renkler ve yazı) Shared/ChronieOSCore.swift içinde: kilit ekranı da kullanır.
 
 extension AppTab {
     var osIcon: Sprite {
@@ -91,42 +72,7 @@ extension AppTab {
 
 // MARK: Kabarık ve çökük kenarlar
 
-/// 90'lar pencere kenarı: dışta açık ve koyu, bir nokta içeride ikinci bir ton.
-/// Kabarıkta ışık sol üstten gelir; çökükte (basılı düğme, yazı alanı) tersi.
-struct OSBevelEdges: View {
-    let sunken: Bool
-
-    var body: some View {
-        ZStack {
-            OSEdgeLines(inset: 0, topLeft: true).fill(sunken ? OSPal.darkIn : OSPal.light)
-            OSEdgeLines(inset: 0, topLeft: false).fill(sunken ? OSPal.light : OSPal.dark)
-            OSEdgeLines(inset: 1, topLeft: true).fill(sunken ? OSPal.dark : OSPal.lightIn)
-            OSEdgeLines(inset: 1, topLeft: false).fill(sunken ? OSPal.lightIn : OSPal.darkIn)
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Bir dikdörtgenin 1 noktalık üst-sol ya da alt-sağ kenarı
-struct OSEdgeLines: Shape {
-    let inset: CGFloat
-    let topLeft: Bool
-
-    func path(in r: CGRect) -> Path {
-        let b = r.insetBy(dx: inset, dy: inset)
-        var p = Path()
-        guard b.width > 1, b.height > 1 else { return p }
-        if topLeft {
-            p.addRect(CGRect(x: b.minX, y: b.minY, width: b.width - 1, height: 1))
-            p.addRect(CGRect(x: b.minX, y: b.minY, width: 1, height: b.height - 1))
-        } else {
-            p.addRect(CGRect(x: b.minX, y: b.maxY - 1, width: b.width, height: 1))
-            p.addRect(CGRect(x: b.maxX - 1, y: b.minY, width: 1, height: b.height))
-        }
-        return p
-    }
-}
+// OSBevelEdges, osRaised() ve osSunken() Shared/ChronieOSCore.swift içinde.
 
 /// Menülerdeki ve görev çubuğundaki oyma çizgi (koyu ve açık iki çizgi)
 struct OSEtchedLine: View {
@@ -167,14 +113,6 @@ struct OSHLine: Shape {
 }
 
 extension View {
-    func osRaised() -> some View {
-        overlay(OSBevelEdges(sunken: false))
-    }
-
-    func osSunken() -> some View {
-        overlay(OSBevelEdges(sunken: true))
-    }
-
     /// Pencerenin sağ altına düşen kareli (dither) gölge
     func osShadow(_ d: CGFloat = 4) -> some View {
         background(

@@ -218,6 +218,8 @@ final class GroupSync: ObservableObject {
     @Published private(set) var snapshots: [String: Snapshot] = [:]
     @Published var selectedID: String?
     @Published private(set) var offline = false
+    /// Kullanıcının başlattığı grup işi sürüyor mu (CHRONIE OS'ta imleç kum saatine döner)
+    @Published private(set) var busy = 0
     @Published var pendingInvite: Invite?
     @Published var notice: Notice?
     /// ENGELLE (bu telefonda): sıralamada gizlenen kişiler
@@ -409,6 +411,13 @@ final class GroupSync: ObservableObject {
         return out
     }
 
+    /// Elle yenileme (listeyi aşağı çekince): sürerken imleç kum saati olur.
+    func refreshByHand(_ gid: String) async {
+        busy += 1
+        defer { busy -= 1 }
+        await refresh(gid)
+    }
+
     func refreshAll() async {
         for m in memberships {
             await refresh(m.id)
@@ -487,6 +496,8 @@ final class GroupSync: ObservableObject {
     // MARK: Kur, katıl, ayarlar
 
     func createGroup(name: String, player: String) async throws {
+        busy += 1
+        defer { busy -= 1 }
         guard await accountAvailable() else { throw GroupError.noAccount }
         let keyText = GroupCrypto.newKey()
         guard let key = GroupCrypto.key(keyText) else { throw GroupError.badLink }
@@ -516,6 +527,8 @@ final class GroupSync: ObservableObject {
     }
 
     func inviteInfo(_ keyText: String) async throws -> InviteInfo {
+        busy += 1
+        defer { busy -= 1 }
         guard let key = GroupCrypto.key(keyText) else { throw GroupError.badLink }
         let gid = GroupCrypto.groupID(forKey: keyText)
         do {
@@ -544,6 +557,8 @@ final class GroupSync: ObservableObject {
     }
 
     func join(_ invite: InviteInfo, player: String) async throws {
+        busy += 1
+        defer { busy -= 1 }
         guard await accountAvailable() else { throw GroupError.noAccount }
         let m = GroupMembership(id: invite.id, key: invite.key, member: invite.id + "-" + GroupCrypto.randomHex(6),
                                 name: invite.name, player: player, owner: false, joined: Date().ms, live: nil)
@@ -569,6 +584,8 @@ final class GroupSync: ObservableObject {
 
     /// GRUPTAN ÇIK: kendi kaydını siler.
     func leave(_ gid: String) async throws {
+        busy += 1
+        defer { busy -= 1 }
         guard let m = memberships.first(where: { $0.id == gid }) else { return }
         do {
             _ = try await db.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: m.member)])
@@ -586,6 +603,8 @@ final class GroupSync: ObservableObject {
 
     /// GRUBU SİL (kurucu): grup kaydı silinince herkesin uygulaması grubu kaldırır.
     func deleteGroup(_ gid: String) async throws {
+        busy += 1
+        defer { busy -= 1 }
         guard let m = memberships.first(where: { $0.id == gid }) else { return }
         do {
             _ = try await db.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: gid), CKRecord.ID(recordName: m.member)])
@@ -604,12 +623,16 @@ final class GroupSync: ObservableObject {
     /// Üyeyi çıkar (kurucu): üyelik kaydının adı grubun "kicked" listesine eklenir.
     /// Kişi yasaklanmaz; davet bağlantısıyla yeniden katılırsa yeni bir üyelikle gruba döner.
     func kick(_ gid: String, memberID: String) async throws {
+        busy += 1
+        defer { busy -= 1 }
         guard snapshots[gid]?.members.contains(where: { $0.id == memberID && !$0.me }) == true else { return }
         try await addToKickList(gid, [memberID])
     }
 
     /// Üyeyi engelle (kurucu): çıkarır ve iCloud kullanıcısını da listeye yazar; davet bağlantısıyla da dönemez.
     func ban(_ gid: String, memberID: String) async throws {
+        busy += 1
+        defer { busy -= 1 }
         guard let target = snapshots[gid]?.members.first(where: { $0.id == memberID && !$0.me }) else { return }
         var entries = [memberID]
         if let u = target.user {
@@ -642,6 +665,8 @@ final class GroupSync: ObservableObject {
 
     /// Grup adını değiştir (kurucu)
     func renameGroup(_ gid: String, to name: String) async throws {
+        busy += 1
+        defer { busy -= 1 }
         guard let m = memberships.first(where: { $0.id == gid }), let key = GroupCrypto.key(m.key) else { return }
         do {
             let record = try await db.record(for: CKRecord.ID(recordName: gid))
@@ -656,6 +681,8 @@ final class GroupSync: ObservableObject {
 
     /// Bu gruptaki oyuncu adını değiştir
     func renamePlayer(_ gid: String, to player: String) async throws {
+        busy += 1
+        defer { busy -= 1 }
         guard let m = memberships.first(where: { $0.id == gid }) else { return }
         engine.updateGroup(gid) { $0.player = player }
         if m.owner {

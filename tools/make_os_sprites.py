@@ -1,9 +1,11 @@
-"""CHRONIE OS temasının piksel çizimlerini App/ChronieOSSprites.swift olarak üretir.
+"""CHRONIE OS temasının piksel çizimlerini Shared/ChronieOSSprites.swift olarak üretir.
+
+Uygulama ve kilit ekranı (ChronieLive) aynı çizimleri kullanır; dosya bu yüzden Shared altında.
 
 Her çizim satır satır yazılır; her harf bir rengi gösterir, nokta boş demektir.
 Aynı renkteki yan yana pikseller tek dikdörtgende birleşir (make_sprites.py ile aynı biçim).
 
-Kullanım: python3 tools/make_os_sprites.py > App/ChronieOSSprites.swift
+Kullanım: python3 tools/make_os_sprites.py > Shared/ChronieOSSprites.swift
 """
 
 PAL = {
@@ -22,6 +24,7 @@ PAL = {
     "F": 0xB8B09C,  # sönük ışık
     "O": 0x6E6758,  # sönük ışığın kenarı
     "H": 0xE9E3D3,  # sönük ışığın parıltısı
+    "S": 0x5E574C,  # kareli (dither) gölge
 }
 
 SPRITES = {
@@ -281,6 +284,38 @@ EXTRA = {
 }
 SPRITES.update(EXTRA)
 SPRITES["osPlayL"] = [r[::-1] for r in SPRITES["osPlay"]]
+
+# 3. aşama: fare imleci. Ok kendi çizimimiz (krem dolgu, mürekkep çizgi).
+SPRITES["osCursor"] = [
+    "k...........",
+    "kk..........",
+    "kwk.........",
+    "kwwk........",
+    "kwwwk.......",
+    "kwwwwk......",
+    "kwwwwwk.....",
+    "kwwwwwwk....",
+    "kwwwwwwwk...",
+    "kwwwwwwwwk..",
+    "kwwwwwwwwwk.",
+    "kwwwwwkkkkkk",
+    "kwwkwwk.....",
+    "kwk.kwwk....",
+    "kk..kwwk....",
+    "k....kwwk...",
+    ".....kwwk...",
+    "......kk....",
+]
+
+
+def shadow(rows):
+    """Çizimin kareli gölgesi: aynı şekil, bir piksel dolu bir piksel boş."""
+    return ["".join("S" if c != "." and (x + y) % 2 == 0 else "." for x, c in enumerate(r))
+            for y, r in enumerate(rows)]
+
+
+SPRITES["osCursorShadow"] = shadow(SPRITES["osCursor"])
+SPRITES["osHourShadow"] = shadow(SPRITES["osHourA"])
 
 
 def layers(rows):

@@ -105,7 +105,7 @@ struct OSGroupRankView: View {
             }
             .scrollIndicators(.hidden)
             .refreshable {
-                await groups.refresh(membership.id)
+                await groups.refreshByHand(membership.id)
             }
         }
         .task(id: membership.id) { @MainActor in
