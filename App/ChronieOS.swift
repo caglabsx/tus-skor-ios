@@ -8,8 +8,8 @@ enum AppTheme: String {
     case arcade
     case os
 
-    /// Tema seçimi şimdilik yalnızca TestFlight sürümünde görünür; App Store sürümü hep ARCADE'dir.
-    static var choiceEnabled: Bool { BuildKind.isTestFlight }
+    /// 1.1'den beri tema seçimi herkese açık (App Store sürümünde de). Yeni kullanıcı ARCADE ile başlar.
+    static var choiceEnabled: Bool { true }
 
     static func effective(_ raw: String) -> AppTheme {
         guard choiceEnabled else { return .arcade }
