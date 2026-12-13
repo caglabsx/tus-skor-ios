@@ -16,6 +16,12 @@ PAL = {
     "b": 0x6D9BD1,  # açık mavi
     "p": 0xF0C9A0,  # ten rengi
     "s": 0xC9BFA6,  # gölge
+    "G": 0x43B04F,  # yeşil ışık
+    "D": 0x1D5A2A,  # yeşil ışığın kenarı
+    "L": 0xD4F5CF,  # yeşil ışığın parıltısı
+    "F": 0xB8B09C,  # sönük ışık
+    "O": 0x6E6758,  # sönük ışığın kenarı
+    "H": 0xE9E3D3,  # sönük ışığın parıltısı
 }
 
 SPRITES = {
@@ -232,6 +238,49 @@ SPRITES = {
         ".......",
     ],
 }
+
+
+# 2. aşama: pencereler, listeler ve uyarılar için küçük çizimler
+EXTRA = {
+    # Şu an çalışıyor (yeşil) ve çalışmıyor (sönük) ışığı
+    "osLedOn": ["..DDD..", ".DGGGD.", "DGLGGGD", "DGGGGGD", "DGGGGGD", ".DGGGD.", "..DDD.."],
+    "osLedOff": ["..OOO..", ".OFFFO.", "OFHFFFO", "OFFFFFO", "OFFFFFO", ".OFFFO.", "..OOO.."],
+    # Geçen haftanın birincisi
+    "osCrown": ["y...y...y", "yy.yyy.yy", "yyyyyyyyy", "yyyyyyyyy", "yryyryyry", "kkkkkkkkk"],
+    "osShare": ["....k....", "...kkk...", "..k.k.k..", "....k....", "....k....", "kk..k..kk", "k.......k",
+                "k.......k", "kkkkkkkkk"],
+    "osGear": ["...k.k...", ".k.kkk.k.", "..kkkkk..", "kkkk.kkkk", "..kkkkk..", ".k.kkk.k.", "...k.k..."],
+    "osPlus": ["..k..", "..k..", "kkkkk", "..k..", "..k.."],
+    "osX": ["k...k", ".k.k.", "..k..", ".k.k.", "k...k"],
+    "osUp": ["..k..", ".kkk.", "kkkkk"],
+    "osDown": ["kkkkk", ".kkk.", "..k.."],
+    "osTrendUp": ["..k..", ".kkk.", "kkkkk", "..k..", "..k.."],
+    "osTrendDown": ["..k..", "..k..", "kkkkk", ".kkk.", "..k.."],
+    "osDisk": ["kkkkkkkkkkk.", "kwwkwwwwkwwk", "kwwkwwwwkwwk", "kwwkkkkkkwwk", "kwwwwwwwwwwk", "kwnnnnnnnnwk",
+               "kwnwwwwwwnwk", "kwnnnnnnnnwk", "kwnwwwwwwnwk", "kwnnnnnnnnwk", "kkkkkkkkkkkk"],
+    "osDownload": ["....k....", "....k....", "..k.k.k..", "...kkk...", "....k....", "kk.....kk", "k.......k",
+                   "k.......k", "kkkkkkkkk"],
+    "osUpload": ["....k....", "...kkk...", "..k.k.k..", "....k....", "....k....", "kk..k..kk", "k.......k",
+                 "k.......k", "kkkkkkkkk"],
+    "osInfo": [".....nnnnnn.....", "...nnnnnnnnnn...", "..nnnnnwwnnnnn..", ".nnnnnnwwnnnnnn.",
+               ".nnnnnnnnnnnnnn.", "nnnnnnwwwnnnnnnn", "nnnnnnnwwnnnnnnn", "nnnnnnnwwnnnnnnn",
+               "nnnnnnnwwnnnnnnn", "nnnnnnnwwnnnnnnn", "nnnnnnnwwnnnnnnn", ".nnnnnwwwwnnnnn.",
+               ".nnnnnnnnnnnnnn.", "..nnnnnnnnnnnn..", "...nnnnnnnnnn...", ".....nnnnnn....."],
+    "osQuestion": [".....nnnnnn.....", "...nnnnnnnnnn...", "..nnnnwwwwnnnn..", ".nnnnwwnnwwnnnn.",
+                   ".nnnnnnnnwwnnnn.", "nnnnnnnnwwnnnnnn", "nnnnnnnwwnnnnnnn", "nnnnnnnwwnnnnnnn",
+                   "nnnnnnnnnnnnnnnn", "nnnnnnnwwnnnnnnn", "nnnnnnnwwnnnnnnn", ".nnnnnnnnnnnnnn.",
+                   ".nnnnnnnnnnnnnn.", "..nnnnnnnnnnnn..", "...nnnnnnnnnn...", ".....nnnnnn....."],
+    "osStopSign": [".....rrrrrr.....", "...rrrrrrrrrr...", "..rrrrrrrrrrrr..", ".rrrwwrrrrwwrrr.",
+                   ".rrrwwwrrwwwrrr.", "rrrrrwwwwwwrrrrr", "rrrrrrwwwwrrrrrr", "rrrrrrwwwwrrrrrr",
+                   "rrrrrwwwwwwrrrrr", ".rrrwwwrrwwwrrr.", ".rrrwwrrrrwwrrr.", ".rrrrrrrrrrrrrr.",
+                   "..rrrrrrrrrrrr..", "...rrrrrrrrrr...", ".....rrrrrr.....", "................"],
+    "osWarn": [".......kk.......", "......kyyk......", "......kyyk......", ".....kyyyyk.....",
+               ".....kykkyk.....", "....kyykkyyk....", "....kyykkyyk....", "...kyyykkyyyk...",
+               "...kyyykkyyyk...", "..kyyyykkyyyyk..", "..kyyyyyyyyyyk..", ".kyyyyykkyyyyyk.",
+               ".kyyyyykkyyyyyk.", "kyyyyyyyyyyyyyyk", "kkkkkkkkkkkkkkkk", "................"],
+}
+SPRITES.update(EXTRA)
+SPRITES["osPlayL"] = [r[::-1] for r in SPRITES["osPlay"]]
 
 
 def layers(rows):

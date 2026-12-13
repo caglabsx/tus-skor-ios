@@ -1,0 +1,295 @@
+import SwiftUI
+
+// MARK: ANALİZ
+
+struct OSAnalysisView: View {
+    @EnvironmentObject var engine: StopwatchEngine
+    let onWeek: (String) -> Void
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: engine.phase == .running ? 5 : 60)) { context in
+            ScrollView {
+                page(AnalysisModel(engine.snapshot(at: context.date)))
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    private func page(_ a: AnalysisModel) -> some View {
+        VStack(spacing: 10) {
+            Button {
+                onWeek(a.weekStart)
+            } label: {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: "\(OSFmt.sentence(a.weekLabel)) · \(OSFmt.weekRange(a.weekStart))")
+                            .font(OSPal.text(20))
+                            .foregroundColor(OSPal.label)
+                        HStack(alignment: .lastTextBaseline, spacing: 12) {
+                            Text(verbatim: OSDuration.text(a.weekTotal))
+                                .font(OSPal.text(30))
+                                .foregroundColor(OSPal.ink)
+                            Text(verbatim: "ort. \(a.weekAvg.map { OSDuration.text(Int($0)) } ?? "-")")
+                                .font(OSPal.text(22))
+                                .foregroundColor(OSPal.label)
+                        }
+                    }
+                    Spacer(minLength: 4)
+                    Text("Özet")
+                        .font(OSPal.text(22))
+                        .foregroundColor(OSPal.ink)
+                    PixelArt(sprite: .osPlay, unit: 2)
+                }
+                .padding(.horizontal, 12)
+                .frame(height: 64)
+            }
+            .buttonStyle(OSDoorStyle())
+            .accessibilityLabel("\(OSFmt.sentence(a.weekLabel)): \(OSDuration.spoken(a.weekTotal)). Haftalık özeti aç")
+            .padding(.top, 8)
+            weeksBox(a)
+            weekdaysBox(a)
+            hoursBox(a)
+            sessionBox(a)
+        }
+        .padding(.horizontal, 4)
+        .padding(.bottom, 12)
+    }
+
+    private func weeksBox(_ a: AnalysisModel) -> some View {
+        let today = DayKey.key(Date())
+        let bars = a.weeks.enumerated().map { i, w in
+            OSBarChart.Bar(value: w.avg, text: DayFormat.avg(w.avg), highlight: i == a.weeks.count - 1)
+        }
+        return OSGroupBox(title: "Son 8 hafta · günlük ortalama") {
+            VStack(alignment: .leading, spacing: 6) {
+                OSBarChart(bars: bars, maxHeight: 62)
+                HStack {
+                    Text(verbatim: OSFmt.short(a.weeks.first?.ws ?? today, today: today))
+                    Spacer()
+                    Text(verbatim: OSFmt.short(a.weeks.last?.ws ?? today, today: today))
+                }
+                .font(OSPal.text(18))
+                .foregroundColor(OSPal.label)
+                if let t = a.trend {
+                    let up = t.diff >= 0
+                    HStack(spacing: 6) {
+                        PixelArt(sprite: up ? .osTrendUp : .osTrendDown, unit: 2, tint: up ? OSPal.green : OSPal.red)
+                        Text(verbatim: "\(t.weeks) haftada günlük ortalaman \(OSDuration.text(Int(abs(t.diff)))) \(up ? "arttı" : "azaldı")")
+                            .font(OSPal.text(19))
+                            .foregroundColor(up ? OSPal.green : OSPal.red)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                } else {
+                    Text("Veri birikiyor")
+                        .font(OSPal.text(20))
+                        .foregroundColor(OSPal.label)
+                }
+            }
+        }
+    }
+
+    private func weekdaysBox(_ a: AnalysisModel) -> some View {
+        let vals = a.weekdays.compactMap { $0 }
+        let hi = vals.max() ?? 0
+        let lo = vals.min() ?? 0
+        let showBest = vals.count > 1
+        let bars = a.weekdays.enumerated().map { i, v in
+            OSBarChart.Bar(value: v, text: DayFormat.avg(v), label: OSFmt.weekdays[i], highlight: showBest && v == hi)
+        }
+        let strong = a.weekdays.firstIndex { $0 == hi } ?? 0
+        let weak = a.weekdays.firstIndex { $0 == lo } ?? 0
+        return OSGroupBox(title: "Haftanın günleri · ortalama") {
+            VStack(alignment: .leading, spacing: 8) {
+                OSBarChart(bars: bars, maxHeight: 58, barWidth: 24)
+                if showBest {
+                    HStack {
+                        Text(verbatim: "En güçlü: \(OSFmt.weekdaysLong[strong])")
+                            .foregroundColor(OSPal.ink)
+                        Spacer(minLength: 6)
+                        Text(verbatim: "En zayıf: \(OSFmt.weekdaysLong[weak])")
+                            .foregroundColor(OSPal.label)
+                    }
+                    .font(OSPal.text(20))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                }
+            }
+        }
+    }
+
+    private func hoursBox(_ a: AnalysisModel) -> some View {
+        let top = max(1, a.hours.max() ?? 1)
+        let best = a.bestWindow
+        let bestStart = Int(best?.prefix(2) ?? "") ?? -10
+        return OSGroupBox(title: "Günün saatleri · son 4 hafta") {
+            if best == nil {
+                Text("Veri birikiyor")
+                    .font(OSPal.text(20))
+                    .foregroundColor(OSPal.label)
+            } else {
+                VStack(spacing: 6) {
+                    HStack(alignment: .bottom, spacing: 3) {
+                        ForEach(0..<24, id: \.self) { i in
+                            let v = a.hours[i]
+                            Rectangle()
+                                .fill(i >= bestStart && i < bestStart + 3 ? OSPal.mustard : Color(rgb: 0x5b83bf))
+                                .frame(height: CGFloat(v > 0 ? max(2, (v / top * 46).rounded()) : 0))
+                                .frame(maxWidth: .infinity)
+                        }
+                    }
+                    .frame(height: 48, alignment: .bottom)
+                    .accessibilityHidden(true)
+                    Rectangle().fill(OSPal.darkIn).frame(height: 1)
+                    HStack {
+                        Text(verbatim: "00")
+                        Spacer()
+                        Text(verbatim: "06")
+                        Spacer()
+                        Text(verbatim: "12")
+                        Spacer()
+                        Text(verbatim: "18")
+                        Spacer()
+                        Text(verbatim: "23")
+                    }
+                    .font(OSPal.text(18))
+                    .foregroundColor(OSPal.label)
+                    .accessibilityHidden(true)
+                    HStack {
+                        Text(verbatim: "En verimli: \(windowText(best ?? ""))")
+                            .foregroundColor(OSPal.ink)
+                        Spacer(minLength: 6)
+                        if let weak = a.weakestHour {
+                            Text(verbatim: "En zayıf: \(windowText(weak))")
+                                .foregroundColor(OSPal.label)
+                        }
+                    }
+                    .font(OSPal.text(20))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                }
+            }
+        }
+    }
+
+    /// "09-12" -> "09–12"
+    private func windowText(_ s: String) -> String {
+        s.replacingOccurrences(of: "-", with: "–")
+    }
+
+    private func sessionBox(_ a: AnalysisModel) -> some View {
+        OSGroupBox(title: "Oturum karnesi") {
+            HStack(alignment: .top, spacing: 8) {
+                stat("Ort. oturum", a.session.map { OSFmt.sentence(DayFormat.sessionLength($0.average)) } ?? "-")
+                stat("En uzun", a.session.map { OSDuration.text($0.longest) } ?? "-")
+                stat("Günlük", a.session.map { "\($0.perDay) oturum" } ?? "-")
+            }
+        }
+    }
+
+    private func stat(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: label)
+                .font(OSPal.text(19))
+                .foregroundColor(OSPal.label)
+                .lineLimit(1)
+            Text(verbatim: value)
+                .font(OSPal.text(24))
+                .foregroundColor(OSPal.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: HAFTA ÖZETİ
+
+struct OSWeekView: View {
+    @EnvironmentObject var engine: StopwatchEngine
+    let weekStart: String
+    let onDialog: (AppDialog) -> Void
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: engine.phase == .running ? 5 : 60)) { context in
+            let snap = engine.snapshot(at: context.date)
+            ScrollView {
+                page(WeekModel(snap, weekStart: weekStart), snapshot: snap)
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    private func page(_ w: WeekModel, snapshot s: StatsSnapshot) -> some View {
+        let bars = (0..<7).map { i -> OSBarChart.Bar in
+            let name = OSFmt.weekdays[i]
+            guard let v = w.values[i] else {
+                return OSBarChart.Bar(value: nil, text: "", label: name)
+            }
+            if s.isIzin(w.keys[i]) && v <= 0 {
+                return OSBarChart.Bar(value: nil, text: "", label: name, cup: true)
+            }
+            return OSBarChart.Bar(value: Double(v), text: TimeText.hmShort(v), label: name, highlight: i == w.bestIndex)
+        }
+        let best = w.bestIndex.flatMap { i in w.values[i].map { (i, $0) } }
+        return VStack(alignment: .leading, spacing: 0) {
+            OSSectionLabel(title: "Haftanın toplamı")
+                .padding(.top, 8)
+            VStack(spacing: 8) {
+                PixelArt(sprite: OSDigits.sprite(TimeText.hm(w.total)), unit: 8)
+                diffLine(w.diff)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 16)
+            .osField()
+            .padding(.top, 4)
+            .accessibilityElement(children: .combine)
+            HStack(spacing: 10) {
+                OSGroupBox(title: "Ortalama") {
+                    Text(verbatim: w.average.map { OSDuration.text(Int($0)) } ?? "-")
+                        .font(OSPal.text(24))
+                        .foregroundColor(OSPal.ink)
+                        .frame(maxWidth: .infinity)
+                }
+                OSGroupBox(title: "En iyi gün") {
+                    Text(verbatim: best.map { "\(OSFmt.weekdays[$0.0]) · \(OSDuration.text($0.1))" } ?? "-")
+                        .font(OSPal.text(24))
+                        .foregroundColor(OSPal.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.top, 14)
+            OSGroupBox(title: "Günler") {
+                OSBarChart(bars: bars, maxHeight: 130, barWidth: 26)
+            }
+            .padding(.top, 12)
+            if w.total > 0 {
+                OSSaveToPhotosButton(seconds: w.total, week: true, onDialog: onDialog)
+                    .padding(.top, 14)
+            }
+        }
+        .padding(.horizontal, 4)
+        .padding(.bottom, 12)
+    }
+
+    @ViewBuilder
+    private func diffLine(_ diff: Int?) -> some View {
+        if let d = diff {
+            if d == 0 {
+                Text("Geçen haftayla aynı")
+                    .font(OSPal.text(22))
+                    .foregroundColor(OSPal.label)
+            } else {
+                HStack(spacing: 6) {
+                    PixelArt(sprite: d > 0 ? .osTrendUp : .osTrendDown, unit: 2, tint: d > 0 ? OSPal.green : OSPal.red)
+                    Text(verbatim: "Geçen haftaya göre \(d > 0 ? "+" : "-")\(OSDuration.text(abs(d)))")
+                        .font(OSPal.text(22))
+                        .foregroundColor(d > 0 ? OSPal.green : OSPal.red)
+                }
+            }
+        }
+    }
+}

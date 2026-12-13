@@ -38,6 +38,8 @@ struct RootView: View {
     @State private var dialog: AppDialog?
     @State private var keyboardUp = false
     @AppStorage(SettingsKey.theme) private var themeRaw = AppTheme.arcade.rawValue
+    /// CHRONIE OS: GRUP AYARLARI penceresi açık mı
+    @State private var groupSettings = false
     /// CHRONIE OS açılış ekranı gösterildi mi (yalnızca uygulama sıfırdan açılırken gösterilir)
     @State private var booted: Bool
 
@@ -132,10 +134,9 @@ struct RootView: View {
                 }
             }
             if let current = dialog {
-                DialogLayer(dismissible: current.dismissible, onClose: closeDialog) {
-                    dialogView(current)
+                OSDialogLayer(dismissible: current.dismissible, onClose: closeDialog) {
+                    osDialogView(current)
                 }
-                .environment(\.colorScheme, .dark)
                 .id(current.id)
             }
             if !booted {
@@ -150,21 +151,117 @@ struct RootView: View {
         }
     }
 
+    /// CHRONIE OS: her sekme kendi penceresinde; alt sayfalar başlığı değişen ayrı pencerelerdir.
+    /// Pencerenin × düğmesi bir üst sayfaya, en üstteyse ana ekrana döner.
     @ViewBuilder
     private var osScreen: some View {
-        if tab == .saat && !settingsOpen {
-            OSStopwatchWindow(onOpen: openShortcut, onDialog: showDialog)
-        } else {
-            OSWindow(title: settingsOpen && tab == .saat ? "AYARLAR" : tab.osTitle,
-                     icon: settingsOpen && tab == .saat ? Sprite.osLogo : tab.osIcon,
-                     onClose: closeOSWindow) {
-                screen
-                    .padding(.horizontal, 8)
-                    .padding(.top, 4)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.black)
-                    .environment(\.colorScheme, .dark)
+        switch tab {
+        case .saat:
+            if settingsOpen {
+                OSWindow(title: "AYARLAR", icon: .osLogo, onClose: { settingsOpen = false }) {
+                    OSSettingsView(onDialog: showDialog)
+                }
+            } else {
+                OSStopwatchWindow(onOpen: openShortcut, onDialog: showDialog)
             }
+        case .takvim:
+            if let route = day {
+                OSWindow(title: DayFormat.long(route.key), icon: .osCal, onClose: closeDay) {
+                    OSDayView(route: route, onDialog: showDialog)
+                        .id(route.key)
+                }
+            } else {
+                OSWindow(title: "TAKVİM", icon: .osCal, onClose: { selectTab(.saat) }) {
+                    OSCalendarView(month: $month) { key in
+                        day = DayRoute(key: key, from: .takvim)
+                    }
+                }
+            }
+        case .analiz:
+            if let ws = weekPage {
+                OSWindow(title: DayFormat.weekRange(ws), icon: .osChart, onClose: { weekPage = nil }) {
+                    OSWeekView(weekStart: ws, onDialog: showDialog)
+                }
+            } else {
+                OSWindow(title: "ANALİZ", icon: .osChart, onClose: { selectTab(.saat) }) {
+                    OSAnalysisView(onWeek: { weekPage = $0 })
+                }
+            }
+        case .rekor:
+            if let route = day {
+                OSWindow(title: DayFormat.long(route.key), icon: .osCal, onClose: closeDay) {
+                    OSDayView(route: route, onDialog: showDialog)
+                        .id(route.key)
+                }
+            } else if rekorPage == .badges {
+                OSWindow(title: "ROZETLER", icon: .osTrophy, onClose: { rekorPage = nil }) {
+                    OSBadgesView(onBadge: { showDialog(.badge($0)) })
+                }
+            } else if rekorPage == .done {
+                OSWindow(title: "BİTİRDİKLERİM", icon: .osTrophy, onClose: { rekorPage = nil }) {
+                    OSDoneView(onDialog: showDialog)
+                }
+            } else {
+                OSWindow(title: "REKOR", icon: .osTrophy, onClose: { selectTab(.saat) }) {
+                    OSRecordsView(onOpenDay: { key in
+                        day = DayRoute(key: key, from: .rekor)
+                    }, onPage: { rekorPage = $0 })
+                }
+            }
+        case .grup:
+            OSWindow(title: groupSettings ? "GRUP AYARLARI" : "GRUP", icon: .osGrup, onClose: closeGroupWindow) {
+                OSGroupTab(settings: $groupSettings, onDialog: showDialog)
+            }
+        }
+    }
+
+    private func closeGroupWindow() {
+        if groupSettings {
+            groupSettings = false
+        } else {
+            selectTab(.saat)
+        }
+    }
+
+    @ViewBuilder
+    private func osDialogView(_ d: AppDialog) -> some View {
+        switch d {
+        case .edit(let s):
+            OSDurationDialog(mode: .edit(s), onClose: closeDialog)
+        case .add(let key):
+            OSDurationDialog(mode: .add(key), onClose: closeDialog)
+        case .delete(let s):
+            OSDeleteDialog(session: s, onClose: closeDialog)
+        case .addDone:
+            OSAddDoneDialog(onClose: closeDialog)
+        case .deleteDone(let item):
+            OSDeleteDoneDialog(item: item, onClose: closeDialog)
+        case .badge(let badge):
+            OSBadgeDialog(badge: badge, onClose: closeDialog)
+        case .newBadge(let badge):
+            OSNewBadgeDialog(badge: badge, onBadges: openBadges, onClose: closeDialog)
+        case .resetAll:
+            OSResetDialog(onClose: closeDialog, onDialog: showDialog)
+        case .restore(let data):
+            OSRestoreDialog(data: data, onClose: closeDialog)
+        case .notice(let title, let text):
+            OSNoticeDialog(title: title, text: text, onClose: closeDialog)
+        case .highScore(let day, let previous):
+            OSHighScoreDialog(day: day, previous: previous, onClose: closeDialog)
+        case .continueRun(let due):
+            OSContinueDialog(due: due, onClose: closeDialog)
+        case .groupCreate:
+            OSGroupCreateDialog(onClose: closeDialog, onDialog: showDialog)
+        case .groupJoin(let key):
+            OSGroupJoinDialog(key: key, onClose: closeDialog, onDialog: showDialog)
+        case .icloud:
+            OSNoticeDialog(title: "iCLOUD GEREKLİ", text: GroupError.noAccount.message, onClose: closeDialog)
+        case .groupEdit(let g, let f):
+            OSGroupEditDialog(groupID: g, field: f, onClose: closeDialog, onDialog: showDialog)
+        case .groupConfirm(let c):
+            OSGroupConfirmDialog(kind: c, onClose: closeDialog, onDialog: showDialog)
+        case .groupMember(let g, let m):
+            OSGroupMemberDialog(groupID: g, memberID: m, onClose: closeDialog, onDialog: showDialog)
         }
     }
 
@@ -175,15 +272,6 @@ struct RootView: View {
         } else {
             selectTab(.saat)
             settingsOpen = true
-        }
-    }
-
-    /// Pencerenin köşesindeki kapat düğmesi: ana ekrana döner.
-    private func closeOSWindow() {
-        if settingsOpen {
-            settingsOpen = false
-        } else {
-            selectTab(.saat)
         }
     }
 
@@ -277,6 +365,7 @@ struct RootView: View {
         dialog = nil
         day = nil
         settingsOpen = false
+        groupSettings = false
         rekorPage = nil
         weekPage = nil
         if item == .takvim {

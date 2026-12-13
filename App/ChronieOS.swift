@@ -207,6 +207,13 @@ enum OSTiles {
         c.fill(CGRect(x: 1, y: 1, width: 1, height: 1))
     }
 
+    /// Pencere açılınca arkadaki ekranı karartan kareli örtü
+    static let dim: UIImage = tile(2) { c in
+        c.setFillColor(UIColor(osRGB: 0x5e574c).withAlphaComponent(0.6).cgColor)
+        c.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
+        c.fill(CGRect(x: 1, y: 1, width: 1, height: 1))
+    }
+
     private static func tile(_ size: Int, draw: (CGContext) -> Void) -> UIImage {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
