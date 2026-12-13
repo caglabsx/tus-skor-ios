@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// CHRONIE OS ana ekranı: CHRONIE.EXE penceresi.
-/// Menüler (Dosya, Görünüm, Yardım), büyük süre, Rekor, düğmeler ve durum çubuğu.
+/// Menüler (Dosya, Görünüm, Yardım), büyük süre, Rekor, moladayken Mola oyunu, düğmeler ve durum çubuğu.
 struct OSStopwatchWindow: View {
     @EnvironmentObject var engine: StopwatchEngine
     let onOpen: (AppTab) -> Void
@@ -27,7 +27,7 @@ struct OSStopwatchWindow: View {
         OSWindow(title: "CHRONIE.EXE") {
             GeometryReader { geo in
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    content(now: context.date, height: geo.size.height)
+                    content(now: context.date, size: geo.size)
                         .frame(width: geo.size.width, height: geo.size.height)
                 }
             }
@@ -71,27 +71,37 @@ struct OSStopwatchWindow: View {
         }
     }
 
-    /// Ekranın boyuna göre süre panelinin ve düğmelerin yüksekliği.
-    /// Panel pencerenin beşte ikisi kadar, düğmeler sekizde biri kadar; Rekor satırı panelin hemen altında.
-    private func fit(_ height: CGFloat) -> (panel: CGFloat, button: CGFloat) {
-        let panel = min(300, max(150, (height * 0.4).rounded()))
-        let button = min(88, max(64, (height * 0.13).rounded()))
-        return (panel, button)
+    /// Ekranın boyuna göre süre panelinin yüksekliği ve mola oyunundaki karelerin boyu.
+    /// Panel çalışırken de moladayken de aynı boydadır; oyun tahtası Rekor ile düğmelerin arasına sığar.
+    private func fit(_ size: CGSize) -> (panel: CGFloat, cell: CGFloat) {
+        let fixed: CGFloat = 36 + 2 + 18 + 38 + 64 + 18 + 32
+        let rows = CGFloat(MolaGame.rows)
+        let roomy = fixed + OSMolaBox.chrome + rows * 28
+        let panel = max(120, min(230, (size.height * 0.31).rounded(), size.height - roomy))
+        let byHeight = floor((size.height - fixed - panel - OSMolaBox.chrome) / rows)
+        let byWidth = floor((size.width - 8 - 12) / CGFloat(MolaGame.cols))
+        let cell = max(18, min(28, byHeight, byWidth))
+        return (panel, cell)
     }
 
-    private func content(now: Date, height: CGFloat) -> some View {
+    private func content(now: Date, size: CGSize) -> some View {
         let phase = engine.phase
-        let size = fit(height)
+        let layout = fit(size)
         return VStack(spacing: 0) {
             menuBar
-            timePanel(engine.activeSeconds(at: now), height: size.panel)
+            timePanel(engine.activeSeconds(at: now), height: layout.panel)
             infoRow(icon: .osTrophy, title: "Rekor", value: OSDuration.text(engine.hiScore(at: now))) {
                 onOpen(.rekor)
             }
             .padding(.horizontal, 12)
             .padding(.top, 18)
+            if phase == .paused {
+                OSMolaBox(game: MolaGame.shared, cell: layout.cell)
+                    .padding(.horizontal, 4)
+                    .padding(.top, 12)
+            }
             Spacer(minLength: 12)
-            controls(phase, height: size.button)
+            controls(phase, height: 64)
                 .padding(.horizontal, 8)
                 .padding(.bottom, 18)
             statusBar(phase, now: now)

@@ -19,6 +19,37 @@ PAL = {
 }
 
 SPRITES = {
+    # Mola oyunu: mayın (başlıkta ve oyun bitince tahtada)
+    "osMine": [
+        "........k.......",
+        "........k.......",
+        "...k..kkkkk..k..",
+        "....kkkkkkkkk...",
+        "....kwwkkkkkk...",
+        "...kkwwkkkkkkk..",
+        "...kkkkkkkkkkk..",
+        ".kkkkkkkkkkkkkkk",
+        "...kkkkkkkkkkk..",
+        "...kkkkkkkkkkk..",
+        "....kkkkkkkkk...",
+        "....kkkkkkkkk...",
+        "...k..kkkkk..k..",
+        "........k.......",
+        "........k.......",
+        "................",
+    ],
+    # Mola oyunu: bayrak
+    "osFlag": [
+        ".krr...",
+        ".krrrr.",
+        ".krrrrr",
+        ".krrr..",
+        ".k.....",
+        ".k.....",
+        ".k.....",
+        "kkk....",
+        "kkkk...",
+    ],
     # Chronie OS logosu: lacivert başlıklı pencerede saat
     "osLogo": [
         "kkkkkkkkkkkkkkkk",
