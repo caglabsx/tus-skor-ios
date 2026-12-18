@@ -8,7 +8,8 @@ Kaynak: Gemini ile çizilen kokpit görselleri (1449x2576, birebir hizalı). Dep
   9_diger_ekranlar.jpg büyük yeşil monitör (diğer ekranlar)
   cam_maskesi.png      pencere camı; duraklar/*.jpeg her durağın manzarası
 Hedef: 393x852 noktalık tuval (3x: 1179x2556 piksel). Görsel 0,86 ölçekle küçültülür, yanlardan eşit kırpılır,
-durum çubuğunun altından (y = 160 px) başlar; üstü ve altı yumuşakça karanlığa geçer (çizgisiz, dikişsiz).
+durum çubuğunun altından (y = 160 px) başlar. Görsel ekrandan kısa olduğu için üstü ve altı Gemini'ye uzattırıldı:
+  uzatma_kokpit.jpg / uzatma_ekran.jpg  --gemini-tuval ile üretilen tuvallerin Gemini'de doldurulmuş hâli
 
 Çıktılar:
   App/Assets.xcassets/UzayKokpit{Hazir,Calisiyor,Molada}, UzayEkran (sekmeler ışıksız)
@@ -84,13 +85,41 @@ def smooth(x):
     return x * x * (3 - 2 * x)
 
 
-# Uzatmanın karanlığı ve geçiş ölçüleri (piksel)
-DARK = np.array([8, 10, 13], np.float32)
-TOP_IN, BOT_IN = 110, 95          # görselin içinde yumuşayan şerit
-TOP_SEAM, BOT_SEAM, END = 0.8, 0.55, 0.1
+# Görsel ekrandan kısa: üstü ve altı Gemini'ye uzattırıldı. Gemini'ye giden tuval (--gemini-tuval ile üretilir):
+# 1440x2560 (9:16), çizim 1183x2103 boyunda (128, 212) noktasında, çevresi beyaz.
+GEM_CANVAS = (1440, 2560)
+GEM_ART = (128, 212, 1183, 2103)
+GEM_TOP, GEM_BOT = 260, 300       # çizimin üstünde ve altında bırakılan boşluk (kaynak pikseli)
+SEAM = 48                          # dikişte yumuşak geçiş (piksel)
 
 
-def to_device(img, extend=True):
+def gemini_canvas(src):
+    """Gemini'ye uzatması için: çizim ortada, çevresi beyaz."""
+    cw, ch = GEM_CANVAS
+    ax, ay, aw, ah = GEM_ART
+    im = Image.fromarray(np.clip(src, 0, 255).astype(np.uint8)).resize((aw, ah), Image.LANCZOS)
+    c = Image.new("RGB", (cw, ch), (255, 255, 255))
+    c.paste(im, (ax, ay))
+    return c
+
+
+def gemini_device(name):
+    """Gemini'nin uzattığı resmi cihaz tuvaline (1179x2556) örnekler; çizimin olduğu yer bizimkiyle üst üste gelir."""
+    g = np.asarray(Image.open(SRC + name).convert("RGB"), np.float32)
+    gh, gw = g.shape[:2]
+    cw, ch = GEM_CANVAS
+    ax, ay, aw, ah = GEM_ART
+    X, Y = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
+    sx = (X + 0.5 - OX) / SCALE
+    sy = (Y + 0.5 - OY) / SCALE
+    mx = (ax + sx * aw / 1449) * gw / cw - 0.5
+    my = (ay + sy * ah / 2576) * gh / ch - 0.5
+    return cv2.remap(g, mx, my, interpolation=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+
+
+def to_device(img, extend=True, bottom="uzatma_kokpit.jpg"):
+    """Kaynak çizimi cihaz tuvaline koyar. `extend`: üstü ve altı Gemini'nin uzattığı resimden gelir
+    (üst hep kokpitinki: sekmelerden diğer ekranlara geçerken tavan değişmesin)."""
     sw, sh = round(1449 * SCALE), round(2576 * SCALE)
     small = cv2.resize(img, (sw, sh), interpolation=cv2.INTER_AREA)
     chans = small.shape[2] if small.ndim == 3 else 1
@@ -99,28 +128,24 @@ def to_device(img, extend=True):
     out[OY:OY + sh] = small[:, x0:x0 + W]
     if not extend:
         return out
-    # Görsel ekrandan kısa: üstü (durum çubuğunun arkası) ve altı yumuşakça karanlığa geçer.
-    # Kenar satırları çoğaltılıp güçlü bulanıklaştırılır (çizgi kalmaz); görselin içinde dikişe yaklaştıkça
-    # odak yumuşar ve kararır, böylece birleşme yeri görünmez.
-    a = np.ascontiguousarray(small[:, x0:x0 + W])
-    rest = H - (OY + sh)
-    big = cv2.copyMakeBorder(a, OY, rest, 0, 0, cv2.BORDER_REPLICATE)
-    soft = cv2.GaussianBlur(big, (0, 0), sigmaX=35, sigmaY=22)
+    top, bot = OY, OY + sh
     y = np.arange(H, dtype=np.float32)
-    top_in = slice(OY, OY + TOP_IN)
-    bot_in = slice(OY + sh - BOT_IN, OY + sh)
-    blur = np.zeros(H, np.float32)
-    blur[:OY] = 1
-    blur[top_in] = 1 - smooth((y[top_in] - OY) / TOP_IN)
-    blur[bot_in] = smooth((y[bot_in] - (OY + sh - BOT_IN)) / BOT_IN)
-    blur[OY + sh:] = 1
-    light = np.ones(H, np.float32)
-    light[:OY] = TOP_SEAM - (TOP_SEAM - END) * smooth((OY - y[:OY]) / OY)
-    light[top_in] = TOP_SEAM + (1 - TOP_SEAM) * smooth((y[top_in] - OY) / TOP_IN)
-    light[bot_in] = 1 - (1 - BOT_SEAM) * smooth((y[bot_in] - (OY + sh - BOT_IN)) / BOT_IN)
-    light[OY + sh:] = BOT_SEAM - (BOT_SEAM - END) * smooth((y[OY + sh:] - (OY + sh)) / rest)
-    mixed = big * (1 - blur[:, None, None]) + soft * blur[:, None, None]
-    return mixed * light[:, None, None] + DARK * (1 - light[:, None, None])
+    w = np.zeros(H, np.float32)               # bizim çizimin ağırlığı
+    w[top:bot] = 1
+    w[top:top + SEAM] = smooth((y[top:top + SEAM] - top) / SEAM)
+    w[bot - SEAM:bot] = smooth((bot - y[bot - SEAM:bot]) / SEAM)
+    ext = np.zeros_like(out)
+    for name, rows, ref in (("uzatma_kokpit.jpg", slice(0, top + SEAM), slice(top, top + 160)),
+                            (bottom, slice(bot - SEAM, H), slice(bot - 160, bot))):
+        g = gemini_device(name)
+        # renk ayarı: dikişin yanındaki şeritte Gemini'nin tonunu bizimkine benzet
+        a, b = out[ref].reshape(-1, 3), g[ref].reshape(-1, 3)
+        gain = np.clip(a.std(0) / np.maximum(b.std(0), 1e-3), 0.85, 1.15)
+        ext[rows] = g[rows] * gain + (a.mean(0) - b.mean(0) * gain)
+    # durum çubuğunun arkası biraz koyu (saat ve pil okunaklı kalsın)
+    shade = np.ones(H, np.float32)
+    shade[:150] = 0.8 + 0.2 * smooth(y[:150] / 150)
+    return (out * w[:, None, None] + ext * (1 - w[:, None, None])) * shade[:, None, None]
 
 
 def pt(box):
@@ -161,18 +186,7 @@ def png(rgba):
 
 
 def cockpit(state):
-    clean = load("temiz.jpg")
-    b = clean.copy()
-    kol_kapak = load("3_kol_kapak.jpg")
-    if state != "calisiyor":
-        feather_paste(b, kol_kapak, KOL_REGION)
-    if state != "molada":
-        feather_paste(b, kol_kapak, KAPAK_REGION)
-    paste_changed(b, load(PLATE_TEXT[state]), clean, KOL_TEXT_BOX)
-    bx = BITIR_TEXT_BOX if state == "molada" else (BITIR_TEXT_BOX[0], BITIR_TEXT_BOX[1], 974, BITIR_TEXT_BOX[3])
-    paste_changed(b, load("10_baslat_bitir.jpg"), clean, bx)
-    tabs_down(b)
-    return to_device(b)
+    return to_device(cockpit_source(state))
 
 
 def tab_light(i):
@@ -227,7 +241,7 @@ def main():
         total += imageset(name, jpeg(cockpit(state)), "jpg")
     e = load("9_diger_ekranlar.jpg")
     tabs_down(e)
-    total += imageset("UzayEkran", jpeg(to_device(e)), "jpg")
+    total += imageset("UzayEkran", jpeg(to_device(e, bottom="uzatma_ekran.jpg")), "jpg")
     lights = []
     for i in range(5):
         rgba, r = tab_light(i)
@@ -271,5 +285,28 @@ def main():
     print("toplam", total // 1024, "KB")
 
 
+def cockpit_source(state):
+    clean = load("temiz.jpg")
+    b = clean.copy()
+    kol_kapak = load("3_kol_kapak.jpg")
+    if state != "calisiyor":
+        feather_paste(b, kol_kapak, KOL_REGION)
+    if state != "molada":
+        feather_paste(b, kol_kapak, KAPAK_REGION)
+    paste_changed(b, load(PLATE_TEXT[state]), clean, KOL_TEXT_BOX)
+    bx = BITIR_TEXT_BOX if state == "molada" else (BITIR_TEXT_BOX[0], BITIR_TEXT_BOX[1], 974, BITIR_TEXT_BOX[3])
+    paste_changed(b, load("10_baslat_bitir.jpg"), clean, bx)
+    tabs_down(b)
+    return b
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    if "--gemini-tuval" in sys.argv:
+        # Gemini'ye uzatması için iki tuval: sonuçlar src/uzatma_kokpit.jpg ve src/uzatma_ekran.jpg olur
+        e = load("9_diger_ekranlar.jpg")
+        tabs_down(e)
+        gemini_canvas(cockpit_source("hazir")).save("/tmp/Gemini 1 kokpit.jpg", quality=93)
+        gemini_canvas(e).save("/tmp/Gemini 2 ekran.jpg", quality=93)
+    else:
+        main()
