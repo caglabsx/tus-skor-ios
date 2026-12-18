@@ -31,6 +31,8 @@ enum UzayLive {
     static let goalY: CGFloat = 800
     /// Düğmenin kutusu (tools/make_uzay_live.py'deki DUGME ile aynı)
     static let button = CGRect(x: 1830, y: 300, width: 490, height: 500)
+    /// Dynamic Island açılınca panelin eni (boyu 115 nokta; açılmış hâl en çok 160 nokta)
+    static let islandPanelWidth: CGFloat = 268
 
     static func vt(_ size: CGFloat) -> Font {
         .custom("VT323-Regular", fixedSize: size)
@@ -142,15 +144,18 @@ struct UzaySegClock: View {
     let size: CGFloat
 
     var body: some View {
-        let w = UzayLive.clockWidth(digits: 6, colons: 2, size: size)
+        // Yazı tipinin gerçek genişliği hesaptan bir tık fazla; dar kutuda "00:00:…" diye kesiliyordu.
+        let w = UzayLive.clockWidth(digits: 6, colons: 2, size: size) * 1.06
         let spoken: String = state.running ? "Çalışılan süre" : "Molada, çalışılan süre " + UzayLive.hms(state.elapsed)
         ZStack(alignment: .trailing) {
             Text(verbatim: "88:88:88")
                 .font(UzayLive.seg(size))
                 .foregroundColor(UzayLive.ghost)
+                .fixedSize()
             LiveClockText(state: state, font: UzayLive.seg(size))
                 .foregroundColor(state.running ? UzayLive.digit : UzayLive.digitPaused)
                 .multilineTextAlignment(.trailing)
+                .minimumScaleFactor(0.8)
                 .uzayLiveGlow(UzayLive.glow, radius: size * 0.06)
         }
         .lineLimit(1)
@@ -203,34 +208,36 @@ struct UzayShip: View {
     }
 }
 
-/// Dynamic Island'ın sağı: 7 parçalı "1:12:40". 10 saati geçince "10:12:40" sığsın diye rakamlar küçülür.
+/// Dynamic Island'ın sağı: diğer temalardaki gibi yalnızca saat ve dakika, 7 parçalı rakamlarla (0:47).
+/// 10 saati geçince "10:12" sığsın diye rakamlar küçülür. iOS 17'de sistemin sayacı saniyeyi de yazar.
 struct UzayCompactClock: View {
     let state: ChronieAttributes.ContentState
     /// 10 saat ve üstü (ya da canlı etkinlik o ana vardığı için "eskimiş" sayıldı)
     let small: Bool
 
     var body: some View {
-        let size: CGFloat = small ? 13.3 : 15.5
+        let size: CGFloat = small ? 17 : 20
         Group {
             if state.running {
                 if #available(iOS 18.0, *) {
                     Text(.durationOffset(to: state.timerStart),
-                         format: Duration.TimeFormatStyle(pattern: .hourMinuteSecond(padHourToLength: 1,
-                                                                                     fractionalSecondsLength: 0,
-                                                                                     roundFractionalSeconds: .down),
+                         format: Duration.TimeFormatStyle(pattern: .hourMinute(padHourToLength: 1, roundSeconds: .down),
                                                           locale: uzayClockLocale))
+                        .font(UzayLive.seg(size))
                 } else {
                     Text(timerInterval: state.timerStart...Date.distantFuture, countsDown: false)
+                        .font(UzayLive.seg(small ? 11.3 : 13))
                 }
             } else {
-                Text(verbatim: UzayLive.hms(state.elapsed))
+                Text(verbatim: TimeText.hmShort(state.elapsed))
+                    .font(UzayLive.seg(size))
             }
         }
-        .font(UzayLive.seg(size))
         .foregroundColor(state.running ? UzayLive.digit : UzayLive.digitPaused)
         .multilineTextAlignment(.trailing)
         .lineLimit(1)
-        .frame(width: UzayLive.clockWidth(digits: small ? 6 : 5, colons: 2, size: size), alignment: .trailing)
+        .minimumScaleFactor(0.8)
+        .frame(width: 52, alignment: .trailing)
     }
 }
 
@@ -241,24 +248,23 @@ extension ChronieLiveActivity {
         return DynamicIsland {
             DynamicIslandExpandedRegion(.leading) {
                 UzayShip(running: state.running)
-                    .frame(width: 54)
+                    .frame(width: 46)
                     .padding(.leading, 6)
-                    .frame(maxHeight: .infinity, alignment: .center)
             }
             DynamicIslandExpandedRegion(.trailing) {
                 Text(verbatim: "REKOR > " + TimeText.hm(state.record ?? 0))
-                    .font(UzayLive.vt(16))
+                    .font(UzayLive.vt(15))
                     .foregroundColor(UzayLive.text)
                     .lineLimit(1)
                     .fixedSize()
                     .uzayLiveGlow(UzayLive.glow, radius: 1.5)
-                    .padding(.trailing, 8)
-                    .frame(maxHeight: .infinity, alignment: .center)
+                    .padding(.trailing, 6)
             }
             DynamicIslandExpandedRegion(.bottom) {
+                // Sabit boy: esnek kalınca üst köşelerdeki gemi ve REKOR yeri kapıp paneli küçültüyordu
                 UzayPanelView(state: state)
-                    .frame(maxWidth: 262)
-                    .padding(.bottom, 4)
+                    .frame(width: UzayLive.islandPanelWidth,
+                           height: UzayLive.islandPanelWidth * UzayLive.panelH / UzayLive.panelW)
             }
         } compactLeading: {
             UzayShip(running: state.running, small: true)

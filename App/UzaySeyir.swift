@@ -367,8 +367,7 @@ struct UzayDayView: View {
                 .buttonStyle(UzayButtonStyle(height: 29.33))
                 if count > 0 && total > 0 {
                     UzaySaveToPhotos(onDialog: onDialog) {
-                        UzayShare.dayPNG(key: key, total: total, rankText: rankText, record: engine.hiScore(at: now),
-                                         data: engine.data, now: now)
+                        UzayShare.dayPNG(key: key, total: total, rankText: rankText)
                     }
                 }
             }
