@@ -10,6 +10,15 @@ struct AppUpdateInfo: Equatable {
     let notes: String
     /// Chronie'nin App Store sayfası
     let url: URL
+
+    /// TestFlight'ta pencereyi görmek için örnek (gerçek uyarı TestFlight'ta çıkmaz)
+    static var sample: AppUpdateInfo {
+        let parts = AppUpdateCheck.currentVersion.split(separator: ".").map { Int($0) ?? 0 }
+        let next = "\(parts.first ?? 1).\((parts.count > 1 ? parts[1] : 0) + 1)"
+        return AppUpdateInfo(version: next,
+                             notes: "Örnek: App Store'a yazdığın \"Bu sürümdeki yenilikler\" metninin ilk satırları burada görünür.",
+                             url: URL(string: "https://apps.apple.com/tr/app/id6845659304")!)
+    }
 }
 
 /// Açılışta, günde en fazla bir kez App Store'a en yeni sürümü sorar (Apple'ın kendi bilgisi; kişisel bilgi gitmez).

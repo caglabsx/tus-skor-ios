@@ -212,7 +212,7 @@ struct RootView: View {
                 }
             } else if rekorPage == .shop {
                 OSWindow(title: "DÜKKAN", icon: .osBag, onClose: { rekorPage = nil }) {
-                    OSShopView(onThemes: { rekorPage = .shopThemes })
+                    OSShopView(onThemes: { rekorPage = .shopThemes }, onDialog: showDialog)
                 }
             } else if rekorPage == .shopThemes {
                 OSWindow(title: "TEMALAR", icon: .osBag, onClose: { rekorPage = .shop }) {
@@ -333,7 +333,7 @@ struct RootView: View {
             } else if rekorPage == .done {
                 DoneScreen(onBack: { rekorPage = nil }, onDialog: showDialog)
             } else if rekorPage == .shop {
-                ShopScreen(onBack: { rekorPage = nil }, onThemes: { rekorPage = .shopThemes })
+                ShopScreen(onBack: { rekorPage = nil }, onThemes: { rekorPage = .shopThemes }, onDialog: showDialog)
             } else if rekorPage == .shopThemes {
                 ShopThemesScreen(onBack: { rekorPage = .shop }, onDialog: showDialog)
             } else {
