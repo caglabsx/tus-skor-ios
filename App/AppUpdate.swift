@@ -36,7 +36,7 @@ final class AppUpdateCheck {
     private var pending: AppUpdateInfo?
     private var running = false
 
-    static var currentVersion: String {
+    nonisolated static var currentVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
 
