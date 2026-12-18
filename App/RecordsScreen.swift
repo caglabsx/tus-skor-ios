@@ -5,6 +5,8 @@ enum RekorPage {
     case badges, done
     /// ÖDÜL DÜKKANI ve TEMALAR
     case shop, shopThemes
+    /// UZAY: yolculuk haritası
+    case harita
 }
 
 /// REKOR: en iyi 10 gün, en iyi hafta, toplam skor; rozetler ve bitirdiklerim

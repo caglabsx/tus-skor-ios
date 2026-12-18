@@ -22,6 +22,31 @@ struct OSSettingsView: View {
         return "\(v) (\(b))"
     }
 
+    /// Tema seçeneği; alınmamış tema kilitli görünür, dokununca dükkâna yönlendiren pencere açılır
+    private func themeRadio(_ theme: AppTheme, label: String) -> some View {
+        let locked = theme.shopID.map { !engine.owns($0) } ?? false
+        let price = theme.shopID.flatMap { ShopCatalog.theme(shopID: $0)?.price } ?? 0
+        return HStack(spacing: 10) {
+            OSRadio(label: label, on: AppTheme.effective(themeRaw) == theme) {
+                if locked, let id = theme.shopID {
+                    onDialog(.themeLocked(id))
+                } else {
+                    themeRaw = theme.rawValue
+                }
+                Feedback.shared.tap()
+            }
+            .accessibilityLabel(locked ? "\(label), kilitli, \(price) puan" : label)
+            if locked {
+                PixelArt(sprite: .shopIcon("lock", os: true), unit: 1.5)
+                    .accessibilityHidden(true)
+                Text(verbatim: "\(price) puan")
+                    .font(OSPal.text(20))
+                    .foregroundColor(OSPal.inkDim)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
     var body: some View {
         let today = DayKey.key(Date())
         let last = engine.data.lastBackup.map { "Son yedek: " + OSFmt.short(DayKey.key(ms: $0), today: today) }
@@ -47,15 +72,10 @@ struct OSSettingsView: View {
                 if AppTheme.choiceEnabled {
                     OSGroupBox(title: "Tema") {
                         VStack(alignment: .leading, spacing: 12) {
-                            HStack(spacing: 32) {
-                                OSRadio(label: "Chronie OS", on: AppTheme.effective(themeRaw) == .os) {
-                                    themeRaw = AppTheme.os.rawValue
-                                    Feedback.shared.tap()
-                                }
-                                OSRadio(label: "Arcade", on: AppTheme.effective(themeRaw) == .arcade) {
-                                    themeRaw = AppTheme.arcade.rawValue
-                                    Feedback.shared.tap()
-                                }
+                            VStack(alignment: .leading, spacing: 2) {
+                                themeRadio(.os, label: "Chronie OS")
+                                themeRadio(.arcade, label: "Arcade")
+                                themeRadio(.uzay, label: "Uzay")
                             }
                             // Dokunulan yere giden ok; grup işi sürerken kum saati
                             OSCheckbox(label: "Fare imleci", on: cursorOn) {

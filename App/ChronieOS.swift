@@ -7,6 +7,7 @@ import UIKit
 enum AppTheme: String {
     case arcade
     case os
+    case uzay
 
     /// 1.1'den beri tema seçimi herkese açık (App Store sürümünde de). Yeni kullanıcı ARCADE ile başlar.
     static var choiceEnabled: Bool { true }
@@ -16,10 +17,11 @@ enum AppTheme: String {
         switch self {
         case .arcade: return nil
         case .os: return ShopCatalog.themeOS
+        case .uzay: return ShopCatalog.themeUzay
         }
     }
 
-    /// 1.2'den beri CHRONIE OS dükkândan puanla alınır; alınmadıysa ARCADE görünür.
+    /// 1.2'den beri CHRONIE OS ve UZAY dükkândan puanla alınır; alınmadıysa ARCADE görünür.
     var unlocked: Bool {
         guard let id = shopID else { return true }
         return ShopMirror.owns(id)
@@ -616,7 +618,7 @@ struct OSBootScreen: View {
 
 // MARK: Ayarlar'daki TEMA kutusu (ARCADE görünümünde)
 
-/// TEMA: ARCADE ya da CHRONIE OS. Alınmamış tema kilitli görünür; dokununca dükkâna yönlendiren pencere açılır.
+/// TEMA: ARCADE, CHRONIE OS ya da UZAY. Alınmamış tema kilitli görünür; dokununca dükkâna yönlendiren pencere açılır.
 struct ThemeSettingsBox: View {
     @EnvironmentObject var engine: StopwatchEngine
     @AppStorage(SettingsKey.theme) private var themeRaw = AppTheme.arcade.rawValue
@@ -640,6 +642,10 @@ struct ThemeSettingsBox: View {
                 .fill(Pal.rowLine)
                 .frame(height: 2)
             row(.os, label: "CHRONIE OS", spoken: "Chronie OS teması")
+            Rectangle()
+                .fill(Pal.rowLine)
+                .frame(height: 2)
+            row(.uzay, label: "UZAY", spoken: "Uzay teması")
         }
         .frame(maxWidth: .infinity)
         .pixelBox(EdgeInsets(top: 8, leading: 12, bottom: 4, trailing: 12))

@@ -13,7 +13,8 @@ enum SettingsKey {
 
 /// Ses ve titreşim. Ayarlar'daki SES / TİTREŞİM anahtarlarına uyar.
 /// Sesler telefonun sessiz anahtarına uyar ve arkada çalan müziği durdurmaz.
-/// CHRONIE OS temasında aynı olaylar yumuşak masaüstü seslerini (os_ ile başlayan dosyalar) çalar.
+/// CHRONIE OS temasında aynı olaylar yumuşak masaüstü seslerini (os_ ile başlayan dosyalar), UZAY temasında
+/// kokpit seslerini (uzay_ ile başlayan dosyalar, tools/make_uzay_sounds.py) çalar.
 @MainActor
 final class Feedback {
     static let shared = Feedback()
@@ -64,13 +65,30 @@ final class Feedback {
     }
 
     func play(_ sound: Sound) {
-        let file = (AppTheme.current == .os ? "os_" : "") + sound.rawValue
+        let prefix: String
+        switch AppTheme.current {
+        case .os: prefix = "os_"
+        case .uzay: prefix = "uzay_"
+        case .arcade: prefix = ""
+        }
+        playFile(prefix + sound.rawValue)
+    }
+
+    /// Resources/Sounds altındaki bir dosyayı çalar (UZAY'ın ilk açılış sesi gibi)
+    func playFile(_ file: String) {
         guard soundOn, let player = loadPlayer(file) else { return }
         for (other, p) in players where other != file && p.isPlaying {
             p.stop()   // üst üste binmesin: son ses çalar
         }
         player.currentTime = 0
         player.play()
+    }
+
+    /// Çalan sesi susturur (UZAY'ın ilk açılış gösterisi geçilince)
+    func stopAll() {
+        for p in players.values where p.isPlaying {
+            p.stop()
+        }
     }
 
     func tap() {

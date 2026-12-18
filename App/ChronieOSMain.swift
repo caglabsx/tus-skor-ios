@@ -170,6 +170,14 @@ struct OSStopwatchWindow: View {
                 OSMenuItem(title: "Chronie OS", checked: themeRaw == AppTheme.os.rawValue) {
                     themeRaw = AppTheme.os.rawValue
                 },
+                OSMenuItem(title: engine.owns(ShopCatalog.themeUzay) ? "Uzay" : "Uzay (kilitli)",
+                           checked: themeRaw == AppTheme.uzay.rawValue) {
+                    if engine.owns(ShopCatalog.themeUzay) {
+                        themeRaw = AppTheme.uzay.rawValue
+                    } else {
+                        onDialog(.themeLocked(ShopCatalog.themeUzay))
+                    }
+                },
                 OSMenuItem(title: "Ses", checked: soundOn, separatorBefore: true) {
                     soundOn.toggle()
                     if soundOn {

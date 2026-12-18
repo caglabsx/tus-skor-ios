@@ -53,10 +53,10 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if theme == .os {
-                osBody
-            } else {
-                arcadeBody
+            switch theme {
+            case .os: osBody
+            case .uzay: uzayBody
+            case .arcade: arcadeBody
             }
         }
         .preferredColorScheme(theme == .os ? .light : .dark)
@@ -64,6 +64,10 @@ struct RootView: View {
             // Kilit ekranı ve Dynamic Island da hemen yeni temaya geçsin
             LiveTheme.set(theme.rawValue)
             StopwatchEngine.shared.refreshLiveActivity()
+            // UZAY ilk kez seçilince kalkış gösterisi ana ekranda oynar
+            if theme == .uzay && !UserDefaults.standard.bool(forKey: UzayKeys.introDone) {
+                selectTab(.saat)
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             keyboardUp = true
@@ -121,6 +125,35 @@ struct RootView: View {
                 .fill(Color.white.opacity(0.035))
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
+        }
+    }
+
+    /// UZAY: kokpit ve yolculuk haritası. Henüz UZAY görünümü yapılmamış ekranlar (2. aşamanın devamında gelecek)
+    /// şimdilik üstteki UZAY sekmelerinin altında ARCADE görünümünde durur.
+    private var uzayBody: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            if tab == .saat && !settingsOpen {
+                UzayMainScreen(onTab: selectTab, onSettings: { settingsOpen = true }, onMap: openMap)
+            } else if tab == .rekor && rekorPage == .harita && day == nil {
+                UzayMonitorScreen(tab: .rekor, onSelect: selectTab) {
+                    UzayMapView(onBack: { rekorPage = nil }, onTestJump: { selectTab(.saat) })
+                }
+            } else {
+                VStack(spacing: 12) {
+                    UzayTabStrip(selected: tab, onSelect: selectTab)
+                    screen
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .padding(.horizontal, 20)
+                }
+                .ignoresSafeArea(.container, edges: .top)
+            }
+            if let current = dialog {
+                DialogLayer(dismissible: current.dismissible, onClose: closeDialog) {
+                    dialogView(current)
+                }
+                .id(current.id)
+            }
         }
     }
 
@@ -445,6 +478,12 @@ struct RootView: View {
     private func openBadges() {
         selectTab(.rekor)
         rekorPage = .badges
+    }
+
+    /// UZAY ana ekranındaki sol gösterge: yolculuk haritası (REKOR sekmesinde)
+    private func openMap() {
+        selectTab(.rekor)
+        rekorPage = .harita
     }
 
     /// KİLİTLİ TEMA penceresindeki DÜKKANA GİT: dükkânın temalar sayfası

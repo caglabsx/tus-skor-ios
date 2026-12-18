@@ -30,7 +30,7 @@ enum ShopCatalog {
         Theme(theme: "os", shopID: themeOS, name: "CHRONIE OS", osName: "Chronie OS", price: 300,
               info: "Krem pencereli 90'lar masaüstü.", image: "TemaOS", soon: false),
         Theme(theme: "uzay", shopID: themeUzay, name: "UZAY", osName: "Uzay", price: 500,
-              info: "Uzay gemisi kokpiti. Çalıştıkça gemi yeni duraklara gider.", image: "TemaUzay", soon: true),
+              info: "Uzay gemisi kokpiti. Çalıştıkça gemi yeni duraklara gider.", image: "TemaUzay", soon: false),
     ]
 
     static func theme(shopID: String) -> Theme? {
