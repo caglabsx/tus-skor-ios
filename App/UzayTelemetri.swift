@@ -243,6 +243,22 @@ struct UzayAnalysisView: View {
                 .padding(.top, 10.67)
             sessionCards(a)
                 .padding(.top, 7.67)
+            if BuildKind.isTestFlight {
+                // Haritadaki TEST düğmesiyle eklenen süre bugüne sayılır; bu haftanın raporunda yolculuk görünür
+                Button {
+                    onWeek(DayKey.weekStart(today))
+                } label: {
+                    Text("BU HAFTANIN RAPORU · YALNIZCA TESTFLIGHT")
+                        .font(UzayPal.vt(10.67))
+                        .foregroundColor(UzayPal.amber)
+                        .underline()
+                        .frame(height: 28)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 8)
+                .accessibilityLabel("Bu haftanın raporu. Yalnızca TestFlight'ta.")
+            }
             Color.clear.frame(height: 12)
         }
         .frame(width: UzayM.w)
