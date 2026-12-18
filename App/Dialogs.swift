@@ -64,7 +64,7 @@ enum AppDialog: Identifiable {
     /// UZAY: silme pencereleri kırmızı çerçeveli
     var uzayDanger: Bool {
         switch self {
-        case .delete, .deleteDone, .resetAll:
+        case .delete, .deleteDone, .resetAll, .groupConfirm:
             return true
         default:
             return false

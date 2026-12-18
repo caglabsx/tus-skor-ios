@@ -144,7 +144,7 @@ struct UzayWindowView: View {
 /// Her rakamda yanan parçalar
 private let sevenSegmentsOn: [Character: String] = [
     "0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc",
-    "8": "abcdefg", "9": "abcdfg",
+    "8": "abcdefg", "9": "abcdfg", "-": "g",
 ]
 
 /// Monitördeki 7 parçalı rakamlar. `ghost`: sönük parçalar (yanmayanlar da hafifçe görünür).
@@ -269,31 +269,5 @@ struct UzayScanlines: View {
             }
         }
         .accessibilityHidden(true)
-    }
-}
-
-/// Henüz UZAY görünümü yapılmamış ekranlar için: üstte UZAY sekme düğmeleri, altında ARCADE ekranı.
-/// Ekranın genişliğine göre ölçeklenir.
-struct UzayTabStrip: View {
-    let selected: AppTab
-    let onSelect: (AppTab) -> Void
-    /// Sekmelerin bittiği yer (tuvalde)
-    static let height: CGFloat = 226
-
-    var body: some View {
-        Color.clear
-            .aspectRatio(UzayLayout.canvas.width / Self.height, contentMode: .fit)
-            .overlay(alignment: .topLeading) {
-                GeometryReader { geo in
-                    ZStack(alignment: .topLeading) {
-                        UzayCanvasImage(name: "UzayEkran")
-                        UzayTabLight(index: selected.rawValue)
-                        UzayTabButtons(selected: selected, onSelect: onSelect)
-                    }
-                    .frame(width: UzayLayout.canvas.width, height: Self.height, alignment: .top)
-                    .clipped()
-                    .scaleEffect(geo.size.width / UzayLayout.canvas.width, anchor: .topLeading)
-                }
-            }
     }
 }

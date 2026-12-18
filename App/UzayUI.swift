@@ -197,13 +197,19 @@ struct UzayTabTitle: View {
     }
 }
 
-/// Alt sayfanın başı: geri bağlantısı, büyük başlık ve çizgi
+/// Alt sayfanın başı: geri bağlantısı, büyük başlık ve çizgi. `subtitle` varsa başlığın altında küçük yazı
+/// (çizgi aşağı kayar; kayan içerik `tallHeight`'tan başlar).
 struct UzayPageHeader: View {
     let back: String
     let title: String
+    var subtitle: String? = nil
     let onBack: () -> Void
 
+    /// Alt yazılı başlığın boyu
+    static let tallHeight: CGFloat = 54.67
+
     var body: some View {
+        let lineY: CGFloat = subtitle == nil ? 40 : 51.33
         ZStack(alignment: .topLeading) {
             UzayBackLink(label: back, action: onBack)
             Text(verbatim: title)
@@ -215,12 +221,21 @@ struct UzayPageHeader: View {
                 .frame(width: UzayM.w - 16)
                 .position(x: UzayM.w / 2, y: 28)
                 .accessibilityAddTraits(.isHeader)
+            if let subtitle = subtitle {
+                Text(verbatim: subtitle)
+                    .font(UzayPal.vt(10.67))
+                    .foregroundColor(UzayPal.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(width: UzayM.w - 16)
+                    .position(x: UzayM.w / 2, y: 42.67)
+            }
             Rectangle()
                 .fill(UzayPal.line)
                 .frame(width: UzayM.w - 9.33, height: 0.67)
-                .position(x: UzayM.w / 2, y: 40)
+                .position(x: UzayM.w / 2, y: lineY)
         }
-        .frame(width: UzayM.w, height: UzayM.subTop, alignment: .topLeading)
+        .frame(width: UzayM.w, height: subtitle == nil ? UzayM.subTop : Self.tallHeight, alignment: .topLeading)
     }
 }
 

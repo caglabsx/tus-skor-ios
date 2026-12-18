@@ -128,8 +128,7 @@ struct RootView: View {
         }
     }
 
-    /// UZAY: kokpit, yeşil monitörlü ekranlar ve yolculuk haritası. Henüz UZAY görünümü yapılmamış ekranlar
-    /// (Analiz, Grup ve Uzay Pazarı; 2b'nin ikinci kısmında gelecek) üstteki UZAY sekmelerinin altında ARCADE görünümünde durur.
+    /// UZAY: kokpit, yeşil monitörlü ekranlar ve yolculuk haritası. Pencereler monitörün dışında, ekranın ortasında açılır.
     private var uzayBody: some View {
         ZStack {
             Color.black.ignoresSafeArea()
@@ -169,15 +168,24 @@ struct RootView: View {
                     UzayDayView(route: route, onBack: closeDay, onDialog: showDialog)
                         .id(route.key)
                 }
-            } else if rekorPage == .shop || rekorPage == .shopThemes {
-                uzayTemporary
             } else {
                 UzayMonitorScreen(tab: .rekor, onSelect: selectTab) {
                     uzayRekorPage
                 }
             }
-        case .grup, .analiz:
-            uzayTemporary
+        case .grup:
+            UzayMonitorScreen(tab: .grup, onSelect: selectTab) {
+                UzayGroupTab(settings: $groupSettings, onDialog: showDialog)
+            }
+        case .analiz:
+            UzayMonitorScreen(tab: .analiz, onSelect: selectTab) {
+                if let ws = weekPage {
+                    UzayWeeklyView(weekStart: ws, onBack: { weekPage = nil }, onDialog: showDialog)
+                        .id(ws)
+                } else {
+                    UzayAnalysisView(onWeek: { weekPage = $0 })
+                }
+            }
         }
     }
 
@@ -189,6 +197,10 @@ struct RootView: View {
             UzayBadgesView(onBack: { rekorPage = nil }, onBadge: { showDialog(.badge($0)) })
         } else if rekorPage == .done {
             UzayDoneView(onBack: { rekorPage = nil }, onDialog: showDialog)
+        } else if rekorPage == .shop {
+            UzayShopView(onBack: { rekorPage = nil }, onThemes: { rekorPage = .shopThemes }, onDialog: showDialog)
+        } else if rekorPage == .shopThemes {
+            UzayShopThemesView(onBack: { rekorPage = .shop }, onDialog: showDialog)
         } else {
             UzayRecordsView(onOpenDay: { key in
                 day = DayRoute(key: key, from: .rekor)
@@ -196,29 +208,10 @@ struct RootView: View {
         }
     }
 
-    /// Henüz UZAY görünümü olmayan ekranlar: üstte UZAY sekmeleri, altında ARCADE ekranı
-    private var uzayTemporary: some View {
-        VStack(spacing: 12) {
-            UzayTabStrip(selected: tab, onSelect: selectTab)
-            screen
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.horizontal, 20)
-        }
-        .ignoresSafeArea(.container, edges: .top)
-    }
-
-    /// UZAY pencereleri; grup pencereleri ve satın alma şimdilik ARCADE görünümünde
-    @ViewBuilder
+    /// UZAY pencereleri (silme ve gruptan çıkma gibi onaylarda kırmızı çerçeve)
     private func uzayDialogLayer(_ d: AppDialog) -> some View {
-        switch d {
-        case .groupCreate, .groupJoin, .icloud, .groupEdit, .groupConfirm, .groupMember, .buy:
-            DialogLayer(dismissible: d.dismissible, onClose: closeDialog) {
-                dialogView(d)
-            }
-        default:
-            UzayDialogLayer(dismissible: d.dismissible, danger: d.uzayDanger, onClose: closeDialog) {
-                uzayDialogView(d)
-            }
+        UzayDialogLayer(dismissible: d.dismissible, danger: d.uzayDanger, onClose: closeDialog) {
+            uzayDialogView(d)
         }
     }
 
@@ -249,12 +242,24 @@ struct RootView: View {
             UzayHighScoreDialog(day: day, previous: previous, onClose: closeDialog)
         case .continueRun(let due):
             UzayContinueDialog(due: due, onClose: closeDialog)
+        case .groupCreate:
+            UzayGroupCreateDialog(onClose: closeDialog, onDialog: showDialog)
+        case .groupJoin(let key):
+            UzayGroupJoinDialog(key: key, onClose: closeDialog, onDialog: showDialog)
+        case .icloud:
+            UzayNoticeDialog(title: "iCLOUD GEREKLİ", text: GroupError.noAccount.message, onClose: closeDialog)
+        case .groupEdit(let g, let f):
+            UzayGroupEditDialog(groupID: g, field: f, onClose: closeDialog, onDialog: showDialog)
+        case .groupConfirm(let c):
+            UzayGroupConfirmDialog(kind: c, onClose: closeDialog, onDialog: showDialog)
+        case .groupMember(let g, let m):
+            UzayGroupMemberDialog(groupID: g, memberID: m, onClose: closeDialog, onDialog: showDialog)
+        case .buy(let item):
+            UzayBuyDialog(itemID: item, onClose: closeDialog)
         case .themeLocked(let item):
             UzayThemeLockedDialog(itemID: item, onShop: openShopThemes, onClose: closeDialog)
         case .appUpdate(let info):
             UzayAppUpdateDialog(info: info, onClose: closeDialog)
-        default:
-            EmptyView()
         }
     }
 

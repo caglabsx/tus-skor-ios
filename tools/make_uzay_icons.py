@@ -17,6 +17,7 @@ import sys
 
 sys.path.insert(0, "/home/claude/mock/uzay")
 from icons import STOPS, SPHERES, LIT, DIMP, sphere, special, to_img  # noqa: E402
+from pazar import ICONS as SHOP_ICONS  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "App", "Assets.xcassets")
@@ -74,6 +75,32 @@ def ship_right_rows():
         f = flame.get(y, "")
         rows.append("." * (5 - len(f)) + f + row)
     return rows
+
+
+def sprite_expr(rows, pal):
+    rects = {}
+    order = []
+    for y, row in enumerate(rows):
+        x = 0
+        while x < len(row):
+            c = row[x]
+            if c not in pal:
+                x += 1
+                continue
+            x2 = x
+            while x2 + 1 < len(row) and row[x2 + 1] == c:
+                x2 += 1
+            if c not in rects:
+                rects[c] = []
+                order.append(c)
+            rects[c] += [x, y, x2 - x + 1, 1]
+            x = x2 + 1
+    layers = ", ".join(f"SpriteLayer(0x{pal[c]:06x}, [{', '.join(map(str, rects[c]))}])" for c in order)
+    return f"Sprite(w: {len(rows[0])}, h: {len(rows)}, layers: [{layers}])"
+
+
+# Uzay Pazarı'ndaki bölüm simgeleri (taç ve rakam ayrı çizilir)
+SHOP_NAMES = ["monitor", "rain", "speaker", "tile", "person", "frame", "flag", "share", "star", "cursor"]
 
 
 def sprite_lines(name, rows, pal, doc):
@@ -147,6 +174,14 @@ def main():
     lines += sprite_lines("uzayShipRight", ship_right_rows(), {"#": 0x96FF96, "O": 0x061C0C, "a": 0xFFBE50, "A": 0xFFE496},
                           "Onur Panosu'ndaki gemi (burnu sağda, alevli)")
     lines += sprite_lines("uzayCrown", CROWN, {"#": 0xFFBE50}, "En iyi günün tacı")
+    lines += sprite_lines("uzayShipBody", SHIP, {"#": 0x96FF96, "O": 0x061C0C}, "Filo: parlak gemi (alevsiz)")
+    lines += sprite_lines("uzayShipDim", SHIP, {"#": 0x70E17A, "O": 0x061C0C}, "Filo: çalışmayan üyenin gemisi")
+    lines += sprite_lines("uzayShipFaint", SHIP, {"#": 0x3E914E, "O": 0x061C0C}, "Filo: boş yeri bekleyen soluk gemi")
+    lines.append("    /// Uzay Pazarı bölüm simgeleri (12x12)")
+    lines.append("    static let uzayShop: [String: Sprite] = [")
+    for name in SHOP_NAMES:
+        lines.append(f'        "{name}": {sprite_expr(SHOP_ICONS[name], {"#": 0x70E17A, "+": 0x20682F})},')
+    lines.append("    ]")
     lines.append("    /// Haritadaki gemi (burnu yukarıda, alevli)")
     rows = ship_rows()
     pal = {"#": 0x96FF96, "O": 0x061C0C, "a": 0xFFBE50, "A": 0xFFE496}

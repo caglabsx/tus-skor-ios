@@ -89,11 +89,15 @@ enum UzayJourney {
 
     /// Yolculuğa sayılan süre (saniye). Kronometre: alındığı andan sonraki kısım. Elle eklenen: yalnızca alındığı
     /// günden sonraki günler. Süre silinirse gemi geri gider; SIFIRLA kayıtları sildiği için Dünya'ya döner.
-    static func seconds(_ data: StudyData, now: Double) -> Int {
+    /// `through`: yalnızca bu güne kadar (bu gün dahil) çalışılanlar (haftalık rapordaki yolculuk için).
+    static func seconds(_ data: StudyData, now: Double, through: String? = nil) -> Int {
         guard let p = start(data) else { return 0 }
         let startDay = DayKey.key(ms: p)
         var total: Double = 0
         for s in data.sessions {
+            if let last = through, s.day > last {
+                continue
+            }
             if s.k == "man" {
                 if s.day > startDay {
                     total += Double(s.dur)
@@ -108,8 +112,15 @@ enum UzayJourney {
                 total += Double(s.dur)
             }
         }
-        for (_, part) in DayMath.split(ShopMath.clampedRun(data.run, start: p), now: now) {
+        for (day, part) in DayMath.split(ShopMath.clampedRun(data.run, start: p), now: now) {
+            if let last = through, day > last {
+                continue
+            }
             total += part.ms / 1000
+        }
+        // TestFlight'ta eklenen süre bugüne sayılır
+        if let last = through, last < DayKey.key(ms: now) {
+            return Int(total)
         }
         return Int(total) + testSeconds
     }
