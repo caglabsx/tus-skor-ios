@@ -8,7 +8,7 @@ Kaynak: Gemini ile çizilen kokpit görselleri (1449x2576, birebir hizalı). Dep
   9_diger_ekranlar.jpg büyük yeşil monitör (diğer ekranlar)
   cam_maskesi.png      pencere camı; duraklar/*.jpeg her durağın manzarası
 Hedef: 393x852 noktalık tuval (3x: 1179x2556 piksel). Görsel 0,86 ölçekle küçültülür, yanlardan eşit kırpılır,
-durum çubuğunun altından (y = 160 px) başlar; üstü ve altı kokpitin kenar şeritleriyle uzatılır.
+durum çubuğunun altından (y = 160 px) başlar; üstü ve altı yumuşakça karanlığa geçer (çizgisiz, dikişsiz).
 
 Çıktılar:
   App/Assets.xcassets/UzayKokpit{Hazir,Calisiyor,Molada}, UzayEkran (sekmeler ışıksız)
@@ -79,6 +79,17 @@ def tabs_down(dst):
                   f=14)
 
 
+def smooth(x):
+    x = np.clip(x, 0, 1)
+    return x * x * (3 - 2 * x)
+
+
+# Uzatmanın karanlığı ve geçiş ölçüleri (piksel)
+DARK = np.array([8, 10, 13], np.float32)
+TOP_IN, BOT_IN = 110, 95          # görselin içinde yumuşayan şerit
+TOP_SEAM, BOT_SEAM, END = 0.8, 0.55, 0.1
+
+
 def to_device(img, extend=True):
     sw, sh = round(1449 * SCALE), round(2576 * SCALE)
     small = cv2.resize(img, (sw, sh), interpolation=cv2.INTER_AREA)
@@ -88,16 +99,28 @@ def to_device(img, extend=True):
     out[OY:OY + sh] = small[:, x0:x0 + W]
     if not extend:
         return out
-    top = cv2.resize(small[:30, x0:x0 + W], (W, OY), interpolation=cv2.INTER_LINEAR)
-    out[:OY] = top * np.linspace(0.35, 0.8, OY)[:, None, None]
+    # Görsel ekrandan kısa: üstü (durum çubuğunun arkası) ve altı yumuşakça karanlığa geçer.
+    # Kenar satırları çoğaltılıp güçlü bulanıklaştırılır (çizgi kalmaz); görselin içinde dikişe yaklaştıkça
+    # odak yumuşar ve kararır, böylece birleşme yeri görünmez.
+    a = np.ascontiguousarray(small[:, x0:x0 + W])
     rest = H - (OY + sh)
-    fade = 90
-    out[OY + sh - fade:OY + sh] *= np.linspace(1.0, 0.7, fade)[:, None, None]
-    strip = small[sh - 24:sh, x0:x0 + W]
-    bottom = cv2.resize(strip, (W, rest), interpolation=cv2.INTER_LINEAR)
-    grad = np.linspace(0.7, 0.22, rest)[:, None, None]
-    out[OY + sh:] = bottom * grad + np.array([16, 19, 23], np.float32) * (1 - grad) * 0.6
-    return out
+    big = cv2.copyMakeBorder(a, OY, rest, 0, 0, cv2.BORDER_REPLICATE)
+    soft = cv2.GaussianBlur(big, (0, 0), sigmaX=35, sigmaY=22)
+    y = np.arange(H, dtype=np.float32)
+    top_in = slice(OY, OY + TOP_IN)
+    bot_in = slice(OY + sh - BOT_IN, OY + sh)
+    blur = np.zeros(H, np.float32)
+    blur[:OY] = 1
+    blur[top_in] = 1 - smooth((y[top_in] - OY) / TOP_IN)
+    blur[bot_in] = smooth((y[bot_in] - (OY + sh - BOT_IN)) / BOT_IN)
+    blur[OY + sh:] = 1
+    light = np.ones(H, np.float32)
+    light[:OY] = TOP_SEAM - (TOP_SEAM - END) * smooth((OY - y[:OY]) / OY)
+    light[top_in] = TOP_SEAM + (1 - TOP_SEAM) * smooth((y[top_in] - OY) / TOP_IN)
+    light[bot_in] = 1 - (1 - BOT_SEAM) * smooth((y[bot_in] - (OY + sh - BOT_IN)) / BOT_IN)
+    light[OY + sh:] = BOT_SEAM - (BOT_SEAM - END) * smooth((y[OY + sh:] - (OY + sh)) / rest)
+    mixed = big * (1 - blur[:, None, None]) + soft * blur[:, None, None]
+    return mixed * light[:, None, None] + DARK * (1 - light[:, None, None])
 
 
 def pt(box):
