@@ -3,7 +3,7 @@ import SwiftUI
 /// Dükkândaki temalar ve bölümler
 enum ShopCatalog {
     static let themeOS = "tema.os"
-    static let themeUzay = "tema.uzay"
+    static let themeUzay = UzayJourney.shopID
 
     struct Theme: Identifiable {
         /// AppTheme adı ("arcade", "os", "uzay")

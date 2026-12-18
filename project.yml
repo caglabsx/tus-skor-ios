@@ -45,7 +45,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: true
         NSPhotoLibraryAddUsageDescription: "Paylaşım görsellerini Fotoğraflar'a kaydetmek için. Chronie fotoğraflarını göremez, yalnızca yenisini ekler."
-        UIAppFonts: [ChroniePixel.ttf, ChronieMini.ttf, ChronieLCD.ttf, VT323-Regular.ttf]
+        UIAppFonts: [ChroniePixel.ttf, ChronieMini.ttf, ChronieLCD.ttf, ChronieSeg.ttf, VT323-Regular.ttf]
         UILaunchScreen:
           UIColorName: LaunchBG
         UIUserInterfaceStyle: Dark
@@ -89,7 +89,7 @@ targets:
         CFBundleDisplayName: Chronie
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        UIAppFonts: [ChroniePixel.ttf, ChronieMini.ttf, ChronieLCD.ttf, VT323-Regular.ttf]
+        UIAppFonts: [ChroniePixel.ttf, ChronieMini.ttf, ChronieLCD.ttf, ChronieSeg.ttf, VT323-Regular.ttf]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
 

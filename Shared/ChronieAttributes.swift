@@ -10,8 +10,14 @@ struct ChronieAttributes: ActivityAttributes {
         var timerStart: Date
         /// Son güncellemedeki toplam çalışma süresi (saniye)
         var elapsed: Int
-        /// Görünüm: "os" ise CHRONIE OS, değilse ARCADE. Eski sürümlerin verisinde yok (ARCADE sayılır).
+        /// Görünüm: "os" CHRONIE OS, "uzay" UZAY, değilse ARCADE. Eski sürümlerin verisinde yok (ARCADE sayılır).
         var theme: String? = nil
+        /// UZAY: en iyi günün süresi (saniye), Dynamic Island'daki REKOR
+        var record: Int? = nil
+        /// UZAY: sıradaki durak ("TİTAN'A"); Andromeda'ya varınca yok
+        var target: String? = nil
+        /// UZAY: güncellendiği anda sıradaki durağa kalan süre (saniye). Çalışırken kilit ekranı bununla geri sayar.
+        var remaining: Int? = nil
     }
 
     var player: String

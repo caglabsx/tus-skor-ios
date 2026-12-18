@@ -82,9 +82,12 @@ enum UzayJourney {
 
     static var last: Int { stops.count - 1 }
 
+    /// Dükkândaki UZAY temasının kimliği (ShopCatalog.themeUzay)
+    static let shopID = "tema.uzay"
+
     /// Uzay temasının alındığı an (milisaniye)
     static func start(_ data: StudyData) -> Double? {
-        (data.shop?.owned ?? []).first(where: { $0.id == ShopCatalog.themeUzay })?.at
+        (data.shop?.owned ?? []).first(where: { $0.id == shopID })?.at
     }
 
     /// Yolculuğa sayılan süre (saniye). Kronometre: alındığı andan sonraki kısım. Elle eklenen: yalnızca alındığı

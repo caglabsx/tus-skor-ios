@@ -564,8 +564,11 @@ struct UzayWeeklyView: View {
                     .padding(.top, 1.33)
             }
             if w.total > 0 {
-                UzaySaveToPhotos(seconds: w.total, week: true, onDialog: onDialog)
-                    .padding(.horizontal, UzayM.box)
+                UzaySaveToPhotos(onDialog: onDialog) {
+                    UzayShare.weekPNG(weekStart: w.ws, total: w.total, average: w.average,
+                                      record: engine.hiScore(at: now), data: engine.data, now: now)
+                }
+                .padding(.horizontal, UzayM.box)
                     .padding(.top, journey == nil ? 14 : 10.33)
             }
             Color.clear.frame(height: 12)

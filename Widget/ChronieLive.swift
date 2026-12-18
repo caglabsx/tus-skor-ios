@@ -17,6 +17,10 @@ struct ChronieLiveActivity: Widget {
                 OSLockCard(state: context.state)
                     .activityBackgroundTint(OSPal.wall)
                     .activitySystemActionForegroundColor(OSPal.navy)
+            } else if context.state.theme == "uzay" {
+                UzayLockCard(state: context.state)
+                    .activityBackgroundTint(Color.black)
+                    .activitySystemActionForegroundColor(UzayLive.text)
             } else {
                 LockScreenCard(state: context.state)
                     .activityBackgroundTint(Color.black)
@@ -25,6 +29,9 @@ struct ChronieLiveActivity: Widget {
         } dynamicIsland: { context in
             if context.state.theme == "os" {
                 return Self.osIsland(context)
+            }
+            if context.state.theme == "uzay" {
+                return Self.uzayIsland(context)
             }
             return Self.arcadeIsland(context)
         }

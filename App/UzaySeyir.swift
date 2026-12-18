@@ -366,7 +366,10 @@ struct UzayDayView: View {
                 }
                 .buttonStyle(UzayButtonStyle(height: 29.33))
                 if count > 0 && total > 0 {
-                    UzaySaveToPhotos(seconds: total, week: false, onDialog: onDialog)
+                    UzaySaveToPhotos(onDialog: onDialog) {
+                        UzayShare.dayPNG(key: key, total: total, rankText: rankText, record: engine.hiScore(at: now),
+                                         data: engine.data, now: now)
+                    }
                 }
             }
             .padding(.horizontal, UzayM.box)
@@ -540,11 +543,11 @@ struct UzayNoteField: View {
     }
 }
 
-/// FOTOĞRAFLARA KAYDET (paylaşım görseli 2c'ye kadar ARCADE görünümünde)
+/// FOTOĞRAFLARA KAYDET: UZAY paylaşım görselini (UzayShare) Fotoğraflar'a ekler
 struct UzaySaveToPhotos: View {
-    let seconds: Int
-    let week: Bool
     let onDialog: (AppDialog) -> Void
+    /// Kaydedilecek görsel (UzayShare)
+    let make: @MainActor () -> Data?
     @State var busy = false
 
     var body: some View {
@@ -555,7 +558,7 @@ struct UzaySaveToPhotos: View {
     }
 
     private func save() {
-        guard let png = ShareCard.png(seconds: seconds, week: week) else {
+        guard let png = make() else {
             onDialog(.notice("KAYDEDİLEMEDİ", "Görsel hazırlanamadı. Bir daha dene."))
             return
         }

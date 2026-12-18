@@ -546,10 +546,22 @@ final class StopwatchEngine: ObservableObject {
 
     private func contentState(at date: Date) -> ChronieAttributes.ContentState {
         let active = (data.run?.activeMs(now: date.ms) ?? 0) / 1000
-        return ChronieAttributes.ContentState(running: phase == .running,
-                                              timerStart: date.addingTimeInterval(-active),
-                                              elapsed: Int(active),
-                                              theme: LiveTheme.current)
+        let theme = LiveTheme.current
+        var state = ChronieAttributes.ContentState(running: phase == .running,
+                                                   timerStart: date.addingTimeInterval(-active),
+                                                   elapsed: Int(active),
+                                                   theme: theme)
+        if theme == "uzay" {
+            // UZAY: REKOR ve sıradaki durağa kalan süre (kilit ekranı bununla kendi kendine geri sayar)
+            state.record = hiScore(at: date)
+            let journey = UzayJourney.seconds(data, now: date.ms)
+            if let rem = UzayJourney.remaining(journey) {
+                let next = min(UzayJourney.position(journey).index + 1, UzayJourney.last)
+                state.target = UzayJourney.stops[next].dative
+                state.remaining = rem
+            }
+        }
+        return state
     }
 
     /// Çalışırken, toplam süre 10 saate vardığı an "eskimiş" sayılır; Dynamic Island o an
