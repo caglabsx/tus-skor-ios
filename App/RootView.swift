@@ -210,6 +210,14 @@ struct RootView: View {
                 OSWindow(title: "BİTİRDİKLERİM", icon: .osTrophy, onClose: { rekorPage = nil }) {
                     OSDoneView(onDialog: showDialog)
                 }
+            } else if rekorPage == .shop {
+                OSWindow(title: "DÜKKAN", icon: .osBag, onClose: { rekorPage = nil }) {
+                    OSShopView(onThemes: { rekorPage = .shopThemes })
+                }
+            } else if rekorPage == .shopThemes {
+                OSWindow(title: "TEMALAR", icon: .osBag, onClose: { rekorPage = .shop }) {
+                    OSShopThemesView(onDialog: showDialog)
+                }
             } else {
                 OSWindow(title: "REKOR", icon: .osTrophy, onClose: { selectTab(.saat) }) {
                     OSRecordsView(onOpenDay: { key in
@@ -271,6 +279,14 @@ struct RootView: View {
             OSGroupConfirmDialog(kind: c, onClose: closeDialog, onDialog: showDialog)
         case .groupMember(let g, let m):
             OSGroupMemberDialog(groupID: g, memberID: m, onClose: closeDialog, onDialog: showDialog)
+        case .buy(let item):
+            OSBuyDialog(itemID: item, onClose: closeDialog)
+        case .themeLocked(let item):
+            OSNoticeDialog(title: "KİLİTLİ TEMA",
+                           text: "\(ShopCatalog.theme(shopID: item)?.osName ?? "Bu") temasını Rekor > Dükkân'dan alabilirsin.",
+                           onClose: closeDialog)
+        case .appUpdate(let info):
+            OSAppUpdateDialog(info: info, onClose: closeDialog)
         }
     }
 
@@ -316,6 +332,10 @@ struct RootView: View {
                 BadgesScreen(onBack: { rekorPage = nil }, onBadge: { showDialog(.badge($0)) })
             } else if rekorPage == .done {
                 DoneScreen(onBack: { rekorPage = nil }, onDialog: showDialog)
+            } else if rekorPage == .shop {
+                ShopScreen(onBack: { rekorPage = nil }, onThemes: { rekorPage = .shopThemes })
+            } else if rekorPage == .shopThemes {
+                ShopThemesScreen(onBack: { rekorPage = .shop }, onDialog: showDialog)
             } else {
                 RecordsScreen(onOpenDay: { key in
                     day = DayRoute(key: key, from: .rekor)
@@ -365,6 +385,12 @@ struct RootView: View {
             GroupConfirmDialog(kind: c, onClose: closeDialog, onDialog: showDialog)
         case .groupMember(let g, let m):
             GroupMemberDialog(groupID: g, memberID: m, onClose: closeDialog, onDialog: showDialog)
+        case .buy(let item):
+            BuyDialog(itemID: item, onClose: closeDialog)
+        case .themeLocked(let item):
+            ThemeLockedDialog(itemID: item, onShop: openShopThemes, onClose: closeDialog)
+        case .appUpdate(let info):
+            AppUpdateDialog(info: info, onClose: closeDialog)
         }
     }
 
@@ -421,9 +447,19 @@ struct RootView: View {
         rekorPage = .badges
     }
 
+    /// KİLİTLİ TEMA penceresindeki DÜKKANA GİT: dükkânın temalar sayfası
+    private func openShopThemes() {
+        selectTab(.rekor)
+        rekorPage = .shopThemes
+    }
+
     /// Kronometre 4 saattir durmadan çalışıyorsa CONTINUE?, bugün rekor kırıldıysa NEW HIGH SCORE!,
     /// yeni bir rozet kazanıldıysa YENİ ROZET (pencereler üst üste binmez, sırayla gelir).
     private func checkPopups() {
+        // Puan eksiye düşüp geri kilitlenen tema seçiliyse ARCADE'e dön
+        if let current = AppTheme(rawValue: themeRaw), !current.unlocked {
+            themeRaw = AppTheme.arcade.rawValue
+        }
         guard dialog == nil else { return }
         let engine = StopwatchEngine.shared
         let now = Date()
@@ -440,6 +476,20 @@ struct RootView: View {
         }
         // Yazı yazılırken araya girmesin
         guard !keyboardUp else { return }
+        let lost = engine.takeRelocked()
+        if !lost.isEmpty {
+            showDialog(.notice("PUAN EKSİYE DÜŞTÜ", ShopText.relocked(lost)))
+            Feedback.shared.notify(.warning)
+            return
+        }
+        if let note = UpdateNotes.takePending() {
+            showDialog(.notice(note.title, note.text))
+            return
+        }
+        if let update = AppUpdateCheck.shared.takePending() {
+            showDialog(.appUpdate(update))
+            return
+        }
         if let badge = BadgeAnnouncer.shared.next(engine, now: now) {
             showDialog(.newBadge(badge))
             Feedback.shared.fire(.badge)

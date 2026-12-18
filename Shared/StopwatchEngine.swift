@@ -21,6 +21,9 @@ final class StopwatchEngine: ObservableObject {
     /// Kilit ekranı düğmesi bunu bekler ki iPhone uygulamayı uyutmadan haber gitsin (widget'ta boş kalır).
     var onStateChange: (() async -> Void)?
 
+    /// Puan eksiye düştüğü için geri kilitlenenler: uygulama bir pencereyle söyler (takeRelocked)
+    private(set) var relocked: [ShopPurchase] = []
+
     private init() {
         data = StudyStore.load()
     }
@@ -130,11 +133,13 @@ final class StopwatchEngine: ObservableObject {
         guard seconds > 0, let i = data.sessions.firstIndex(where: { $0.id == id }) else { return }
         data.sessions[i].dur = seconds
         persist()
+        checkShop()
     }
 
     func deleteSession(id: String) {
         data.sessions.removeAll { $0.id == id }
         persist()
+        checkShop()
     }
 
     // MARK: Bitirdiklerim
@@ -217,8 +222,9 @@ final class StopwatchEngine: ObservableObject {
     /// Yedekten yükle: telefondaki kayıtların yerine geçer (öncekiler ayrı bir dosyada saklanır).
     func replaceData(_ new: StudyData) {
         StudyStore.saveCopy(data, name: "chronie-data-before-restore.json")
-        data = new
+        data = Self.restored(new, current: data)
         persist()
+        checkShop()
         autoCommitIfNeeded()
         if phase == .idle {
             endLiveActivities()
@@ -231,13 +237,119 @@ final class StopwatchEngine: ObservableObject {
 
     /// TÜM KAYITLARI SİL: çalışma kayıtları, notlar, izin günleri, BİTİRDİKLERİM, rozetler ve süren
     /// kronometre silinir. Grup üyelikleri ve son yedeğin tarihi kalır (ses ayarları zaten ayrı tutulur).
+    /// Dükkândan alınanlar ve kronometreyle kazanılan puan kalır; elle eklenen sürelerin puanı gider.
     func resetAll() {
-        var fresh = StudyData()
-        fresh.groups = data.groups
-        fresh.lastBackup = data.lastBackup
-        data = fresh
+        data = Self.resetData(data, now: Date().ms)
         persist()
         endLiveActivities()
+        checkShop()
+    }
+
+    static func resetData(_ old: StudyData, now: Double) -> StudyData {
+        var fresh = StudyData()
+        fresh.groups = old.groups
+        fresh.lastBackup = old.lastBackup
+        fresh.shop = ShopMath.afterReset(old, now: now)
+        return fresh
+    }
+
+    /// Yedekten yüklenen kayıtlar. Yedek 1.2'den önceyse puanların başlangıcı ve alınanlar telefondakinden gelir.
+    static func restored(_ new: StudyData, current: StudyData) -> StudyData {
+        var d = new
+        if d.shop == nil {
+            d.shop = current.shop
+        }
+        return d
+    }
+
+    // MARK: Puan ve dükkân
+
+    /// Uygulama açılırken. Puanlar bu açılışta ilk kez başladıysa (1.2'ye geçiş ya da yeni kurulum) true.
+    /// Puan eksiye düşmüşse (ör. TestFlight test puanı App Store sürümünde sayılmaz) en son alınanlar kilitlenir.
+    @discardableResult
+    func prepareShop() -> Bool {
+        var started = false
+        if data.shop == nil {
+            data.shop = ShopState(start: Date().ms)
+            started = true
+            persist()
+        }
+        checkShop()
+        ShopMirror.store(data.shop)
+        return started
+    }
+
+    func owns(_ id: String) -> Bool {
+        (data.shop?.owned ?? []).contains { $0.id == id }
+    }
+
+    /// Kazanılan puan (harcananlar düşülmeden)
+    func shopPoints(at date: Date) -> Int {
+        ShopMath.points(data, now: date.ms, countTest: BuildKind.isTestFlight)
+    }
+
+    /// Harcanabilecek puan
+    func shopBalance(at date: Date) -> Int {
+        max(0, shopPoints(at: date) - ShopMath.spent(data))
+    }
+
+    /// Bu hafta kazanılan puan
+    func shopWeekGain(at date: Date) -> Int {
+        ShopMath.weekPoints(data, now: date.ms)
+    }
+
+    /// Satın al: puan yetiyorsa ve daha önce alınmadıysa
+    @discardableResult
+    func buy(_ id: String, price: Int) -> Bool {
+        guard var shop = data.shop, !owns(id), shopBalance(at: Date()) >= price else { return false }
+        var owned = shop.owned ?? []
+        owned.append(ShopPurchase(id: id, p: price, at: Date().ms))
+        shop.owned = owned
+        data.shop = shop
+        persist()
+        return true
+    }
+
+    /// TestFlight: +100 test puanı
+    func addTestPoints(_ n: Int) {
+        guard var shop = data.shop else { return }
+        shop.test = (shop.test ?? 0) + n
+        data.shop = shop
+        persist()
+    }
+
+    /// Bir değişiklik yapılırsa hangi alınanlar geri kilitlenir (değişiklik yapılmaz; uyarı yazısı için)
+    func shopPreview(_ change: (inout StudyData) -> Void) -> [ShopPurchase] {
+        var copy = data
+        change(&copy)
+        return ShopMath.relock(&copy, now: Date().ms, countTest: BuildKind.isTestFlight)
+    }
+
+    /// SIFIRLA'da gidecek puan (elle eklenen sürelerden) ve geri kilitlenecekler
+    func resetPreview() -> (lost: Int, relock: [ShopPurchase]) {
+        let now = Date().ms
+        let after = Self.resetData(data, now: now)
+        let lost = max(0, ShopMath.points(data, now: now, countTest: false) - ShopMath.points(after, now: now, countTest: false))
+        return (lost, shopPreview { $0 = Self.resetData($0, now: now) })
+    }
+
+    /// Geri kilitlenenleri bir kez verir
+    func takeRelocked() -> [ShopPurchase] {
+        let list = relocked
+        if !list.isEmpty {
+            relocked = []
+        }
+        return list
+    }
+
+    /// Puan eksiye düştüyse en son alınanları geri kilitle
+    private func checkShop() {
+        var copy = data
+        let lost = ShopMath.relock(&copy, now: Date().ms, countTest: BuildKind.isTestFlight)
+        guard !lost.isEmpty else { return }
+        data = copy
+        relocked.append(contentsOf: lost)
+        persist()
     }
 
     // MARK: NEW HIGH SCORE ve CONTINUE?
@@ -305,6 +417,7 @@ final class StopwatchEngine: ObservableObject {
         run.segs[i] = [begin, max(begin, min(ms, Date().ms))]
         data.run = run
         persist()
+        checkShop()
         syncLiveActivity(startIfNeeded: false)
     }
 
@@ -334,6 +447,7 @@ final class StopwatchEngine: ObservableObject {
         commit(run, now: Date().ms)
         data.run = nil
         persist()
+        checkShop()
         endLiveActivities()
     }
 
@@ -365,6 +479,7 @@ final class StopwatchEngine: ObservableObject {
     /// Uygulama öne geldiğinde: dünden kalan molayı kaydet, kilit ekranını tazele.
     func appBecameActive() {
         autoCommitIfNeeded()
+        checkShop()
         syncLiveActivity(startIfNeeded: true)
     }
 
@@ -417,6 +532,7 @@ final class StopwatchEngine: ObservableObject {
 
     private func persist() {
         StudyStore.save(data)
+        ShopMirror.store(data.shop)
     }
 
     private static func uid() -> String {

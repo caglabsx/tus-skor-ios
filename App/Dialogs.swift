@@ -22,6 +22,12 @@ enum AppDialog: Identifiable {
     case groupConfirm(GroupConfirm)
     /// ÜYELER listesinde birine dokununca (grup, üyenin kaydı)
     case groupMember(String, String)
+    /// Dükkân: satın alma onayı (ürün kimliği)
+    case buy(String)
+    /// Ayarlar'da kilitli temaya dokununca (ürün kimliği)
+    case themeLocked(String)
+    /// App Store'da yeni sürüm var
+    case appUpdate(AppUpdateInfo)
 
     var id: String {
         switch self {
@@ -43,6 +49,9 @@ enum AppDialog: Identifiable {
         case .groupEdit(let g, let f): return "groupEdit-\(g)-\(f == .groupName ? "n" : "p")"
         case .groupConfirm(let c): return "groupConfirm-" + c.id
         case .groupMember(let g, let m): return "groupMember-\(g)-\(m)"
+        case .buy(let item): return "buy-" + item
+        case .themeLocked(let item): return "themeLocked-" + item
+        case .appUpdate(let info): return "appUpdate-" + info.version
         }
     }
 
@@ -205,9 +214,14 @@ struct DeleteDialog: View {
     let onClose: () -> Void
 
     var body: some View {
+        let id = session.id
+        let warn = ShopText.willRelock(engine.shopPreview { $0.sessions.removeAll { $0.id == id } })
         VStack(spacing: 16) {
             DialogHead(title: "KAYIT SİLİNSİN Mİ?", titleSize: 14, dayKey: session.day, manual: session.k == "man",
                        line: DayFormat.sessionLabel(session), duration: TimeText.hmShort(session.dur))
+            if let warn {
+                HelpText(text: warn)
+            }
             Color.clear.frame(height: 6)
             HStack(spacing: 12) {
                 Button("VAZGEÇ", action: onClose)
@@ -487,6 +501,8 @@ struct RestoreDialog: View {
 
     var body: some View {
         let days = Set(data.sessions.map { $0.day }).count
+        let backup = data
+        let warn = ShopText.willRelock(engine.shopPreview { $0 = StopwatchEngine.restored(backup, current: $0) })
         VStack(spacing: 16) {
             ShadowText(text: "YEDEK YÜKLENSİN Mİ?", size: 14, color: Pal.yellow, shadow: Pal.red, offset: 2)
             VStack(spacing: 10) {
@@ -500,6 +516,9 @@ struct RestoreDialog: View {
                     .lineSpacing(5)
             }
             .accessibilityElement(children: .combine)
+            if let warn {
+                HelpText(text: warn)
+            }
             Color.clear.frame(height: 6)
             HStack(spacing: 12) {
                 Button("VAZGEÇ", action: onClose)
@@ -523,6 +542,7 @@ struct ResetDialog: View {
     var body: some View {
         let data = engine.data
         let days = Set(data.sessions.map { $0.day }).count
+        let preview = engine.resetPreview()
         VStack(spacing: 16) {
             ShadowText(text: "HER ŞEY SİLİNSİN Mİ?", size: 14, color: Pal.yellow, shadow: Pal.red, offset: 2)
             VStack(spacing: 10) {
@@ -534,7 +554,10 @@ struct ResetDialog: View {
                     .foregroundColor(Pal.stopLabel)
             }
             .accessibilityElement(children: .combine)
-            HelpText(text: "Önce SAVE POINT ile yedek alabilirsin. Grup üyeliklerin ve ses ayarların kalır.")
+            HelpText(text: "Önce SAVE POINT ile yedek alabilirsin. Grup üyeliklerin, ses ayarların, dükkândan aldıkların ve kronometreyle kazandığın puanlar kalır; elle eklenen sürelerin puanı silinir.")
+            if preview.lost > 0 || !preview.relock.isEmpty {
+                HelpText(text: ShopText.resetLoss(preview.lost, preview.relock))
+            }
             HStack(spacing: 12) {
                 Button("VAZGEÇ", action: onClose)
                     .buttonStyle(PillButtonStyle(kind: .secondary))

@@ -252,9 +252,11 @@ struct OSDeleteDialog: View {
 
     var body: some View {
         let label = session.k == "man" ? "Elle eklenen" : DayFormat.sessionLabel(session)
+        let id = session.id
         OSConfirmDialog(title: "KAYIT SİLİNSİN Mİ?",
                         lines: [(OSFmt.cap(DayFormat.long(session.day)), OSPal.label),
                                 ("\(label) · \(OSDuration.text(session.dur))", OSPal.ink)],
+                        help: ShopText.willRelock(engine.shopPreview { $0.sessions.removeAll { $0.id == id } }),
                         button: "Sil",
                         onConfirm: {
                             engine.deleteSession(id: session.id)
@@ -290,10 +292,12 @@ struct OSResetDialog: View {
     var body: some View {
         let data = engine.data
         let days = Set(data.sessions.map { $0.day }).count
+        let preview = engine.resetPreview()
+        let loss = preview.lost > 0 || !preview.relock.isEmpty ? " " + ShopText.resetLoss(preview.lost, preview.relock) : ""
         OSConfirmDialog(title: "HER ŞEY SİLİNSİN Mİ?",
                         lines: [("\(data.sessions.count) oturum · \(days) gün · \(data.done?.count ?? 0) iş", OSPal.ink),
                                 ("Bu işlem geri alınamaz.", OSPal.red)],
-                        help: "Önce Ayarlar'dan yedek alabilirsin. Grupların ve ses ayarların kalır.",
+                        help: "Önce Ayarlar'dan yedek alabilirsin. Grupların, ses ayarların, dükkândan aldıkların ve kronometre puanların kalır; elle eklenen sürelerin puanı silinir." + loss,
                         button: "Sil",
                         onConfirm: {
                             engine.resetAll()
@@ -310,10 +314,12 @@ struct OSRestoreDialog: View {
 
     var body: some View {
         let days = Set(data.sessions.map { $0.day }).count
+        let backup = data
         OSConfirmDialog(title: "YEDEK YÜKLENSİN Mİ?",
                         icon: .osWarn,
                         lines: [("\(data.sessions.count) oturum · \(days) gün · \(data.done?.count ?? 0) iş", OSPal.ink),
                                 ("Telefondaki kayıtlarının yerine geçer.", OSPal.red)],
+                        help: ShopText.willRelock(engine.shopPreview { $0 = StopwatchEngine.restored(backup, current: $0) }),
                         button: "Yükle",
                         onConfirm: {
                             engine.replaceData(data)

@@ -3,6 +3,8 @@ import SwiftUI
 /// REKOR sekmesinin alt sayfaları
 enum RekorPage {
     case badges, done
+    /// ÖDÜL DÜKKANI ve TEMALAR
+    case shop, shopThemes
 }
 
 /// REKOR: en iyi 10 gün, en iyi hafta, toplam skor; rozetler ve bitirdiklerim
@@ -17,7 +19,8 @@ struct RecordsScreen: View {
         TimelineView(.periodic(from: .now, by: engine.phase == .running ? 1 : 60)) { context in
             let snap = engine.snapshot(at: context.date)
             ScrollView {
-                page(RecordsModel(snap), book: BadgeBook(snap), today: snap.today, doneCount: snap.data.done?.count ?? 0)
+                page(RecordsModel(snap), book: BadgeBook(snap), today: snap.today, doneCount: snap.data.done?.count ?? 0,
+                     balance: engine.shopBalance(at: context.date))
             }
             .scrollIndicators(.hidden)
         }
@@ -32,7 +35,7 @@ struct RecordsScreen: View {
         }
     }
 
-    private func page(_ r: RecordsModel, book: BadgeBook, today: String, doneCount: Int) -> some View {
+    private func page(_ r: RecordsModel, book: BadgeBook, today: String, doneCount: Int, balance: Int) -> some View {
         VStack(spacing: 14) {
             VStack(spacing: 10) {
                 ShadowText(text: "HIGH SCORES", size: 22, color: Pal.yellow, shadow: Pal.red, offset: 3)
@@ -101,6 +104,14 @@ struct RecordsScreen: View {
                 .accessibilityElement(children: .combine)
             }
             VStack(spacing: 10) {
+                Door(action: { onPage(.shop) }) {
+                    CoinView(glyph: "P", palette: .y, unit: 1)
+                    Text("ÖDÜL DÜKKANI")
+                    Spacer(minLength: 4)
+                    Text(verbatim: "\(balance) P")
+                        .foregroundColor(Pal.yellow)
+                }
+                .accessibilityLabel("Ödül dükkanı, \(balance) puan")
                 Door(action: { onPage(.badges) }) {
                     CoinView(glyph: "trophy", palette: .y, unit: 1)
                     Text("ROZETLER")

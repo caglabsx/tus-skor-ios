@@ -9,6 +9,9 @@ struct ChronieApp: App {
     init() {
         // Kronometre değişince süreni gruplara yazar (kilit ekranından başlatıp durdurunca da)
         GroupSync.shared.start()
+        // Puan ve dükkân: 1.2 ilk açıldığında puanlar başlar, CHRONIE OS dükkâna geçer (bilgi penceresi bir kez)
+        let started = StopwatchEngine.shared.prepareShop()
+        UpdateNotes.prepare(engine: StopwatchEngine.shared, shopStarted: started)
         // Kilit ekranı hangi temada çizilsin (uygulama arkada açıldığında da geçerli)
         LiveTheme.set(AppTheme.current.rawValue)
     }
@@ -32,6 +35,10 @@ struct ChronieApp: App {
                         Task { @MainActor in
                             await groups.pushMine()
                             await groups.refreshAll()
+                        }
+                        // App Store'da yeni sürüm var mı (günde en fazla bir kez)
+                        Task { @MainActor in
+                            await AppUpdateCheck.shared.run()
                         }
                     } else if newPhase == .background {
                         Task { @MainActor in

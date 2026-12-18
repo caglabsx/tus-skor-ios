@@ -127,7 +127,7 @@ struct OSSettingsView: View {
                 }
                 OSGroupBox(title: "Sıfırla") {
                     VStack(alignment: .leading, spacing: 8) {
-                        OSHelpText(text: "Bütün çalışma kayıtlarını, notları, Bitirdiklerim listesini ve rozetleri siler. Grupların ve ses ayarların kalır.")
+                        OSHelpText(text: "Bütün çalışma kayıtlarını, notları, Bitirdiklerim listesini ve rozetleri siler. Grupların, ses ayarların ve dükkândan aldıkların kalır.")
                         OSWideButton(icon: nil, title: "Tüm kayıtları sil…", color: OSPal.red, height: 36) {
                             onDialog(.resetAll)
                         }

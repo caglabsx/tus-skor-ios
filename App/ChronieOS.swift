@@ -11,9 +11,24 @@ enum AppTheme: String {
     /// 1.1'den beri tema seçimi herkese açık (App Store sürümünde de). Yeni kullanıcı ARCADE ile başlar.
     static var choiceEnabled: Bool { true }
 
+    /// Dükkândaki kimliği; ARCADE ücretsiz
+    var shopID: String? {
+        switch self {
+        case .arcade: return nil
+        case .os: return ShopCatalog.themeOS
+        }
+    }
+
+    /// 1.2'den beri CHRONIE OS dükkândan puanla alınır; alınmadıysa ARCADE görünür.
+    var unlocked: Bool {
+        guard let id = shopID else { return true }
+        return ShopMirror.owns(id)
+    }
+
     static func effective(_ raw: String) -> AppTheme {
         guard choiceEnabled else { return .arcade }
-        return AppTheme(rawValue: raw) ?? .arcade
+        let theme = AppTheme(rawValue: raw) ?? .arcade
+        return theme.unlocked ? theme : .arcade
     }
 
     /// Uygulama açılırken kayıtlı tema
@@ -22,16 +37,7 @@ enum AppTheme: String {
     }
 }
 
-enum BuildKind {
-    /// TestFlight'tan yüklenen uygulamanın makbuz dosyasının adı "sandboxReceipt" olur.
-    static let isTestFlight: Bool = {
-        #if DEBUG
-        return true
-        #else
-        return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
-        #endif
-    }()
-}
+// BuildKind (TestFlight mı) Shared/ShopCore.swift içinde: puan hesabı da kullanır.
 
 // MARK: Renkler ve yazı
 
@@ -610,11 +616,16 @@ struct OSBootScreen: View {
 
 // MARK: Ayarlar'daki TEMA kutusu (ARCADE görünümünde)
 
-/// TEMA: ARCADE ya da CHRONIE OS. Şimdilik yalnızca TestFlight sürümünde görünür.
+/// TEMA: ARCADE ya da CHRONIE OS. Alınmamış tema kilitli görünür; dokununca dükkâna yönlendiren pencere açılır.
 struct ThemeSettingsBox: View {
+    @EnvironmentObject var engine: StopwatchEngine
     @AppStorage(SettingsKey.theme) private var themeRaw = AppTheme.arcade.rawValue
+    /// Kilitli temaya dokununca (dükkân kimliği)
+    let onLocked: (String) -> Void
 
-    init() {}
+    init(onLocked: @escaping (String) -> Void) {
+        self.onLocked = onLocked
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -636,22 +647,34 @@ struct ThemeSettingsBox: View {
 
     private func row(_ theme: AppTheme, label: String, spoken: String) -> some View {
         let on = AppTheme.effective(themeRaw) == theme
+        let locked = theme.shopID.map { !engine.owns($0) } ?? false
+        let price = theme.shopID.flatMap { ShopCatalog.theme(shopID: $0)?.price } ?? 0
         return Button {
-            themeRaw = theme.rawValue
+            if locked, let id = theme.shopID {
+                onLocked(id)
+            } else {
+                themeRaw = theme.rawValue
+            }
             Feedback.shared.tap()
         } label: {
             HStack(spacing: 10) {
                 PixelArt(sprite: .icFwd, unit: 2, tint: on ? Pal.yellow : Color.clear)
                 Text(verbatim: label)
                     .font(.pixel(9))
-                    .foregroundColor(on ? Pal.yellow : .white)
+                    .foregroundColor(on ? Pal.yellow : (locked ? Pal.grey : .white))
                 Spacer()
+                if locked {
+                    Text(verbatim: "\(price) PUAN")
+                        .font(.pixel(8))
+                        .foregroundColor(Pal.grey)
+                    PixelArt(sprite: .shopIcon("lock", os: false), unit: 1.5)
+                }
             }
             .frame(height: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(spoken)
+        .accessibilityLabel(locked ? "\(spoken), kilitli, \(price) puan" : spoken)
         .accessibilityAddTraits(on ? AccessibilityTraits.isSelected : [])
     }
 }

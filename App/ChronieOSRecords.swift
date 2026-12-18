@@ -12,13 +12,14 @@ struct OSRecordsView: View {
         TimelineView(.periodic(from: .now, by: engine.phase == .running ? 1 : 60)) { context in
             let snap = engine.snapshot(at: context.date)
             ScrollView {
-                page(RecordsModel(snap), book: BadgeBook(snap), today: snap.today, doneCount: snap.data.done?.count ?? 0)
+                page(RecordsModel(snap), book: BadgeBook(snap), today: snap.today, doneCount: snap.data.done?.count ?? 0,
+                     balance: engine.shopBalance(at: context.date))
             }
             .scrollIndicators(.hidden)
         }
     }
 
-    private func page(_ r: RecordsModel, book: BadgeBook, today: String, doneCount: Int) -> some View {
+    private func page(_ r: RecordsModel, book: BadgeBook, today: String, doneCount: Int, balance: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             OSSectionLabel(title: "En iyi 10 gün")
                 .padding(.top, 6)
@@ -62,6 +63,19 @@ struct OSRecordsView: View {
             }
             .padding(.top, 14)
             VStack(spacing: 10) {
+                Button {
+                    onPage(.shop)
+                } label: {
+                    door {
+                        OSCoinView(glyph: "P", palette: .y, unit: 1)
+                        Text("Dükkân")
+                        Spacer(minLength: 4)
+                        Text(verbatim: "\(balance) puan")
+                            .foregroundColor(OSPal.navy)
+                    }
+                }
+                .buttonStyle(OSDoorStyle())
+                .accessibilityLabel("Dükkân, \(balance) puan")
                 Button {
                     onPage(.badges)
                 } label: {

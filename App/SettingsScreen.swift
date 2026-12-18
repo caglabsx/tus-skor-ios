@@ -89,7 +89,7 @@ struct SettingsScreen: View {
                 ShadowText(text: "AYARLAR", size: 16, color: Pal.yellow, shadow: Pal.red, offset: 2)
                 SoundSettingsBox()
                 if AppTheme.choiceEnabled {
-                    ThemeSettingsBox()
+                    ThemeSettingsBox(onLocked: { onDialog(.themeLocked($0)) })
                 }
                 VStack(spacing: 10) {
                     HStack {
@@ -176,7 +176,7 @@ struct SettingsScreen: View {
                         .foregroundColor(Pal.red)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, 4)
-                    Text(verbatim: "Bütün çalışma kayıtlarını, notları, BİTİRDİKLERİM listesini ve rozetleri siler. Grup üyeliklerin ve ses ayarların kalır.")
+                    Text(verbatim: "Bütün çalışma kayıtlarını, notları, BİTİRDİKLERİM listesini ve rozetleri siler. Grup üyeliklerin, ses ayarların ve dükkândan aldıkların kalır.")
                         .font(.custom("VT323-Regular", fixedSize: 20))
                         .foregroundColor(Color(rgb: 0xb8b8d0))
                         .lineSpacing(3)
