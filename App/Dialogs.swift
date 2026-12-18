@@ -60,6 +60,16 @@ enum AppDialog: Identifiable {
         if case .continueRun = self { return false }
         return true
     }
+
+    /// UZAY: silme pencereleri kırmızı çerçeveli
+    var uzayDanger: Bool {
+        switch self {
+        case .delete, .deleteDone, .resetAll:
+            return true
+        default:
+            return false
+        }
+    }
 }
 
 /// Kararan arka plan ve sarı çerçeveli, kırmızı sert gölgeli pencere. Boşluğa dokununca kapanır.

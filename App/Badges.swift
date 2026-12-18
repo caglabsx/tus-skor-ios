@@ -148,6 +148,8 @@ struct BadgeStatus {
     let palette: CoinPalette
     let earned: String?
     let progress: String?
+    /// İlerlemenin oranı (0...1); sayıyla ölçülemeyen rozetlerde nil
+    var fraction: Double? = nil
 
     var hidden: Bool { def.secret && earned == nil }
     var shownName: String { hidden ? "???" : def.name }
@@ -405,11 +407,40 @@ struct BadgeBook {
         }
         progress["sampiyon4"] = "\(s.data.groupWins?.count ?? 0) HAFTA BİRİNCİ OLDUN"
 
+        // İlerlemenin oranı (UZAY temasındaki gösterge için)
+        var fraction: [String: Double] = [:]
+        func part(_ have: Double, _ need: Double) -> Double {
+            need > 0 ? min(1, max(0, have / need)) : 0
+        }
+        for (id, n) in BadgeCatalog.hourBadges {
+            fraction[id] = part(Double(cum), Double(n * 3600))
+        }
+        for (id, n) in BadgeCatalog.dayBadges {
+            fraction[id] = part(Double(maxDay), Double(n * 3600))
+        }
+        for (id, n) in BadgeCatalog.weekBadges {
+            fraction[id] = part(Double(maxWeek), Double(n * 3600))
+        }
+        for (id, n) in BadgeCatalog.monthBadges {
+            fraction[id] = part(Double(maxMonth), Double(n * 3600))
+        }
+        for (id, n) in BadgeCatalog.streakBadges {
+            fraction[id] = part(Double(bestStreak), Double(n))
+        }
+        for (id, n) in BadgeCatalog.recordBadges {
+            fraction[id] = part(Double(records), Double(n))
+        }
+        for (id, n) in BadgeCatalog.doneBadges {
+            fraction[id] = part(Double(done.count), Double(n))
+        }
+        fraction["sampiyon4"] = part(Double(s.data.groupWins?.count ?? 0), 4)
+
         var secs: [(group: BadgeGroup, items: [BadgeStatus])] = []
         var all: [BadgeStatus] = []
         for g in BadgeCatalog.groups {
             let items = g.badges.map { d in
-                BadgeStatus(def: d, palette: g.palette, earned: earned[d.id], progress: progress[d.id])
+                BadgeStatus(def: d, palette: g.palette, earned: earned[d.id], progress: progress[d.id],
+                            fraction: fraction[d.id])
             }
             secs.append((group: g, items: items))
             all += items

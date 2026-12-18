@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: Renkler ve yazı
 
@@ -39,22 +40,36 @@ extension View {
 
 /// UZAY ekranları 393x852 noktalık tuvale çizilir (iPhone 14 Pro); başka boydaki telefonlarda tuval sığacak kadar
 /// büyür ya da küçülür, kalan kenarlar koyu metal rengindedir.
+/// Klavye açılınca (gün notu gibi) tuval, monitörün altı klavyenin üstünde kalacak kadar yukarı kayar.
 struct UzayStage<Content: View>: View {
     @ViewBuilder let content: () -> Content
+    @State var keyboard: CGFloat = 0
 
     var body: some View {
         GeometryReader { geo in
             let s = min(geo.size.width / UzayLayout.canvas.width, geo.size.height / UzayLayout.canvas.height)
+            let top = (geo.size.height - UzayLayout.canvas.height * s) / 2
+            let need = top + (UzayLayout.monitor.maxY + 8) * s - (geo.size.height - keyboard)
+            let lift = keyboard > 0 ? max(0, need) : 0
             ZStack {
                 UzayPal.edge
                 content()
                     .frame(width: UzayLayout.canvas.width, height: UzayLayout.canvas.height)
                     .scaleEffect(s)
                     .frame(width: UzayLayout.canvas.width * s, height: UzayLayout.canvas.height * s)
+                    .offset(y: -lift)
             }
             .frame(width: geo.size.width, height: geo.size.height)
+            .animation(.easeOut(duration: 0.25), value: lift)
         }
         .ignoresSafeArea()
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
+            let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+            keyboard = frame?.height ?? 0
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboard = 0
+        }
     }
 }
 

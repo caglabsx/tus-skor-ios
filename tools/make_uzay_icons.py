@@ -4,7 +4,10 @@ Simgeler yeşil fosfor tonlarında, 2x2 titreşimli piksel çizimdir (taslak kla
 Her simge iki hâlde: varılmış (parlak, "-a") ve henüz varılmamış (sönük, "-d"). Bir hücre = bir piksel;
 uygulama hücreyi `unit` noktaya büyütür (küreler 4/3, diğerleri 1 nokta).
 
-Çıktılar: App/Assets.xcassets/UzayIkon-<tür>-a/-d, App/UzayIcons.swift
+Ayrıca Onur Panosu'ndaki yolculuk şeridi için durağın kendi boyunda simgeler (UzayRota-<tür>-a/-d, hücre 5/3 nokta),
+yana bakan gemi ve birincilik tacı.
+
+Çıktılar: App/Assets.xcassets/UzayIkon-<tür>-a/-d, UzayRota-<tür>-a/-d, App/UzayIcons.swift
 Kullanım: python3 tools/make_uzay_icons.py
 """
 import io
@@ -55,7 +58,59 @@ def ship_rows():
     return rows + flame
 
 
+CROWN = [
+    "#..#..#",
+    "##.#.##",
+    "#######",
+    "#######",
+]
+
+
+def ship_right_rows():
+    """Yana (sağa) bakan gemi: gövde 15x7, solunda alev (3, 5, 3 hücre)."""
+    rows = []
+    flame = {2: "a" * 3, 3: "A" * 5, 4: "a" * 3}
+    for y, row in enumerate(SHIP):
+        f = flame.get(y, "")
+        rows.append("." * (5 - len(f)) + f + row)
+    return rows
+
+
+def sprite_lines(name, rows, pal, doc):
+    rects = {}
+    order = []
+    for y, row in enumerate(rows):
+        x = 0
+        while x < len(row):
+            c = row[x]
+            if c not in pal:
+                x += 1
+                continue
+            x2 = x
+            while x2 + 1 < len(row) and row[x2 + 1] == c:
+                x2 += 1
+            if c not in rects:
+                rects[c] = []
+                order.append(c)
+            rects[c] += [x, y, x2 - x + 1, 1]
+            x = x2 + 1
+    out = [f"    /// {doc}", f"    static let {name} = Sprite(w: {len(rows[0])}, h: {len(rows)}, layers: ["]
+    out.append(",\n".join(f"        SpriteLayer(0x{pal[c]:06x}, [{', '.join(map(str, rects[c]))}])" for c in order))
+    out.append("    ])")
+    return out
+
+
 def main():
+    route = {}
+    for s in STOPS:
+        kind, r = s[4], s[5]
+        if kind in SPHERES:
+            lit, dim = to_img(sphere(kind, r), 1, LIT), to_img(sphere(kind, r), 1, DIMP)
+        else:
+            lit, dim = to_img(special(kind), 1, LIT), to_img(special(kind), 1, DIMP)
+        imageset(f"UzayRota-{kind}-a", lit)
+        imageset(f"UzayRota-{kind}-d", dim)
+        route[kind] = (lit.width, lit.height)
     sizes = {}
     for s in STOPS:
         kind = s[4]
@@ -81,9 +136,17 @@ def main():
     for k, (w, h, u) in sizes.items():
         lines.append(f'        "{k}": ({w}, {h}, {u:.4f}),')
     lines.append("    ]")
+    lines.append("    /// Onur Panosu'ndaki yolculuk şeridinin simgeleri: hücre sayısı (UzayRota-<tür>-a/-d, hücre 5/3 nokta)")
+    lines.append("    static let route: [String: (w: Int, h: Int)] = [")
+    for k, (w, h) in route.items():
+        lines.append(f'        "{k}": ({w}, {h}),')
+    lines.append("    ]")
     lines.append("}")
     lines.append("")
     lines.append("extension Sprite {")
+    lines += sprite_lines("uzayShipRight", ship_right_rows(), {"#": 0x96FF96, "O": 0x061C0C, "a": 0xFFBE50, "A": 0xFFE496},
+                          "Onur Panosu'ndaki gemi (burnu sağda, alevli)")
+    lines += sprite_lines("uzayCrown", CROWN, {"#": 0xFFBE50}, "En iyi günün tacı")
     lines.append("    /// Haritadaki gemi (burnu yukarıda, alevli)")
     rows = ship_rows()
     pal = {"#": 0x96FF96, "O": 0x061C0C, "a": 0xFFBE50, "A": 0xFFE496}

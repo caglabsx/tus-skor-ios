@@ -128,32 +128,133 @@ struct RootView: View {
         }
     }
 
-    /// UZAY: kokpit ve yolculuk haritası. Henüz UZAY görünümü yapılmamış ekranlar (2. aşamanın devamında gelecek)
-    /// şimdilik üstteki UZAY sekmelerinin altında ARCADE görünümünde durur.
+    /// UZAY: kokpit, yeşil monitörlü ekranlar ve yolculuk haritası. Henüz UZAY görünümü yapılmamış ekranlar
+    /// (Analiz, Grup ve Uzay Pazarı; 2b'nin ikinci kısmında gelecek) üstteki UZAY sekmelerinin altında ARCADE görünümünde durur.
     private var uzayBody: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            if tab == .saat && !settingsOpen {
-                UzayMainScreen(onTab: selectTab, onSettings: { settingsOpen = true }, onMap: openMap)
-            } else if tab == .rekor && rekorPage == .harita && day == nil {
-                UzayMonitorScreen(tab: .rekor, onSelect: selectTab) {
-                    UzayMapView(onBack: { rekorPage = nil }, onTestJump: { selectTab(.saat) })
+            uzayScreen
+            if let current = dialog {
+                uzayDialogLayer(current)
+                    .id(current.id)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var uzayScreen: some View {
+        switch tab {
+        case .saat:
+            if settingsOpen {
+                UzayMonitorScreen(tab: .saat, onSelect: selectTab) {
+                    UzaySettingsView(onBack: { settingsOpen = false }, onDialog: showDialog)
                 }
             } else {
-                VStack(spacing: 12) {
-                    UzayTabStrip(selected: tab, onSelect: selectTab)
-                    screen
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .padding(.horizontal, 20)
-                }
-                .ignoresSafeArea(.container, edges: .top)
+                UzayMainScreen(onTab: selectTab, onSettings: { settingsOpen = true }, onMap: openMap)
             }
-            if let current = dialog {
-                DialogLayer(dismissible: current.dismissible, onClose: closeDialog) {
-                    dialogView(current)
+        case .takvim:
+            UzayMonitorScreen(tab: .takvim, onSelect: selectTab) {
+                if let route = day {
+                    UzayDayView(route: route, onBack: closeDay, onDialog: showDialog)
+                        .id(route.key)
+                } else {
+                    UzayCalendarView(month: $month) { key in
+                        day = DayRoute(key: key, from: .takvim)
+                    }
                 }
-                .id(current.id)
             }
+        case .rekor:
+            if let route = day {
+                UzayMonitorScreen(tab: .rekor, onSelect: selectTab) {
+                    UzayDayView(route: route, onBack: closeDay, onDialog: showDialog)
+                        .id(route.key)
+                }
+            } else if rekorPage == .shop || rekorPage == .shopThemes {
+                uzayTemporary
+            } else {
+                UzayMonitorScreen(tab: .rekor, onSelect: selectTab) {
+                    uzayRekorPage
+                }
+            }
+        case .grup, .analiz:
+            uzayTemporary
+        }
+    }
+
+    @ViewBuilder
+    private var uzayRekorPage: some View {
+        if rekorPage == .harita {
+            UzayMapView(onBack: { rekorPage = nil }, onTestJump: { selectTab(.saat) })
+        } else if rekorPage == .badges {
+            UzayBadgesView(onBack: { rekorPage = nil }, onBadge: { showDialog(.badge($0)) })
+        } else if rekorPage == .done {
+            UzayDoneView(onBack: { rekorPage = nil }, onDialog: showDialog)
+        } else {
+            UzayRecordsView(onOpenDay: { key in
+                day = DayRoute(key: key, from: .rekor)
+            }, onPage: { rekorPage = $0 })
+        }
+    }
+
+    /// Henüz UZAY görünümü olmayan ekranlar: üstte UZAY sekmeleri, altında ARCADE ekranı
+    private var uzayTemporary: some View {
+        VStack(spacing: 12) {
+            UzayTabStrip(selected: tab, onSelect: selectTab)
+            screen
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.horizontal, 20)
+        }
+        .ignoresSafeArea(.container, edges: .top)
+    }
+
+    /// UZAY pencereleri; grup pencereleri ve satın alma şimdilik ARCADE görünümünde
+    @ViewBuilder
+    private func uzayDialogLayer(_ d: AppDialog) -> some View {
+        switch d {
+        case .groupCreate, .groupJoin, .icloud, .groupEdit, .groupConfirm, .groupMember, .buy:
+            DialogLayer(dismissible: d.dismissible, onClose: closeDialog) {
+                dialogView(d)
+            }
+        default:
+            UzayDialogLayer(dismissible: d.dismissible, danger: d.uzayDanger, onClose: closeDialog) {
+                uzayDialogView(d)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func uzayDialogView(_ d: AppDialog) -> some View {
+        switch d {
+        case .edit(let s):
+            UzayDurationDialog(mode: .edit(s), onClose: closeDialog)
+        case .add(let key):
+            UzayDurationDialog(mode: .add(key), onClose: closeDialog)
+        case .delete(let s):
+            UzayDeleteDialog(session: s, onClose: closeDialog)
+        case .addDone:
+            UzayAddDoneDialog(onClose: closeDialog)
+        case .deleteDone(let item):
+            UzayDeleteDoneDialog(item: item, onClose: closeDialog)
+        case .badge(let badge):
+            UzayBadgeDialog(badge: badge, onClose: closeDialog)
+        case .newBadge(let badge):
+            UzayNewBadgeDialog(badge: badge, onBadges: openBadges, onClose: closeDialog)
+        case .resetAll:
+            UzayResetDialog(onClose: closeDialog, onDialog: showDialog)
+        case .restore(let data):
+            UzayRestoreDialog(data: data, onClose: closeDialog)
+        case .notice(let title, let text):
+            UzayNoticeDialog(title: title, text: text, onClose: closeDialog)
+        case .highScore(let day, let previous):
+            UzayHighScoreDialog(day: day, previous: previous, onClose: closeDialog)
+        case .continueRun(let due):
+            UzayContinueDialog(due: due, onClose: closeDialog)
+        case .themeLocked(let item):
+            UzayThemeLockedDialog(itemID: item, onShop: openShopThemes, onClose: closeDialog)
+        case .appUpdate(let info):
+            UzayAppUpdateDialog(info: info, onClose: closeDialog)
+        default:
+            EmptyView()
         }
     }
 

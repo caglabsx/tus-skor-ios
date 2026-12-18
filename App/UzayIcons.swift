@@ -35,9 +35,52 @@ enum UzayIcons {
         "blackhole": (15, 15, 1.0000),
         "andromeda": (15, 15, 1.0000),
     ]
+    /// Onur Panosu'ndaki yolculuk şeridinin simgeleri: hücre sayısı (UzayRota-<tür>-a/-d, hücre 5/3 nokta)
+    static let route: [String: (w: Int, h: Int)] = [
+        "earth": (19, 19),
+        "iss": (15, 15),
+        "moon": (13, 13),
+        "jwst": (15, 15),
+        "mars": (15, 15),
+        "phobos": (13, 13),
+        "belt": (15, 15),
+        "jupiter": (25, 25),
+        "io": (15, 15),
+        "europa": (15, 15),
+        "ganymede": (17, 17),
+        "saturn": (31, 31),
+        "enceladus": (19, 19),
+        "titan": (17, 17),
+        "uranus": (31, 31),
+        "neptune": (19, 19),
+        "triton": (15, 15),
+        "comet": (15, 15),
+        "pluto": (15, 15),
+        "arrokoth": (15, 15),
+        "voyager": (15, 15),
+        "oort": (15, 15),
+        "proxima": (15, 15),
+        "sirius": (15, 15),
+        "pleiades": (15, 15),
+        "betelgeuse": (21, 21),
+        "orion": (15, 15),
+        "blackhole": (15, 15),
+        "andromeda": (15, 15),
+    ]
 }
 
 extension Sprite {
+    /// Onur Panosu'ndaki gemi (burnu sağda, alevli)
+    static let uzayShipRight = Sprite(w: 20, h: 7, layers: [
+        SpriteLayer(0x96ff96, [7, 0, 2, 1, 7, 1, 3, 1, 5, 2, 13, 1, 5, 3, 10, 1, 16, 3, 4, 1, 5, 4, 13, 1, 7, 5, 3, 1, 7, 6, 2, 1]),
+        SpriteLayer(0xffbe50, [2, 2, 3, 1, 2, 4, 3, 1]),
+        SpriteLayer(0xffe496, [0, 3, 5, 1]),
+        SpriteLayer(0x061c0c, [15, 3, 1, 1])
+    ])
+    /// En iyi günün tacı
+    static let uzayCrown = Sprite(w: 7, h: 4, layers: [
+        SpriteLayer(0xffbe50, [0, 0, 1, 1, 3, 0, 1, 1, 6, 0, 1, 1, 0, 1, 2, 1, 3, 1, 1, 1, 5, 1, 2, 1, 0, 2, 7, 1, 0, 3, 7, 1])
+    ])
     /// Haritadaki gemi (burnu yukarıda, alevli)
     static let uzayShip = Sprite(w: 7, h: 20, layers: [
         SpriteLayer(0x96ff96, [3, 0, 1, 1, 3, 1, 1, 1, 2, 2, 3, 1, 2, 3, 3, 1, 2, 4, 1, 1, 4, 4, 1, 1, 2, 5, 3, 1, 2, 6, 3, 1, 2, 7, 3, 1, 2, 8, 3, 1, 2, 9, 3, 1, 1, 10, 5, 1, 0, 11, 7, 1, 0, 12, 7, 1, 2, 13, 3, 1, 2, 14, 3, 1]),
