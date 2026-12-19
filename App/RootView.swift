@@ -64,6 +64,10 @@ struct RootView: View {
             // Kilit ekranı ve Dynamic Island da hemen yeni temaya geçsin
             LiveTheme.set(theme.rawValue)
             StopwatchEngine.shared.refreshLiveActivity()
+            // Sabah hatırlatmasının yazısı temaya göre
+            Task { @MainActor in
+                await MorningReminder.shared.refresh()
+            }
             // UZAY ilk kez seçilince kalkış gösterisi ana ekranda oynar
             if theme == .uzay && !UserDefaults.standard.bool(forKey: UzayKeys.introDone) {
                 selectTab(.saat)
@@ -260,6 +264,10 @@ struct RootView: View {
             UzayThemeLockedDialog(itemID: item, onShop: openShopThemes, onClose: closeDialog)
         case .appUpdate(let info):
             UzayAppUpdateDialog(info: info, onClose: closeDialog)
+        case .reminderAsk:
+            UzayReminderAskDialog(onClose: closeDialog)
+        case .reminderBlocked:
+            UzayReminderBlockedDialog(onClose: closeDialog)
         }
     }
 
@@ -426,6 +434,10 @@ struct RootView: View {
                            onClose: closeDialog)
         case .appUpdate(let info):
             OSAppUpdateDialog(info: info, onClose: closeDialog)
+        case .reminderAsk:
+            OSReminderAskDialog(onClose: closeDialog)
+        case .reminderBlocked:
+            OSReminderBlockedDialog(onClose: closeDialog)
         }
     }
 
@@ -530,6 +542,10 @@ struct RootView: View {
             ThemeLockedDialog(itemID: item, onShop: openShopThemes, onClose: closeDialog)
         case .appUpdate(let info):
             AppUpdateDialog(info: info, onClose: closeDialog)
+        case .reminderAsk:
+            ReminderAskDialog(onClose: closeDialog)
+        case .reminderBlocked:
+            ReminderBlockedDialog(onClose: closeDialog)
         }
     }
 
@@ -633,6 +649,11 @@ struct RootView: View {
         }
         if let update = AppUpdateCheck.shared.takePending() {
             showDialog(.appUpdate(update))
+            return
+        }
+        // SABAH HATIRLATMASI: en az bir haftalık kayıt olunca bir kez sorulur
+        if MorningReminder.shared.takeAsk() {
+            showDialog(.reminderAsk)
             return
         }
         if let badge = BadgeAnnouncer.shared.next(engine, now: now) {

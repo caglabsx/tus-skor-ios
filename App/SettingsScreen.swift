@@ -61,7 +61,7 @@ struct BackupDocument: FileDocument {
     }
 }
 
-/// AYARLAR: ses ve titreşim, SAVE POINT yedeği, hakkında ve SIFIRLA
+/// AYARLAR: ses ve titreşim, bildirimler, kilit ekranı, tema, SAVE POINT yedeği, hakkında ve SIFIRLA
 struct SettingsScreen: View {
     @EnvironmentObject var engine: StopwatchEngine
     let onBack: () -> Void
@@ -88,6 +88,8 @@ struct SettingsScreen: View {
                 }
                 ShadowText(text: "AYARLAR", size: 16, color: Pal.yellow, shadow: Pal.red, offset: 2)
                 SoundSettingsBox()
+                ReminderSettingsBox(onDialog: onDialog)
+                LockScreenSettingsBox()
                 if AppTheme.choiceEnabled {
                     ThemeSettingsBox(onLocked: { onDialog(.themeLocked($0)) })
                 }
@@ -267,5 +269,115 @@ struct SoundSettingsBox: View {
                 .accessibilityLabel(spoken)
         }
         .frame(height: 44)
+    }
+}
+
+/// Ayarlar kutusunun başlığı ve anahtarlı satırı (BİLDİRİMLER, KİLİT EKRANI)
+struct ArcadeSwitchRow: View {
+    let title: String
+    let label: String
+    let spoken: String
+    let on: Bool
+    let action: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(verbatim: title)
+                .font(.pixel(8))
+                .foregroundColor(Pal.red)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 4)
+                .padding(.bottom, 6)
+            HStack {
+                Text(verbatim: label)
+                    .font(.pixel(9))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .accessibilityHidden(true)
+                Spacer(minLength: 8)
+                PixelSwitch(on: on, action: action)
+                    .accessibilityLabel(spoken)
+            }
+            .frame(height: 44)
+        }
+    }
+}
+
+/// Ayarlar'daki açıklama yazısı
+struct ArcadeNote: View {
+    let text: String
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.custom("VT323-Regular", fixedSize: 20))
+            .foregroundColor(Color(rgb: 0xb8b8d0))
+            .lineSpacing(3)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// BİLDİRİMLER: SABAH HATIRLATMASI (TestFlight'ta deneme bildirimi)
+struct ReminderSettingsBox: View {
+    @ObservedObject var reminder = MorningReminder.shared
+    let onDialog: (AppDialog) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ArcadeSwitchRow(title: "BİLDİRİMLER", label: "SABAH HATIRLATMASI", spoken: "Sabah hatırlatması",
+                            on: reminder.isOn) {
+                Task { @MainActor in
+                    if await reminder.toggle() {
+                        onDialog(.reminderBlocked)
+                    }
+                }
+            }
+            ArcadeNote(text: "Bir gün her zamankinin yarısından az çalışırsan ertesi sabah 09:00'da bir hatırlatma gelir.")
+                .padding(.bottom, BuildKind.isTestFlight ? 0 : 8)
+            if BuildKind.isTestFlight {
+                Button {
+                    Task { @MainActor in
+                        if await reminder.sendTest() {
+                            onDialog(.notice("TEST BİLDİRİMİ", ReminderText.testSent))
+                        } else {
+                            onDialog(.reminderBlocked)
+                        }
+                    }
+                } label: {
+                    Text("TEST BİLDİRİMİ GÖNDER")
+                        .font(.pixel(8))
+                        .foregroundColor(Pal.grey)
+                        .underline()
+                        .frame(height: 36)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Test bildirimi gönder. Yalnızca TestFlight'ta.")
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .pixelBox(EdgeInsets(top: 8, leading: 12, bottom: 6, trailing: 12))
+    }
+}
+
+/// KİLİT EKRANI: kronometre kilit ekranında ve Dynamic Island'da görünsün mü
+struct LockScreenSettingsBox: View {
+    @AppStorage(SettingsKey.lockScreen) private var lockOn = true
+
+    init() {}
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ArcadeSwitchRow(title: "KİLİT EKRANI", label: "KİLİT EKRANINDA GÖSTER", spoken: "Kilit ekranında göster",
+                            on: lockOn) {
+                lockOn.toggle()
+                StopwatchEngine.shared.liveActivitySettingChanged()
+            }
+            ArcadeNote(text: "Kapatırsan kronometre kilit ekranında ve Dynamic Island'da görünmez.")
+                .padding(.bottom, 8)
+        }
+        .frame(maxWidth: .infinity)
+        .pixelBox(EdgeInsets(top: 8, leading: 12, bottom: 6, trailing: 12))
     }
 }

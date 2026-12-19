@@ -102,6 +102,17 @@ struct AnalysisModel {
         let perDay: Int
     }
 
+    /// Hafta içi ya da hafta sonu: son 4 haftada ortalamaya giren günlerin toplamı ve sayısı
+    struct WeekPart {
+        let total: Int
+        let days: Int
+
+        /// Günlük ortalama (saniye); hiç gün yoksa nil
+        var avg: Double? {
+            days > 0 ? Double(total) / Double(days) : nil
+        }
+    }
+
     /// GEÇEN HAFTA (ilk haftadaysa BU HAFTA)
     let weekStart: String
     let weekLabel: String
@@ -113,6 +124,9 @@ struct AnalysisModel {
     let trend: (weeks: Int, diff: Double)?
     /// Pazartesiden pazara, son 8 haftanın ortalaması
     let weekdays: [Double?]
+    /// Son 4 hafta (dünden geriye 28 gün, izin günleri hariç): pazartesi-cuma ve cumartesi-pazar
+    let weekdayPart: WeekPart
+    let weekendPart: WeekPart
     /// Günün saatleri (00-23), son 4 haftada çalışılan saniye
     let hours: [Double]
     let session: SessionCard?
@@ -155,6 +169,21 @@ struct AnalysisModel {
             k = DayKey.add(k, 1)
         }
         weekdays = (0..<7).map { cnt[$0] > 0 ? Double(sum[$0]) / Double(cnt[$0]) : nil }
+
+        // Hafta içi / hafta sonu: son 4 hafta; bugün henüz bitmediği için sayılmaz
+        var partTotal = [0, 0]
+        var partDays = [0, 0]
+        var d = DayKey.add(s.today, -28)
+        while d < s.today {
+            if s.counted(d) {
+                let p = DayKey.weekdayIndex(d) < 5 ? 0 : 1
+                partTotal[p] += s.total(d)
+                partDays[p] += 1
+            }
+            d = DayKey.add(d, 1)
+        }
+        weekdayPart = WeekPart(total: partTotal[0], days: partDays[0])
+        weekendPart = WeekPart(total: partTotal[1], days: partDays[1])
 
         // Son 4 hafta: kronometre oturumları saat dilimlerine yayılır
         let from = DayKey.add(s.today, -27)
@@ -205,6 +234,12 @@ struct AnalysisModel {
             hours[hour] += (next - t) / 1000 * scale
             t = next
         }
+    }
+
+    /// Hafta sonunun günlük ortalaması, hafta içininkinden ne kadar fazla (eksiyse az); ikisi de yoksa nil
+    var weekendDiff: Double? {
+        guard let a = weekdayPart.avg, let b = weekendPart.avg else { return nil }
+        return b - a
     }
 
     /// En verimli 3 saat: "09-12"

@@ -201,8 +201,58 @@ struct UzayValueBox: View {
 
 // MARK: Telemetri
 
+/// Hafta içi ya da hafta sonu kutusu (Telemetri): ad, günlük ortalama, LED çubuk ve toplam
+struct UzayWeekPartBox: View {
+    let name: String
+    let part: AnalysisModel.WeekPart
+    /// İki ortalamadan büyüğü (çubuğun dolu boyu)
+    let top: Double
+    /// Çubuk parlak yeşil mi
+    let hi: Bool
+
+    var body: some View {
+        let avg = part.avg
+        let total = part.days > 0 ? UzayFmt.dur(part.total) : "-"
+        let said = avg.map { "günlük ortalama \(OSDuration.spoken(Int($0))), toplam \(OSDuration.spoken(part.total))" }
+        ZStack(alignment: .topLeading) {
+            Text(verbatim: name)
+                .font(.pixel(7))
+                .foregroundColor(UzayPal.text)
+                .frame(height: 10)
+                .offset(x: 6, y: 6.33)
+            Text("GÜNLÜK ORTALAMA")
+                .font(UzayPal.vt(10))
+                .foregroundColor(UzayPal.dim)
+                .frame(height: 12)
+                .offset(x: 6, y: 20.67)
+            Text(verbatim: UzayAnalysisView.avgText(avg))
+                .font(UzayPal.vt(16.67))
+                .foregroundColor(UzayPal.bright)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(height: 18)
+                .offset(x: 5.33, y: 31.67)
+            UzayLED(fraction: top > 0 ? (avg ?? 0) / top : 0, color: hi ? UzayPal.bright : UzayPal.fill3)
+                .frame(height: 5.33)
+                .padding(.horizontal, 6)
+                .offset(y: 50.67)
+            Text(verbatim: "TOPLAM \(total)")
+                .font(UzayPal.vt(10.67))
+                .foregroundColor(UzayPal.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(height: 12)
+                .offset(x: 6, y: 62)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .overlay(Rectangle().strokeBorder(UzayPal.text, lineWidth: 0.67))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name.lowercased(with: UzayFmt.tr)): \(said ?? "kayıt yok")")
+    }
+}
+
 /// UZAY: Telemetri. Geçen haftanın kartı (dokununca haftalık rapor), son 8 hafta, haftanın günleri,
-/// günün saatleri ve oturum karnesi. Hafta içi / hafta sonu kartı sonraki güncellemede gelecek.
+/// hafta içi / hafta sonu, günün saatleri ve oturum karnesi.
 struct UzayAnalysisView: View {
     @EnvironmentObject var engine: StopwatchEngine
     let onWeek: (String) -> Void
@@ -235,6 +285,12 @@ struct UzayAnalysisView: View {
             UzayBarChart(bars: weekdayBars(a), hiColor: UzayPal.amber, maxH: 46.67, spoken: weekdaySpoken(a))
                 .padding(.top, 7.67)
             strongWeakRow(a)
+            UzaySection(title: "HAFTA İÇİ / HAFTA SONU", right: "SON 4 HAFTA")
+                .padding(.top, 10.67)
+            weekPartBoxes(a)
+                .padding(.top, 7.67)
+            UzayTrendRow(text: Self.partLine(a), color: a.weekendDiff == nil ? UzayPal.dim : UzayPal.text, up: nil)
+                .padding(.top, 5)
             UzaySection(title: "GÜNÜN SAATLERİ", right: "SON 4 HAFTA")
                 .padding(.top, 10.67)
             hoursBlock(a)
@@ -402,6 +458,19 @@ struct UzayAnalysisView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Hafta içi ve hafta sonu kutuları; günlük ortalaması büyük olanın çubuğu parlak
+    private func weekPartBoxes(_ a: AnalysisModel) -> some View {
+        let wd = a.weekdayPart.avg ?? 0
+        let we = a.weekendPart.avg ?? 0
+        let top = max(wd, we)
+        return HStack(spacing: 6.67) {
+            UzayWeekPartBox(name: "HAFTA İÇİ", part: a.weekdayPart, top: top, hi: wd >= we)
+            UzayWeekPartBox(name: "HAFTA SONU", part: a.weekendPart, top: top, hi: we > wd)
+        }
+        .padding(.horizontal, UzayM.box)
+        .frame(width: UzayM.w, height: 80)
+    }
+
     /// Günün saatleri: son 4 hafta; en verimli 3 saat turuncu
     @ViewBuilder
     private func hoursBlock(_ a: AnalysisModel) -> some View {
@@ -489,6 +558,16 @@ struct UzayAnalysisView: View {
     /// "09-12" -> "09–12"
     static func dash(_ s: String) -> String {
         s.replacingOccurrences(of: "-", with: "–")
+    }
+
+    /// "HAFTA SONU GÜNDE 2 SA 24 DK DAHA AZ"
+    static func partLine(_ a: AnalysisModel) -> String {
+        guard let diff = a.weekendDiff else { return "VERİ BİRİKİYOR" }
+        let minutes = Int((abs(diff) / 60).rounded())
+        if minutes == 0 {
+            return "HAFTA İÇİ VE HAFTA SONU AYNI"
+        }
+        return "HAFTA SONU GÜNDE \(lengthText(Double(minutes * 60))) DAHA \(diff < 0 ? "AZ" : "FAZLA")"
     }
 
     /// 8 haftadaki değişim yazısı, rengi ve oku

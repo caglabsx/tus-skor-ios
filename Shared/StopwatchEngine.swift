@@ -476,6 +476,11 @@ final class StopwatchEngine: ObservableObject {
         syncLiveActivity(startIfNeeded: false)
     }
 
+    /// KİLİT EKRANINDA GÖSTER değişti: kapatınca hemen kaybolur, açınca kronometre çalışıyorsa hemen gelir.
+    func liveActivitySettingChanged() {
+        syncLiveActivity(startIfNeeded: true)
+    }
+
     /// Uygulama öne geldiğinde: dünden kalan molayı kaydet, kilit ekranını tazele.
     func appBecameActive() {
         autoCommitIfNeeded()
@@ -576,7 +581,7 @@ final class StopwatchEngine: ObservableObject {
     }
 
     private func syncLiveActivity(startIfNeeded: Bool) {
-        if phase == .idle {
+        if phase == .idle || !LiveActivitySetting.enabled {
             endLiveActivities()
             return
         }

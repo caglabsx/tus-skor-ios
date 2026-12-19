@@ -9,6 +9,8 @@ struct ChronieApp: App {
     init() {
         // Kronometre değişince süreni gruplara yazar (kilit ekranından başlatıp durdurunca da)
         GroupSync.shared.start()
+        // Sabah hatırlatması: kayıtlar değişince yeniden kurulur (GroupSync'ten sonra)
+        MorningReminder.shared.start()
         // Puan ve dükkân: 1.2 ilk açıldığında puanlar başlar, CHRONIE OS dükkâna geçer (bilgi penceresi bir kez)
         let started = StopwatchEngine.shared.prepareShop()
         UpdateNotes.prepare(engine: StopwatchEngine.shared, shopStarted: started)
@@ -36,6 +38,10 @@ struct ChronieApp: App {
                             await groups.pushMine()
                             await groups.refreshAll()
                         }
+                        // Bildirim izni iPhone Ayarları'nda değişmiş olabilir; günler de değişmiş olabilir
+                        Task { @MainActor in
+                            await MorningReminder.shared.refresh()
+                        }
                         // App Store'da yeni sürüm var mı (günde en fazla bir kez)
                         Task { @MainActor in
                             await AppUpdateCheck.shared.run()
@@ -43,6 +49,9 @@ struct ChronieApp: App {
                     } else if newPhase == .background {
                         Task { @MainActor in
                             await groups.pushMine()
+                        }
+                        Task { @MainActor in
+                            await MorningReminder.shared.refresh()
                         }
                     }
                 }

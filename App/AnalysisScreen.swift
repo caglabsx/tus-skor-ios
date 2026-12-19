@@ -135,11 +135,74 @@ struct AnalysisScreen: View {
 
             weeksBox(a)
             weekdaysBox(a)
+            weekPartBox(a)
             hoursBox(a)
             sessionBox(a)
         }
         .padding(.top, 2)
         .padding(.bottom, 16)
+    }
+
+    /// HAFTA İÇİ / HAFTA SONU: son 4 haftanın günlük ortalamaları ve toplamları
+    private func weekPartBox(_ a: AnalysisModel) -> some View {
+        let wd = a.weekdayPart.avg ?? 0
+        let we = a.weekendPart.avg ?? 0
+        let top = max(wd, we)
+        let both = a.weekendDiff != nil
+        return VStack(spacing: 12) {
+            BoxTitle(text: "HAFTA İÇİ / HAFTA SONU · SON 4 HAFTA")
+            HStack(alignment: .top, spacing: 14) {
+                partColumn("HAFTA İÇİ", spoken: "Hafta içi", part: a.weekdayPart, top: top, hi: both && wd > we)
+                partColumn("HAFTA SONU", spoken: "Hafta sonu", part: a.weekendPart, top: top, hi: both && we > wd)
+            }
+            Text(verbatim: Self.partLine(a))
+                .font(.pixel(8))
+                .foregroundColor(both ? .white : Pal.grey)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity)
+        .pixelBox(EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14))
+    }
+
+    private func partColumn(_ name: String, spoken: String, part: AnalysisModel.WeekPart, top: Double,
+                            hi: Bool) -> some View {
+        let avg = part.avg
+        let total = part.days > 0 ? TimeText.hmShort(part.total) : "-"
+        let said = avg.map { "günlük ortalama \(OSDuration.spoken(Int($0))), toplam \(OSDuration.spoken(part.total))" }
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: name)
+                .font(.pixel(9))
+                .foregroundColor(.white)
+            Text("GÜNLÜK ORT.")
+                .font(.pixel(8))
+                .foregroundColor(Pal.grey)
+            Text(verbatim: DayFormat.avg(avg))
+                .font(.pixel(16))
+                .foregroundColor(hi ? Pal.yellow : .white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            ProgressCells(fraction: top > 0 ? (avg ?? 0) / top : 0, color: barColor(avg ?? 0))
+            Text(verbatim: "TOPLAM \(total)")
+                .font(.pixel(8))
+                .foregroundColor(Pal.grey)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(spoken): \(said ?? "kayıt yok")")
+    }
+
+    /// "HAFTA SONU GÜNDE 2:24 DAHA AZ"
+    static func partLine(_ a: AnalysisModel) -> String {
+        guard let diff = a.weekendDiff else { return "VERİ BİRİKİYOR" }
+        let minutes = Int((abs(diff) / 60).rounded())
+        if minutes == 0 {
+            return "HAFTA İÇİ VE HAFTA SONU AYNI"
+        }
+        return "HAFTA SONU GÜNDE \(TimeText.hmShort(minutes * 60)) DAHA \(diff < 0 ? "AZ" : "FAZLA")"
     }
 
     private func weeksBox(_ a: AnalysisModel) -> some View {

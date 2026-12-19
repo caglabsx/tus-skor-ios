@@ -23,6 +23,16 @@ struct ChronieAttributes: ActivityAttributes {
     var player: String
 }
 
+/// Ayarlar > KİLİT EKRANINDA GÖSTER (başta açık). Kapalıyken kronometre kilit ekranında ve
+/// Dynamic Island'da görünmez; süre yine sayar.
+enum LiveActivitySetting {
+    static let key = "ayar.kilitEkrani"
+
+    static var enabled: Bool {
+        UserDefaults.standard.object(forKey: key) as? Bool ?? true
+    }
+}
+
 /// Kilit ekranının hangi temada çizileceği. Uygulama, geçerli temayı her açılışta ve tema
 /// değişince buraya yazar; kilit ekranı düğmesi uygulamayı arkada açtığında da buradan okunur.
 enum LiveTheme {

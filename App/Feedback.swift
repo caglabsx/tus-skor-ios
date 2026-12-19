@@ -9,6 +9,10 @@ enum SettingsKey {
     static let theme = "ayar.tema"
     /// CHRONIE OS fare imleci (başta açık)
     static let cursor = "ayar.imlec"
+    /// KİLİT EKRANINDA GÖSTER (başta açık)
+    static let lockScreen = LiveActivitySetting.key
+    /// SABAH HATIRLATMASI (başta açık; iPhone'un bildirim izni ayrıca gerekir)
+    static let reminder = "ayar.sabahHatirlatmasi"
 }
 
 /// Ses ve titreşim. Ayarlar'daki SES / TİTREŞİM anahtarlarına uyar.

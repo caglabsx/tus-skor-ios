@@ -1,7 +1,8 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// UZAY: Sistem Ayarları (ana ekranda astronota dokununca). Ses ve titreşim, tema, yedek, hakkında ve sıfırla.
+/// UZAY: Sistem Ayarları (ana ekranda astronota dokununca). Ses ve titreşim, bildirimler, kilit ekranı, tema, yedek,
+/// hakkında ve sıfırla.
 struct UzaySettingsView: View {
     @EnvironmentObject var engine: StopwatchEngine
     let onBack: () -> Void
@@ -9,6 +10,8 @@ struct UzaySettingsView: View {
     @AppStorage(SettingsKey.sound) var soundOn = true
     @AppStorage(SettingsKey.haptics) var hapticsOn = true
     @AppStorage(SettingsKey.theme) var themeRaw = AppTheme.arcade.rawValue
+    @AppStorage(SettingsKey.lockScreen) var lockOn = true
+    @ObservedObject var reminder = MorningReminder.shared
     @State var exporting = false
     @State var importing = false
     @State var document: BackupDocument? = nil
@@ -49,6 +52,52 @@ struct UzaySettingsView: View {
                     Feedback.shared.tap()   // açınca örnek titreşim
                 }
             }
+            UzaySection(title: "BİLDİRİMLER")
+                .padding(.top, 12)
+            UzayCheck(label: "SABAH HATIRLATMASI", on: reminder.isOn) {
+                Task { @MainActor in
+                    if await reminder.toggle() {
+                        onDialog(.reminderBlocked)
+                    }
+                }
+            }
+            .padding(.top, 4)
+            UzayHelp(text: "Bir gün her zamankinin yarısından az çalışırsan ertesi sabah 09:00'da bir hatırlatma gelir.")
+                .padding(.leading, 26)
+                .padding(.trailing, UzayM.text)
+                .padding(.top, 1.33)
+            if BuildKind.isTestFlight {
+                Button {
+                    Task { @MainActor in
+                        if await reminder.sendTest() {
+                            onDialog(.notice("TEST BİLDİRİMİ", ReminderText.testSent))
+                        } else {
+                            onDialog(.reminderBlocked)
+                        }
+                    }
+                } label: {
+                    Text("TEST BİLDİRİMİ GÖNDER · YALNIZCA TESTFLIGHT")
+                        .font(UzayPal.vt(10.67))
+                        .foregroundColor(UzayPal.amber)
+                        .underline()
+                        .frame(height: 26)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.leading, 26)
+                .accessibilityLabel("Test bildirimi gönder. Yalnızca TestFlight'ta.")
+            }
+            UzaySection(title: "KİLİT EKRANI")
+                .padding(.top, 12)
+            UzayCheck(label: "KİLİT EKRANINDA GÖSTER", on: lockOn) {
+                lockOn.toggle()
+                engine.liveActivitySettingChanged()
+            }
+            .padding(.top, 4)
+            UzayHelp(text: "Kapatırsan kronometre kilit ekranında ve Dynamic Island'da görünmez.")
+                .padding(.leading, 26)
+                .padding(.trailing, UzayM.text)
+                .padding(.top, 1.33)
             UzaySection(title: "TEMA")
                 .padding(.top, 12)
             themeRow(.uzay, label: "UZAY")

@@ -28,6 +28,10 @@ enum AppDialog: Identifiable {
     case themeLocked(String)
     /// App Store'da yeni sürüm var
     case appUpdate(AppUpdateInfo)
+    /// SABAH HATIRLATMASI gelsin mi (bir kez sorulur; EVET'te iPhone'un izin sorusu çıkar)
+    case reminderAsk
+    /// Bildirimler iPhone ayarlarında kapalı
+    case reminderBlocked
 
     var id: String {
         switch self {
@@ -52,13 +56,19 @@ enum AppDialog: Identifiable {
         case .buy(let item): return "buy-" + item
         case .themeLocked(let item): return "themeLocked-" + item
         case .appUpdate(let info): return "appUpdate-" + info.version
+        case .reminderAsk: return "reminderAsk"
+        case .reminderBlocked: return "reminderBlocked"
         }
     }
 
-    /// CONTINUE? cevaplanmadan kapanmaz.
+    /// CONTINUE? ve sabah hatırlatması sorusu cevaplanmadan kapanmaz.
     var dismissible: Bool {
-        if case .continueRun = self { return false }
-        return true
+        switch self {
+        case .continueRun, .reminderAsk:
+            return false
+        default:
+            return true
+        }
     }
 
     /// UZAY: silme pencereleri kırmızı çerçeveli

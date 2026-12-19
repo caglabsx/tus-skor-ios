@@ -48,11 +48,71 @@ struct OSAnalysisView: View {
             .padding(.top, 8)
             weeksBox(a)
             weekdaysBox(a)
+            weekPartBox(a)
             hoursBox(a)
             sessionBox(a)
         }
         .padding(.horizontal, 4)
         .padding(.bottom, 12)
+    }
+
+    /// Hafta içi / hafta sonu: son 4 haftanın günlük ortalamaları ve toplamları
+    private func weekPartBox(_ a: AnalysisModel) -> some View {
+        let wd = a.weekdayPart.avg ?? 0
+        let we = a.weekendPart.avg ?? 0
+        let top = max(wd, we)
+        let both = a.weekendDiff != nil
+        return OSGroupBox(title: "Hafta içi / hafta sonu · son 4 hafta") {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 12) {
+                    partColumn("Hafta içi", part: a.weekdayPart, top: top, hi: both && wd > we)
+                    partColumn("Hafta sonu", part: a.weekendPart, top: top, hi: both && we > wd)
+                }
+                Text(verbatim: Self.partLine(a))
+                    .font(OSPal.text(20))
+                    .foregroundColor(both ? OSPal.ink : OSPal.label)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+    }
+
+    private func partColumn(_ name: String, part: AnalysisModel.WeekPart, top: Double, hi: Bool) -> some View {
+        let avg = part.avg
+        let said = avg.map { "günlük ortalama \(OSDuration.spoken(Int($0))), toplam \(OSDuration.spoken(part.total))" }
+        return VStack(alignment: .leading, spacing: 3) {
+            Text(verbatim: name)
+                .font(OSPal.text(22))
+                .foregroundColor(OSPal.ink)
+            Text("Günlük ortalama")
+                .font(OSPal.text(18))
+                .foregroundColor(OSPal.label)
+            Text(verbatim: avg.map { OSDuration.text(Int($0)) } ?? "-")
+                .font(OSPal.text(26))
+                .foregroundColor(hi ? OSPal.navy : OSPal.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            OSProgressBar(fraction: top > 0 ? (avg ?? 0) / top : 0)
+                .padding(.vertical, 2)
+            Text(verbatim: "Toplam " + (part.days > 0 ? OSDuration.text(part.total) : "-"))
+                .font(OSPal.text(19))
+                .foregroundColor(OSPal.label)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name): \(said ?? "kayıt yok")")
+    }
+
+    /// "Hafta sonu günde 2 sa 24 dk daha az"
+    static func partLine(_ a: AnalysisModel) -> String {
+        guard let diff = a.weekendDiff else { return "Veri birikiyor" }
+        let minutes = Int((abs(diff) / 60).rounded())
+        if minutes == 0 {
+            return "Hafta içi ve hafta sonu aynı"
+        }
+        return "Hafta sonu günde \(OSDuration.text(minutes * 60)) daha \(diff < 0 ? "az" : "fazla")"
     }
 
     private func weeksBox(_ a: AnalysisModel) -> some View {

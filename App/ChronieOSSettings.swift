@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 // MARK: AYARLAR
 
-/// Ses ve titreşim, tema, yedek, hakkında ve sıfırla
+/// Ses ve titreşim, bildirimler, kilit ekranı, tema, yedek, hakkında ve sıfırla
 struct OSSettingsView: View {
     @EnvironmentObject var engine: StopwatchEngine
     let onDialog: (AppDialog) -> Void
@@ -11,6 +11,8 @@ struct OSSettingsView: View {
     @AppStorage(SettingsKey.haptics) var hapticsOn = true
     @AppStorage(SettingsKey.theme) var themeRaw = AppTheme.arcade.rawValue
     @AppStorage(SettingsKey.cursor) var cursorOn = true
+    @AppStorage(SettingsKey.lockScreen) var lockOn = true
+    @ObservedObject var reminder = MorningReminder.shared
     @State var exporting = false
     @State var importing = false
     @State var document: BackupDocument? = nil
@@ -69,6 +71,46 @@ struct OSSettingsView: View {
                     }
                 }
                 .padding(.top, 8)
+                OSGroupBox(title: "Bildirimler") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        OSCheckbox(label: "Sabah hatırlatması", on: reminder.isOn) {
+                            Task { @MainActor in
+                                if await reminder.toggle() {
+                                    onDialog(.reminderBlocked)
+                                }
+                            }
+                        }
+                        OSHelpText(text: "Bir gün her zamankinin yarısından az çalışırsan ertesi sabah 09:00'da bir hatırlatma gelir.")
+                        if BuildKind.isTestFlight {
+                            Button {
+                                Task { @MainActor in
+                                    if await reminder.sendTest() {
+                                        onDialog(.notice("TEST BİLDİRİMİ", ReminderText.testSent))
+                                    } else {
+                                        onDialog(.reminderBlocked)
+                                    }
+                                }
+                            } label: {
+                                Text("Test bildirimi gönder (yalnızca TestFlight)")
+                                    .font(OSPal.text(22))
+                                    .foregroundColor(OSPal.navy)
+                                    .underline()
+                                    .frame(height: 30)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                OSGroupBox(title: "Kilit ekranı") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        OSCheckbox(label: "Kilit ekranında göster", on: lockOn) {
+                            lockOn.toggle()
+                            engine.liveActivitySettingChanged()
+                        }
+                        OSHelpText(text: "Kapatırsan kronometre kilit ekranında ve Dynamic Island'da görünmez.")
+                    }
+                }
                 if AppTheme.choiceEnabled {
                     OSGroupBox(title: "Tema") {
                         VStack(alignment: .leading, spacing: 12) {

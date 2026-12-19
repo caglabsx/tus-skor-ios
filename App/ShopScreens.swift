@@ -311,13 +311,14 @@ struct ShopThemesScreen: View {
 /// 20 parçalı ilerleme çubuğu
 struct ProgressCells: View {
     let fraction: Double
+    var color: Color = Pal.cyan
 
     var body: some View {
         let on = Int((min(1, max(0, fraction)) * 20).rounded())
         HStack(spacing: 2) {
             ForEach(0..<20, id: \.self) { i in
                 Rectangle()
-                    .fill(i < on ? Pal.cyan : Color(rgb: 0x1b1b30))
+                    .fill(i < on ? color : Color(rgb: 0x1b1b30))
                     .frame(height: 10)
             }
         }
