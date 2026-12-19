@@ -138,11 +138,14 @@ struct OSGroupRankView: View {
                     .accessibilityLabel("Önceki grup")
                 Spacer(minLength: 8)
                 VStack(spacing: 2) {
-                    Text(verbatim: name)
-                        .font(OSPal.text(28))
-                        .foregroundColor(OSPal.ink)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                    HStack(spacing: 6) {
+                        FlagView(key: snap?.flag, unit: 1.5, look: .os)
+                        Text(verbatim: name)
+                            .font(OSPal.text(28))
+                            .foregroundColor(OSPal.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
                     Text(verbatim: "\(board.rows.count) oyuncu · grup \(index + 1)/\(count)")
                         .font(OSPal.text(20))
                         .foregroundColor(OSPal.label)
@@ -240,7 +243,9 @@ struct OSGroupRankView: View {
             Text(verbatim: "\(i + 1).")
                 .foregroundColor(row.me ? OSPal.light : OSPal.medal(i))
                 .padding(.leading, 8)
-                .frame(width: 52, alignment: .leading)
+                .frame(width: 40, alignment: .leading)
+            AvatarView(icon: row.icon, frame: row.frame, unit: 4.0 / 3.0, look: .os)
+            VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 6) {
                 Text(verbatim: row.name)
                     .foregroundColor(fg)
@@ -262,6 +267,10 @@ struct OSGroupRankView: View {
                         .accessibilityLabel("şu an çalışıyor")
                 }
             }
+            if row.title != nil {
+                TitleTag(key: row.title, look: .os)
+            }
+            }
             .padding(.leading, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(verbatim: OSDuration.text(row.seconds))
@@ -270,7 +279,8 @@ struct OSGroupRankView: View {
                 .padding(.trailing, 10)
         }
         .font(OSPal.text(24))
-        .frame(height: 34)
+        .padding(.vertical, 3)
+        .frame(minHeight: 40)
         .background(row.me ? OSPal.navy : Color.clear)
         .accessibilityElement(children: .combine)
     }

@@ -5,6 +5,8 @@ enum RekorPage {
     case badges, done
     /// ÖDÜL DÜKKANI ve TEMALAR
     case shop, shopThemes
+    /// Dükkânın diğer bölümleri (RootView.shopCategory)
+    case shopItems
     /// UZAY: yolculuk haritası
     case harita
 }

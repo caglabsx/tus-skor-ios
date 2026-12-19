@@ -12,6 +12,7 @@ struct OSSettingsView: View {
     @AppStorage(SettingsKey.theme) var themeRaw = AppTheme.arcade.rawValue
     @AppStorage(SettingsKey.cursor) var cursorOn = true
     @AppStorage(SettingsKey.lockScreen) var lockOn = true
+    @AppStorage(SettingsKey.ambient) var ambientOn = false
     @ObservedObject var reminder = MorningReminder.shared
     @State var exporting = false
     @State var importing = false
@@ -55,6 +56,7 @@ struct OSSettingsView: View {
         ScrollView {
             VStack(spacing: 10) {
                 OSGroupBox(title: "Ses ve titreşim") {
+                    VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 32) {
                         OSCheckbox(label: "Ses", on: soundOn) {
                             soundOn.toggle()
@@ -68,6 +70,11 @@ struct OSSettingsView: View {
                                 Feedback.shared.tap()
                             }
                         }
+                    }
+                    OSCheckbox(label: "Ortam sesi (kronometre çalışırken)", on: ambientOn) {
+                        ambientOn.toggle()
+                        AmbientPlayer.shared.update()
+                    }
                     }
                 }
                 .padding(.top, 8)

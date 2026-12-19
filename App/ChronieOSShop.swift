@@ -6,6 +6,7 @@ import SwiftUI
 struct OSShopView: View {
     @EnvironmentObject var engine: StopwatchEngine
     let onThemes: () -> Void
+    let onCategory: (String) -> Void
     let onDialog: (AppDialog) -> Void
 
     var body: some View {
@@ -101,6 +102,8 @@ struct OSShopView: View {
         return Button {
             if cat.id == "temalar" {
                 onThemes()
+            } else {
+                onCategory(cat.id)
             }
         } label: {
             VStack(spacing: 0) {
@@ -278,10 +281,16 @@ struct OSBuyDialog: View {
 
     var body: some View {
         let t = ShopCatalog.theme(shopID: itemID)
-        let price = t?.price ?? 0
+        let it = ShopItems.item(itemID)
+        let price = t?.price ?? it?.price ?? 0
         let balance = engine.shopBalance(at: Date())
         OSDialogWindow(title: "SATIN AL", icon: .osBag, onClose: onClose) {
             VStack(spacing: 10) {
+                if t == nil, let it = it {
+                    ShopItemPreview(item: it, look: .os, side: 72)
+                        .background(OSPal.paper)
+                        .osSunken()
+                }
                 if let t {
                     Image(t.image)
                         .resizable()
@@ -294,10 +303,10 @@ struct OSBuyDialog: View {
                         .accessibilityHidden(true)
                 }
                 VStack(spacing: 2) {
-                    Text(verbatim: "\(t?.osName ?? "") alınsın mı?")
+                    Text(verbatim: "\(t?.osName ?? it?.osName ?? "") alınsın mı?")
                         .font(OSPal.text(28))
                         .foregroundColor(OSPal.ink)
-                    Text("Tema")
+                    Text(verbatim: t != nil ? "Tema" : (ShopCatalog.category(it?.cat ?? "")?.osName ?? ""))
                         .font(OSPal.text(20))
                         .foregroundColor(OSPal.inkDim)
                 }

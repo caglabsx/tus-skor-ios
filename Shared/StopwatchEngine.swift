@@ -116,6 +116,17 @@ final class StopwatchEngine: ObservableObject {
         storeDay(key, info)
     }
 
+    /// Takvim çıkartması (nil: kaldır)
+    func sticker(_ key: String) -> String? {
+        data.days[key]?.st
+    }
+
+    func setSticker(_ key: String, _ id: String?) {
+        var info = data.days[key] ?? DayInfo()
+        info.st = id
+        storeDay(key, info)
+    }
+
     func setNote(_ key: String, _ text: String) {
         var info = data.days[key] ?? DayInfo()
         let t = String(text.prefix(2000))
@@ -422,7 +433,7 @@ final class StopwatchEngine: ObservableObject {
     }
 
     private func storeDay(_ key: String, _ info: DayInfo) {
-        if info.note == nil && info.izin != true {
+        if info.note == nil && info.izin != true && info.st == nil {
             data.days[key] = nil
         } else {
             data.days[key] = info

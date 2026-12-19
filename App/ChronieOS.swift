@@ -182,12 +182,25 @@ extension UIColor {
 
 /// Krem masaüstü (bütün ekranı kaplar)
 struct OSWallpaper: View {
+    /// Dükkândan alınan duvar kâğıdı (KREM ücretsiz)
+    @AppStorage(ShopChoice.key("duvar")) var choice = "duvar.krem"
+
     var body: some View {
-        Image(uiImage: OSTiles.wallpaper)
-            .resizable(resizingMode: .tile)
-            .interpolation(.none)
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
+        let _ = choice
+        let id = ShopChoice.current("duvar")
+        if id == "duvar.krem" || id.isEmpty {
+            Image(uiImage: OSTiles.wallpaper)
+                .resizable(resizingMode: .tile)
+                .interpolation(.none)
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+        } else {
+            Image("Duvar-" + (ShopItems.item(id)?.key ?? "krem"))
+                .resizable(resizingMode: .tile)
+                .interpolation(.none)
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+        }
     }
 }
 

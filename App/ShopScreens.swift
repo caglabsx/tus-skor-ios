@@ -7,6 +7,8 @@ struct ShopScreen: View {
     @EnvironmentObject var engine: StopwatchEngine
     let onBack: () -> Void
     let onThemes: () -> Void
+    /// Diğer bölümler (ortam sesleri, profil simgeleri...)
+    let onCategory: (String) -> Void
     let onDialog: (AppDialog) -> Void
 
     var body: some View {
@@ -116,6 +118,8 @@ struct ShopScreen: View {
         return Button {
             if cat.id == "temalar" {
                 onThemes()
+            } else {
+                onCategory(cat.id)
             }
         } label: {
             HStack(spacing: 8) {
@@ -368,12 +372,18 @@ struct BuyDialog: View {
 
     var body: some View {
         let t = ShopCatalog.theme(shopID: itemID)
-        let price = t?.price ?? 0
+        let it = ShopItems.item(itemID)
+        let price = t?.price ?? it?.price ?? 0
         let balance = engine.shopBalance(at: Date())
         VStack(spacing: 16) {
             VStack(spacing: 10) {
-                ShadowText(text: t?.name ?? "", size: 14, color: Pal.yellow, shadow: Pal.red, offset: 2)
+                ShadowText(text: t?.name ?? it?.name ?? "", size: 14, color: Pal.yellow, shadow: Pal.red, offset: 2)
                 ShadowText(text: "ALINSIN MI?", size: 14, color: Pal.yellow, shadow: Pal.red, offset: 2)
+            }
+            if t == nil, let it = it {
+                ShopItemPreview(item: it, look: .arcade, side: 72)
+                    .background(Color(rgb: 0x05050e))
+                    .overlay(Rectangle().strokeBorder(Pal.boxLine, lineWidth: 2))
             }
             if let t {
                 Image(t.image)

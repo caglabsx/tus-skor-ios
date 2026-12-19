@@ -57,9 +57,11 @@ enum PhotoSaver {
         case saved, denied, failed
     }
 
-    static func save(png: Data) async -> Outcome {
+    static func save(png original: Data) async -> Outcome {
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard status == .authorized || status == .limited else { return .denied }
+        // Dükkândan alınan POLAROİD çerçeve
+        let png = await PolaroidFrame.prepare(original)
         do {
             try await PHPhotoLibrary.shared().performChanges {
                 PHAssetCreationRequest.forAsset().addResource(with: .photo, data: png, options: nil)

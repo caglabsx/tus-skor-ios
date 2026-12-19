@@ -121,6 +121,12 @@ struct OSCalendarView: View {
             } label: {
                 OSCalendarCell(day: d, total: total, izin: izin, empty: empty, isToday: key == today,
                                isHi: total >= 60 && total == hi)
+                    .overlay(alignment: .topTrailing) {
+                        if let st = engine.sticker(key) {
+                            StickerView(id: st, unit: 0.75)
+                                .padding(2)
+                        }
+                    }
             }
             .buttonStyle(.plain)
             .accessibilityLabel(cellLabel(key, total: total, izin: izin, empty: empty))
@@ -275,8 +281,24 @@ struct OSDayView: View {
         let running = engine.phase == .running
 
         return VStack(alignment: .leading, spacing: 0) {
-            OSCheckbox(label: "İzin günü", on: izin) {
-                engine.setIzin(key, !izin)
+            HStack(spacing: 8) {
+                OSCheckbox(label: "İzin günü", on: izin) {
+                    engine.setIzin(key, !izin)
+                }
+                Spacer(minLength: 4)
+                Button {
+                    onDialog(.sticker(key))
+                } label: {
+                    HStack(spacing: 6) {
+                        if let st = engine.sticker(key) {
+                            StickerView(id: st, unit: 1)
+                        }
+                        Text("Çıkartma…")
+                            .font(OSPal.text(22))
+                    }
+                }
+                .buttonStyle(OSButtonStyle(isDefault: false))
+                .frame(height: 36)
             }
             .padding(.leading, 4)
             .padding(.top, 6)

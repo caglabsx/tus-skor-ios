@@ -35,6 +35,8 @@ struct RootView: View {
     @State private var settingsOpen = false
     @State private var rekorPage: RekorPage?
     @State private var weekPage: String?
+    /// Dükkânda açık bölüm (ortam sesleri, profil simgeleri...)
+    @State private var shopCategory = "ortam"
     @State private var dialog: AppDialog?
     @State private var keyboardUp = false
     @AppStorage(SettingsKey.theme) private var themeRaw = AppTheme.arcade.rawValue
@@ -202,9 +204,13 @@ struct RootView: View {
         } else if rekorPage == .done {
             UzayDoneView(onBack: { rekorPage = nil }, onDialog: showDialog)
         } else if rekorPage == .shop {
-            UzayShopView(onBack: { rekorPage = nil }, onThemes: { rekorPage = .shopThemes }, onDialog: showDialog)
+            UzayShopView(onBack: { rekorPage = nil }, onThemes: { rekorPage = .shopThemes }, onCategory: openShopCategory,
+                         onDialog: showDialog)
         } else if rekorPage == .shopThemes {
             UzayShopThemesView(onBack: { rekorPage = .shop }, onDialog: showDialog)
+        } else if rekorPage == .shopItems {
+            UzayShopItemsView(category: shopCategory, onBack: { rekorPage = .shop }, onDialog: showDialog)
+                .id(shopCategory)
         } else {
             UzayRecordsView(onOpenDay: { key in
                 day = DayRoute(key: key, from: .rekor)
@@ -268,6 +274,8 @@ struct RootView: View {
             UzayReminderAskDialog(onClose: closeDialog)
         case .reminderBlocked:
             UzayReminderBlockedDialog(onClose: closeDialog)
+        case .sticker(let key):
+            UzayStickerDialog(dayKey: key, onClose: closeDialog)
         }
     }
 
@@ -359,11 +367,17 @@ struct RootView: View {
                 }
             } else if rekorPage == .shop {
                 OSWindow(title: "DÜKKAN", icon: .osBag, onClose: { rekorPage = nil }) {
-                    OSShopView(onThemes: { rekorPage = .shopThemes }, onDialog: showDialog)
+                    OSShopView(onThemes: { rekorPage = .shopThemes }, onCategory: openShopCategory, onDialog: showDialog)
                 }
             } else if rekorPage == .shopThemes {
                 OSWindow(title: "TEMALAR", icon: .osBag, onClose: { rekorPage = .shop }) {
                     OSShopThemesView(onDialog: showDialog)
+                }
+            } else if rekorPage == .shopItems {
+                OSWindow(title: ShopCatalog.category(shopCategory)?.name ?? "DÜKKAN", icon: .osBag,
+                         onClose: { rekorPage = .shop }) {
+                    OSShopItemsView(category: shopCategory, onDialog: showDialog)
+                        .id(shopCategory)
                 }
             } else {
                 OSWindow(title: "REKOR", icon: .osTrophy, onClose: { selectTab(.saat) }) {
@@ -438,6 +452,8 @@ struct RootView: View {
             OSReminderAskDialog(onClose: closeDialog)
         case .reminderBlocked:
             OSReminderBlockedDialog(onClose: closeDialog)
+        case .sticker(let key):
+            OSStickerDialog(dayKey: key, onClose: closeDialog)
         }
     }
 
@@ -484,9 +500,13 @@ struct RootView: View {
             } else if rekorPage == .done {
                 DoneScreen(onBack: { rekorPage = nil }, onDialog: showDialog)
             } else if rekorPage == .shop {
-                ShopScreen(onBack: { rekorPage = nil }, onThemes: { rekorPage = .shopThemes }, onDialog: showDialog)
+                ShopScreen(onBack: { rekorPage = nil }, onThemes: { rekorPage = .shopThemes }, onCategory: openShopCategory,
+                           onDialog: showDialog)
             } else if rekorPage == .shopThemes {
                 ShopThemesScreen(onBack: { rekorPage = .shop }, onDialog: showDialog)
+            } else if rekorPage == .shopItems {
+                ShopItemsScreen(category: shopCategory, onBack: { rekorPage = .shop }, onDialog: showDialog)
+                    .id(shopCategory)
             } else {
                 RecordsScreen(onOpenDay: { key in
                     day = DayRoute(key: key, from: .rekor)
@@ -546,6 +566,8 @@ struct RootView: View {
             ReminderAskDialog(onClose: closeDialog)
         case .reminderBlocked:
             ReminderBlockedDialog(onClose: closeDialog)
+        case .sticker(let key):
+            StickerDialog(dayKey: key, onClose: closeDialog)
         }
     }
 
@@ -606,6 +628,12 @@ struct RootView: View {
     private func openMap() {
         selectTab(.rekor)
         rekorPage = .harita
+    }
+
+    /// Dükkânın bir bölümü
+    private func openShopCategory(_ id: String) {
+        shopCategory = id
+        rekorPage = .shopItems
     }
 
     /// KİLİTLİ TEMA penceresindeki DÜKKANA GİT: dükkânın temalar sayfası

@@ -8,6 +8,7 @@ struct UzayShopView: View {
     @EnvironmentObject var engine: StopwatchEngine
     let onBack: () -> Void
     let onThemes: () -> Void
+    let onCategory: (String) -> Void
     let onDialog: (AppDialog) -> Void
 
     var body: some View {
@@ -100,9 +101,11 @@ struct UzayShopView: View {
             spoken = "\(cat.osName), yakında"
         }
         return Button {
+            Feedback.shared.tap()
             if cat.id == "temalar" {
-                Feedback.shared.tap()
                 onThemes()
+            } else {
+                onCategory(cat.id)
             }
         } label: {
             HStack(spacing: 0) {
@@ -377,9 +380,14 @@ struct UzayBuyDialog: View {
 
     var body: some View {
         let t = ShopCatalog.theme(shopID: itemID)
-        let price = t?.price ?? 0
+        let it = ShopItems.item(itemID)
+        let price = t?.price ?? it?.price ?? 0
         let balance = engine.shopBalance(at: Date())
         VStack(spacing: 12) {
+            if t == nil, let it = it {
+                ShopItemPreview(item: it, look: .uzay, side: 44)
+                    .overlay(Rectangle().strokeBorder(UzayPal.line, lineWidth: 0.67))
+            }
             if let t = t {
                 Image(t.image)
                     .resizable()
@@ -391,8 +399,9 @@ struct UzayBuyDialog: View {
                     .accessibilityHidden(true)
             }
             VStack(spacing: 4) {
-                UzayDialogTitle(text: "\(t?.name ?? "") ALINSIN MI?")
-                UzayDialogLine(text: "TEMA", color: UzayPal.dim, size: 10.67)
+                UzayDialogTitle(text: "\(t?.name ?? it?.name ?? "") ALINSIN MI?")
+                UzayDialogLine(text: t != nil ? "TEMA" : (ShopCatalog.category(it?.cat ?? "")?.name ?? ""), color: UzayPal.dim,
+                               size: 10.67)
             }
             VStack(spacing: 8) {
                 UzayLeader(label: "FİYAT", value: "\(price) PUAN")

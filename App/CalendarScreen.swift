@@ -121,6 +121,12 @@ struct CalendarScreen: View {
             } label: {
                 CalendarCell(day: d, total: total, izin: izin, empty: empty, isToday: key == today,
                              isHi: total >= 60 && total == hi, height: height)
+                    .overlay(alignment: .topTrailing) {
+                        if let st = engine.sticker(key) {
+                            StickerView(id: st, unit: 0.75)
+                                .padding(2)
+                        }
+                    }
             }
             .buttonStyle(.plain)
             .accessibilityLabel(cellLabel(key, total: total, izin: izin, empty: empty))

@@ -83,16 +83,20 @@ struct OSCursorLayer: View {
     }
 }
 
-/// Ok ve kareli gölgesi; çizimin sol üst köşesi okun ucu
+/// İmleç ve kareli gölgesi; çizimin sol üst köşesi imlecin ucu. Dükkândan KALEM ya da EL seçilebilir.
 struct OSArrowCursor: View {
     static let unit: CGFloat = 2
-    static let size = CGSize(width: 12 * unit + 2 * unit, height: 18 * unit + 2 * unit)
+    /// En büyük imlecin (16x18) gölgesiyle boyu
+    static let size = CGSize(width: 16 * unit + 2 * unit, height: 18 * unit + 2 * unit)
+    @AppStorage(ShopChoice.key("imlec")) var choice = "imlec.ok"
 
     var body: some View {
+        let _ = choice
+        let s = OSCursorChoice.sprite(ShopChoice.current("imlec"))
         ZStack(alignment: .topLeading) {
-            PixelArt(sprite: .osCursorShadow, unit: Self.unit)
+            PixelArt(sprite: s.shadow, unit: Self.unit)
                 .offset(x: 2 * Self.unit, y: 2 * Self.unit)
-            PixelArt(sprite: .osCursor, unit: Self.unit)
+            PixelArt(sprite: s.cursor, unit: Self.unit)
         }
         .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)
     }

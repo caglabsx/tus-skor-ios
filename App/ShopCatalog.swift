@@ -53,26 +53,33 @@ enum ShopCatalog {
 
     static let categories: [Category] = [
         Category(id: "temalar", icon: "monitor", name: "TEMALAR", osName: "Temalar", price: "300+", total: 3, open: true),
-        Category(id: "ortam", icon: "rain", name: "ORTAM SESLERİ", osName: "Ortam sesleri", price: "150", total: 5, open: false),
-        Category(id: "ses", icon: "speaker", name: "SES PAKETLERİ", osName: "Ses paketleri", price: "150", total: 3, open: false),
+        Category(id: "ortam", icon: "rain", name: "ORTAM SESLERİ", osName: "Ortam sesleri", price: "150",
+                 total: ShopItems.total("ortam"), open: true),
+        Category(id: "ses", icon: "speaker", name: "SES PAKETLERİ", osName: "Ses paketleri", price: "150",
+                 total: ShopItems.total("ses"), open: true),
         Category(id: "simge", icon: "tile", name: "UYGULAMA SİMGELERİ", osName: "Uygulama simgeleri", price: "200",
-                 total: 3, open: false),
-        Category(id: "rakam", icon: "digit", name: "RAKAM STİLLERİ", osName: "Rakam stilleri", price: "100", total: 3, open: false),
-        Category(id: "profil", icon: "person", name: "PROFİL SİMGELERİ", osName: "Profil simgeleri", price: "50", total: 16,
-                 open: false),
+                 total: ShopItems.total("simge"), open: true),
+        Category(id: "rakam", icon: "digit", name: "RAKAM STİLLERİ", osName: "Rakam stilleri", price: "100",
+                 total: ShopItems.total("rakam"), open: true),
+        Category(id: "profil", icon: "person", name: "PROFİL SİMGELERİ", osName: "Profil simgeleri", price: "50",
+                 total: ShopItems.total("profil"), open: true),
         Category(id: "cerceve", icon: "frame", name: "PROFİL ÇERÇEVELERİ", osName: "Profil çerçeveleri", price: "100",
-                 total: 11, open: false),
-        Category(id: "unvan", icon: "crown", name: "GRUP UNVANLARI", osName: "Grup unvanları", price: "50", total: 10,
-                 open: false),
-        Category(id: "bayrak", icon: "flag", name: "GRUP BAYRAKLARI", osName: "Grup bayrakları", price: "100", total: 4,
-                 open: false),
+                 total: ShopItems.total("cerceve"), open: true),
+        Category(id: "unvan", icon: "crown", name: "GRUP UNVANLARI", osName: "Grup unvanları", price: "50",
+                 total: ShopItems.total("unvan"), open: true),
+        Category(id: "bayrak", icon: "flag", name: "GRUP BAYRAKLARI", osName: "Grup bayrakları", price: "100",
+                 total: ShopItems.total("bayrak"), open: true),
         Category(id: "paylasim", icon: "share", name: "PAYLAŞIM ÇERÇEVELERİ", osName: "Paylaşım çerçeveleri", price: "100",
-                 total: 1, open: false),
+                 total: ShopItems.total("paylasim"), open: true),
         Category(id: "cikartma", icon: "star", name: "TAKVİM ÇIKARTMALARI", osName: "Takvim çıkartmaları", price: "50",
-                 total: 4, open: false),
+                 total: ShopItems.total("cikartma"), open: true),
         Category(id: "osEkleri", icon: "cursor", name: "CHRONIE OS EKLERİ", osName: "Chronie OS ekleri", price: "50+",
-                 total: 12, open: false),
+                 total: ShopItems.total("osEkleri"), open: true),
     ]
+
+    static func category(_ id: String) -> Category? {
+        categories.first { $0.id == id }
+    }
 
     /// Bölümde sahip olunanlar (ücretsizler dahil)
     @MainActor
@@ -81,7 +88,7 @@ enum ShopCatalog {
         case "temalar":
             return themes.filter { t in t.shopID.map { engine.owns($0) } ?? true }.count
         default:
-            return 0
+            return ShopItems.items(cat.id).filter { !$0.none && ($0.free || engine.owns($0.id)) }.count
         }
     }
 
@@ -89,6 +96,9 @@ enum ShopCatalog {
     static func spoken(_ id: String) -> String {
         if let t = theme(shopID: id) {
             return "\(t.osName) teması"
+        }
+        if let it = ShopItems.item(id) {
+            return it.osName
         }
         return id
     }

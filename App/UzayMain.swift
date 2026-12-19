@@ -248,9 +248,15 @@ struct UzayCRT: View {
                 .uzayGlow(glow, radius: 3)
                 .frame(width: r.width * 0.84)
                 .position(x: r.midX, y: r.minY + r.height * 0.24)
-            UzaySegmentTime(text: time, color: digit)
-                .frame(width: r.width * 0.84, height: 34)
-                .position(x: r.midX, y: r.minY + r.height * 0.61)
+            Group {
+                if let style = DigitStyle.current {
+                    DigitStyleView(text: time, style: style, look: .uzay, color: digit)
+                } else {
+                    UzaySegmentTime(text: time, color: digit)
+                }
+            }
+            .frame(width: r.width * 0.84, height: 34)
+            .position(x: r.midX, y: r.minY + r.height * 0.61)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title), \(time)")

@@ -131,6 +131,10 @@ struct GroupBoard {
         let live: Bool
         let crown: Bool
         let me: Bool
+        /// Profil simgesi, çerçevesi ve grup unvanı (dükkândan)
+        var icon: String? = nil
+        var frame: String? = nil
+        var title: String? = nil
     }
 
     let rows: [Row]
@@ -158,6 +162,9 @@ struct GroupBoard {
             let lastWeek: Int
             let live: Bool
             let me: Bool
+            var icon: String? = nil
+            var frame: String? = nil
+            var title: String? = nil
         }
         var entries: [Entry] = []
         let members = snapshot?.members ?? []
@@ -172,13 +179,15 @@ struct GroupBoard {
             let total = (weekly ? weekSum : daySum) + live
             let previous = lastWeek.reduce(0) { $0 + (d[$1] ?? 0) }
             entries.append(Entry(id: member.id, name: member.payload.n, seconds: total, lastWeek: previous,
-                                 live: member.liveStart(at: now) != nil, me: false))
+                                 live: member.liveStart(at: now) != nil, me: false, icon: member.payload.i,
+                                 frame: member.payload.f, title: member.payload.u))
         }
         let myWeek = week.reduce(0) { $0 + (mine[$1] ?? 0) }
         let myDay = mine[today] ?? 0
         let myPrevious = lastWeek.reduce(0) { $0 + (mine[$1] ?? 0) }
         entries.append(Entry(id: m.member, name: m.player, seconds: weekly ? myWeek : myDay, lastWeek: myPrevious,
-                             live: myLive, me: true))
+                             live: myLive, me: true, icon: ShopChoice.currentKey("profil"),
+                             frame: ShopChoice.currentKey("cerceve"), title: ShopChoice.currentKey("unvan")))
 
         let crownID = entries.filter { $0.lastWeek >= 60 }.max { $0.lastWeek < $1.lastWeek }?.id
         let sorted = entries.sorted {
@@ -186,7 +195,10 @@ struct GroupBoard {
             if $0.me != $1.me { return $0.me }
             return $0.name < $1.name
         }
-        rows = sorted.map { Row(id: $0.id, name: $0.name, seconds: $0.seconds, live: $0.live, crown: $0.id == crownID, me: $0.me) }
+        rows = sorted.map {
+            Row(id: $0.id, name: $0.name, seconds: $0.seconds, live: $0.live, crown: $0.id == crownID, me: $0.me,
+                icon: $0.icon, frame: $0.frame, title: $0.title)
+        }
         let i = sorted.firstIndex { $0.me } ?? 0
         rank = i + 1
         leader = i == 0
@@ -272,7 +284,10 @@ struct GroupRankScreen: View {
                     .accessibilityLabel("Önceki grup")
                 Spacer(minLength: 8)
                 VStack(spacing: 8) {
-                    ShadowText(text: snap?.name ?? membership.name, size: 14, color: Pal.yellow, shadow: Pal.red, offset: 2)
+                    HStack(spacing: 8) {
+                        FlagView(key: snap?.flag, unit: 1.5)
+                        ShadowText(text: snap?.name ?? membership.name, size: 14, color: Pal.yellow, shadow: Pal.red, offset: 2)
+                    }
                     Text(verbatim: "\(board.rows.count) OYUNCU · GRUP \(index + 1)/\(count)")
                         .font(.pixel(8))
                         .foregroundColor(Pal.grey)
@@ -365,21 +380,27 @@ struct GroupRankScreen: View {
         return HStack(spacing: 8) {
             Text(verbatim: GroupBoard.ordinal(i + 1))
                 .foregroundColor(c)
-                .frame(width: 52, alignment: .leading)
-            HStack(spacing: 8) {
-                Text(verbatim: row.name)
-                    .foregroundColor(row.me ? Pal.yellow : .white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                if row.crown {
-                    PixelArt(sprite: .crown, unit: 2, tint: Pal.yellow)
-                        .accessibilityLabel("geçen haftanın birincisi")
+                .frame(width: 44, alignment: .leading)
+            AvatarView(icon: row.icon, frame: row.frame, unit: 4.0 / 3.0)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 8) {
+                    Text(verbatim: row.name)
+                        .foregroundColor(row.me ? Pal.yellow : .white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    if row.crown {
+                        PixelArt(sprite: .crown, unit: 2, tint: Pal.yellow)
+                            .accessibilityLabel("geçen haftanın birincisi")
+                    }
+                    if row.live {
+                        LiveDot()
+                    }
+                    if row.me {
+                        MeTag()
+                    }
                 }
-                if row.live {
-                    LiveDot()
-                }
-                if row.me {
-                    MeTag()
+                if row.title != nil {
+                    TitleTag(key: row.title)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -388,8 +409,9 @@ struct GroupRankScreen: View {
                 .fixedSize()
         }
         .font(.pixel(10))
-        .padding(.horizontal, 12)
-        .frame(height: 40)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .frame(minHeight: 44)
         .background(row.me ? Pal.yellow.opacity(0.08) : Color.clear)
         .overlay(Rectangle().strokeBorder(row.me ? Pal.yellow : Color.clear, lineWidth: 2))
         .accessibilityElement(children: .combine)

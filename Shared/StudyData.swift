@@ -20,6 +20,8 @@ struct StudySession: Codable, Identifiable, Equatable {
 struct DayInfo: Codable, Equatable {
     var note: String?
     var izin: Bool?
+    /// Takvim çıkartması ("tip-2"); dükkândan (1.2)
+    var st: String? = nil
 }
 
 /// Süren kronometre: [başlangıç, bitiş] parçaları (milisaniye). Son parçanın bitişi boşsa kronometre çalışıyor.

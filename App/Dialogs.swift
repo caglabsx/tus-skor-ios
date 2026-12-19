@@ -32,6 +32,8 @@ enum AppDialog: Identifiable {
     case reminderAsk
     /// Bildirimler iPhone ayarlarında kapalı
     case reminderBlocked
+    /// Gün sayfası: takvim çıkartması seç (gün)
+    case sticker(String)
 
     var id: String {
         switch self {
@@ -58,6 +60,7 @@ enum AppDialog: Identifiable {
         case .appUpdate(let info): return "appUpdate-" + info.version
         case .reminderAsk: return "reminderAsk"
         case .reminderBlocked: return "reminderBlocked"
+        case .sticker(let key): return "sticker-" + key
         }
     }
 

@@ -247,7 +247,7 @@ struct UzayGroupRankView: View {
         let crown = board.rows.contains { $0.crown }
         let status = Self.status(loaded: snap != nil, offline: groups.offline)
         return VStack(spacing: 0) {
-            nameRow(name)
+            nameRow(name, flag: snap?.flag)
             segments
                 .padding(.top, 7.33)
             statBoxes(board)
@@ -293,19 +293,22 @@ struct UzayGroupRankView: View {
     }
 
     /// "◀ TUS EKİBİ ▶": birden çok grup varsa oklarla geçilir
-    private func nameRow(_ name: String) -> some View {
+    private func nameRow(_ name: String, flag: String?) -> some View {
         HStack(spacing: 0) {
             arrow(left: true, enabled: index > 0) {
                 onMove(-1)
             }
             .accessibilityLabel("Önceki grup")
-            Text(verbatim: name)
-                .font(.pixel(13.33))
-                .foregroundColor(UzayPal.bright)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .uzayGlow(radius: 2.5)
-                .frame(maxWidth: .infinity)
+            HStack(spacing: 4) {
+                FlagView(key: flag, unit: 1, look: .uzay)
+                Text(verbatim: name)
+                    .font(.pixel(13.33))
+                    .foregroundColor(UzayPal.bright)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .uzayGlow(radius: 2.5)
+            }
+            .frame(maxWidth: .infinity)
                 .accessibilityLabel(count > 1 ? "\(name), grup \(index + 1) / \(count)" : name)
                 .accessibilityAddTraits(.isHeader)
             arrow(left: false, enabled: index < count - 1) {
@@ -448,7 +451,7 @@ struct UzayFleetRow: View {
 
     var body: some View {
         let w = UzayM.w
-        let tx0: CGFloat = 100
+        let tx0: CGFloat = 106
         let tx1: CGFloat = w - 46.67
         let fraction: CGFloat = lead > 0 ? min(1, max(0, CGFloat(row.seconds) / CGFloat(lead))) : 0
         let nose = tx0 + 40 + (tx1 - tx0 - 40) * fraction
@@ -457,25 +460,27 @@ struct UzayFleetRow: View {
             if row.me {
                 Rectangle()
                     .strokeBorder(UzayPal.dim, lineWidth: 0.67)
-                    .frame(width: w - 5.33, height: 24)
+                    .frame(width: w - 5.33, height: 30)
                     .offset(x: 2.67, y: 2)
             }
             UzayDots(color: UzayPal.faint, dot: 1.33, step: 4)
                 .frame(width: tx1 - tx0)
-                .offset(x: tx0, y: 13.33)
+                .offset(x: tx0, y: 16.33)
             rankMark
+            AvatarView(icon: row.icon, frame: row.frame, unit: 0.75, look: .uzay)
+                .offset(x: 20, y: 8)
             nameLine
-                .frame(width: 76, height: 28, alignment: .leading)
-                .offset(x: 23.33)
-            UzayShipMark(sprite: sprite, unit: 2, nose: nose, y: 14)
+                .frame(width: 64, height: 34, alignment: .leading)
+                .offset(x: 41.33)
+            UzayShipMark(sprite: sprite, unit: 2, nose: nose, y: 17)
             Text(verbatim: TimeText.hmShort(row.seconds))
                 .font(UzayPal.vt(14.67))
                 .foregroundColor(UzayPal.bright)
                 .lineLimit(1)
                 .frame(width: 44, alignment: .trailing)
-                .position(x: w - 29.33, y: 14)
+                .position(x: w - 29.33, y: 17)
         }
-        .frame(width: w, height: 28, alignment: .topLeading)
+        .frame(width: w, height: 34, alignment: .topLeading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
     }
@@ -483,31 +488,37 @@ struct UzayFleetRow: View {
     @ViewBuilder
     private var rankMark: some View {
         if rank == 0 {
-            PixelArt(sprite: .uzayCrown, unit: 1.6667)
-                .offset(x: 6.67, y: 10.67)
+            PixelArt(sprite: .uzayCrown, unit: 1.3333)
+                .offset(x: 5.33, y: 14.33)
         } else {
             Text(verbatim: "\(rank + 1)")
                 .font(UzayPal.vt(13.33))
                 .foregroundColor(UzayPal.dim)
                 .frame(width: 18)
-                .position(x: 12, y: 14)
+                .position(x: 10.67, y: 17)
         }
     }
 
     private var nameLine: some View {
-        HStack(spacing: 4) {
-            Text(verbatim: row.name)
-                .font(UzayPal.vt(13.33))
-                .foregroundColor(row.me ? UzayPal.bright : UzayPal.text)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            if row.crown {
-                UzayStar()
-                    .fill(UzayPal.amber)
-                    .frame(width: 7.33, height: 7.33)
+        VStack(alignment: .leading, spacing: 1.33) {
+            HStack(spacing: 3) {
+                Text(verbatim: row.name)
+                    .font(UzayPal.vt(13.33))
+                    .foregroundColor(row.me ? UzayPal.bright : UzayPal.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                if row.crown {
+                    UzayStar()
+                        .fill(UzayPal.amber)
+                        .frame(width: 7.33, height: 7.33)
+                }
+                if row.me {
+                    UzayTag(text: "SEN", color: UzayPal.fill3)
+                }
             }
-            if row.me {
-                UzayTag(text: "SEN", color: UzayPal.fill3)
+            if row.title != nil {
+                TitleTag(key: row.title, look: .uzay)
+                    .minimumScaleFactor(0.6)
             }
         }
     }

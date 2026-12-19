@@ -84,6 +84,8 @@ struct GroupInfoPayload: Codable {
     var n: String
     /// Kurucunun oyuncu adı
     var o: String
+    /// Grup bayrağı ("yildiz"); kurucu dükkândan seçer (1.2)
+    var b: String? = nil
 }
 
 /// Şifreli oyuncu bilgisi
@@ -96,9 +98,13 @@ struct PlayerPayload: Codable, Equatable {
     var s: Double?
     /// Yazıldığı an (milisaniye)
     var t: Double
+    /// Profil simgesi ("baykus"), çerçevesi ("altin") ve grup unvanı ("gece-kusu"); dükkândan (1.2)
+    var i: String? = nil
+    var f: String? = nil
+    var u: String? = nil
 
     func sameContent(_ o: PlayerPayload) -> Bool {
-        n == o.n && d == o.d && s == o.s
+        n == o.n && d == o.d && s == o.s && i == o.i && f == o.f && u == o.u
     }
 
     /// Başkasının adı uygunsuz ad süzgecinden geçmezse yıldızla gösterilir.
@@ -194,6 +200,8 @@ final class GroupSync: ObservableObject {
         let founderName: String
         let members: [Member]
         let fetched: Date
+        /// Grup bayrağı (kurucunun seçtiği)
+        var flag: String? = nil
     }
 
     struct Invite: Equatable {
@@ -349,7 +357,9 @@ final class GroupSync: ObservableObject {
                 totals[k, default: 0] += Int(part.ms / 1000)
             }
         }
-        return PlayerPayload(n: player, d: totals.filter { $0.value > 0 }, s: start, t: now.ms)
+        return PlayerPayload(n: player, d: totals.filter { $0.value > 0 }, s: start, t: now.ms,
+                             i: ShopChoice.currentKey("profil"), f: ShopChoice.currentKey("cerceve"),
+                             u: ShopChoice.currentKey("unvan"))
     }
 
     private func memberRecord(_ m: GroupMembership, payload p: PlayerPayload) throws -> CKRecord {
@@ -466,7 +476,7 @@ final class GroupSync: ObservableObject {
             }
             let name = NameFilter.shown(info?.n ?? m.name)
             let snap = Snapshot(id: gid, name: name, founderName: NameFilter.shown(info?.o ?? ""), members: members,
-                                fetched: Date())
+                                fetched: Date(), flag: info?.b)
             snapshots[gid] = snap
             if name != m.name {
                 engine.updateGroup(gid) { $0.name = name }
@@ -505,7 +515,7 @@ final class GroupSync: ObservableObject {
         let m = GroupMembership(id: gid, key: keyText, member: gid + "-" + GroupCrypto.randomHex(6), name: name,
                                 player: player, owner: true, joined: Date().ms, live: nil)
         let group = CKRecord(recordType: "Grup", recordID: CKRecord.ID(recordName: gid))
-        group["box"] = try GroupCrypto.seal(GroupInfoPayload(n: name, o: player), key: key)
+        group["box"] = try GroupCrypto.seal(GroupInfoPayload(n: name, o: player, b: ShopChoice.currentKey("bayrak")), key: key)
         let p = payload(player: player, live: true)
         let member = try memberRecord(m, payload: p)
         do {
@@ -670,13 +680,21 @@ final class GroupSync: ObservableObject {
         guard let m = memberships.first(where: { $0.id == gid }), let key = GroupCrypto.key(m.key) else { return }
         do {
             let record = try await db.record(for: CKRecord.ID(recordName: gid))
-            record["box"] = try GroupCrypto.seal(GroupInfoPayload(n: name, o: m.player), key: key)
+            record["box"] = try GroupCrypto.seal(GroupInfoPayload(n: name, o: m.player, b: ShopChoice.currentKey("bayrak")),
+                                                 key: key)
             _ = try await db.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys, atomically: false)
         } catch {
             throw GroupError.from(error)
         }
         engine.updateGroup(gid) { $0.name = name }
         await refresh(gid)
+    }
+
+    /// Dükkânda bayrak seçilince: kurduğun grupların bayrağı değişir
+    func applyFlag() async {
+        for m in memberships where m.owner {
+            try? await renameGroup(m.id, to: m.name)
+        }
     }
 
     /// Bu gruptaki oyuncu adını değiştir

@@ -162,6 +162,12 @@ struct UzayCalendarView: View {
             } label: {
                 UzayDayCell(day: d, total: total, izin: izin, future: false, isToday: key == today,
                             isHi: total >= 60 && total == hi)
+                    .overlay(alignment: .topTrailing) {
+                        if let st = engine.sticker(key), let s = ShopArt.stickers[st] {
+                            PixelArt(sprite: s.phosphor(), unit: 0.6667)
+                                .padding(1.33)
+                        }
+                    }
             }
             .buttonStyle(.plain)
             .accessibilityLabel(cellLabel(key, total: total, izin: izin))
@@ -335,6 +341,24 @@ struct UzayDayView: View {
                 Feedback.shared.tap()
             }
             .padding(.top, 8)
+            Button {
+                onDialog(.sticker(key))
+            } label: {
+                HStack(spacing: 6) {
+                    if let st = engine.sticker(key), let s = ShopArt.stickers[st] {
+                        PixelArt(sprite: s.phosphor(), unit: 0.8889)
+                    }
+                    Text(engine.sticker(key) == nil ? "ÇIKARTMA EKLE" : "ÇIKARTMAYI DEĞİŞTİR")
+                        .font(UzayPal.vt(12.67))
+                        .foregroundColor(UzayPal.text)
+                        .underline()
+                    Spacer(minLength: 0)
+                }
+                .padding(.leading, 8.67)
+                .frame(height: 22)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
             UzaySection(title: "OTURUMLAR", right: count > 0 ? "\(count) KAYIT" : nil)
                 .padding(.top, 8)
             if count == 0 {

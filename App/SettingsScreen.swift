@@ -227,6 +227,7 @@ enum AppLinks {
 struct SoundSettingsBox: View {
     @AppStorage(SettingsKey.sound) private var soundOn = true
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
+    @AppStorage(SettingsKey.ambient) private var ambientOn = false
 
     init() {}
 
@@ -252,6 +253,14 @@ struct SoundSettingsBox: View {
                 if hapticsOn {
                     Feedback.shared.tap()   // açınca örnek titreşim
                 }
+            }
+            Rectangle()
+                .fill(Pal.rowLine)
+                .frame(height: 2)
+            // Kronometre çalışırken dükkânda seçilen ortam sesi (YAĞMUR ücretsiz)
+            row("ORTAM SESİ", spoken: "Ortam sesi", on: ambientOn) {
+                ambientOn.toggle()
+                AmbientPlayer.shared.update()
             }
         }
         .frame(maxWidth: .infinity)

@@ -43,7 +43,23 @@ struct DayScreen: View {
                     engine.setIzin(key, !izin)
                 }
             }
-            ShadowText(text: DayFormat.long(key), size: 16, color: Pal.yellow, shadow: Pal.red, offset: 2)
+            HStack(spacing: 10) {
+                if let st = engine.sticker(key) {
+                    StickerView(id: st, unit: 1.5)
+                }
+                ShadowText(text: DayFormat.long(key), size: 16, color: Pal.yellow, shadow: Pal.red, offset: 2)
+            }
+            Button {
+                onDialog(.sticker(key))
+            } label: {
+                Text(engine.sticker(key) == nil ? "ÇIKARTMA EKLE" : "ÇIKARTMAYI DEĞİŞTİR")
+                    .font(.pixel(8))
+                    .foregroundColor(Pal.cyan)
+                    .underline()
+                    .frame(height: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
             ScoreBox(total: total, count: count, izin: izin, rank: rank)
             VStack(spacing: 6) {
                 HStack {

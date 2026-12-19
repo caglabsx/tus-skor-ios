@@ -36,6 +36,7 @@ targets:
         "CODE_SIGN_IDENTITY[sdk=iphoneos*]": "Apple Distribution"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIcon-OS AppIcon-Gece AppIcon-Neon"
     info:
       path: App/Info.plist
       properties:
@@ -44,6 +45,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: true
+        UIBackgroundModes: [audio]
         NSPhotoLibraryAddUsageDescription: "Paylaşım görsellerini Fotoğraflar'a kaydetmek için. Chronie fotoğraflarını göremez, yalnızca yenisini ekler."
         UIAppFonts: [ChroniePixel.ttf, ChronieMini.ttf, ChronieLCD.ttf, ChronieSeg.ttf, VT323-Regular.ttf]
         UILaunchScreen:
