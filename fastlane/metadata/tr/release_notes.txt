@@ -1,2 +1,7 @@
-- Kilit ekranındaki duraklat/başlat düğmesi artık her zaman kronometrenin gerçek durumunu gösteriyor. Face ID onayı iptal edildiğinde düğmenin ters kalması düzeltildi.
-- Ayarlar'a SIFIRLA bölümü eklendi: Tüm çalışma kayıtlarını silip sıfırdan başlayabilirsin.
+- Puan ve Ödül Dükkânı: Çalıştıkça puan kazan (1 saat = 10 puan). Puanlarınla tema, ortam sesi, ses paketi, uygulama simgesi, rakam stili, profil simgesi ve çerçevesi, grup unvanı ve bayrağı, polaroid çerçeve ve takvim çıkartmaları al. Para yok, reklam yok.
+- Yeni tema UZAY: Çalıştıkça gemin Dünya'dan Andromeda'ya yol alır. Kokpit, seyir defteri, telemetri ve filo ekranları; kilit ekranında kokpit paneli.
+- Chronie OS teması artık dükkânda.
+- Analiz: Hafta içi / hafta sonu karşılaştırması.
+- Sabah hatırlatması: Bir gün her zamankinin yarısından az çalışırsan ertesi sabah 09:00'da hatırlatır.
+- Ayarlar: Kilit ekranında göster seçeneği. Ortam sesi kronometre çalışırken telefon kilitliyken de çalar.
+- Yeni sürüm çıkınca uygulama haber verir.
