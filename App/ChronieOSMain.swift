@@ -144,7 +144,8 @@ struct OSStopwatchWindow: View {
         let info = Bundle.main.infoDictionary
         let v = info?["CFBundleShortVersionString"] as? String ?? "1.0"
         let b = info?["CFBundleVersion"] as? String ?? "1"
-        return "Sürüm \(v) (\(b)). TUS'a hazırlananlar için çalışma kronometresi. Chronie OS teması deneme aşamasında."
+        return "Sürüm \(v) (\(b)). TUS'a hazırlananlar için çalışma kronometresi. Çalıştıkça puan kazan, "
+            + "dükkândan yeni temalar al, gruplarda arkadaşlarınla yarış."
     }
 
     private func items(_ menu: OSMenu) -> [OSMenuItem] {
@@ -217,17 +218,9 @@ struct OSStopwatchWindow: View {
         return GeometryReader { geo in
             let unit = max(3, min(8, floor((geo.size.width - 28) / CGFloat(sprite.w))))
             ZStack(alignment: .topLeading) {
-                if let style = DigitStyle.current {
-                    DigitStyleView(text: text, style: style, look: .os)
-                        .padding(.horizontal, 14)
-                        .padding(.top, 24)
-                        .padding(.bottom, 12)
-                        .frame(width: geo.size.width, height: geo.size.height)
-                } else {
-                    PixelArt(sprite: sprite, unit: unit)
-                        .padding(.top, 10)
-                        .frame(width: geo.size.width, height: geo.size.height)
-                }
+                PixelArt(sprite: sprite, unit: unit)
+                    .padding(.top, 10)
+                    .frame(width: geo.size.width, height: geo.size.height)
                 Text(verbatim: "SÜRE")
                     .font(OSPal.text(20))
                     .foregroundColor(OSPal.inkDim)

@@ -43,23 +43,7 @@ struct DayScreen: View {
                     engine.setIzin(key, !izin)
                 }
             }
-            HStack(spacing: 10) {
-                if let st = engine.sticker(key) {
-                    StickerView(id: st, unit: 1.5)
-                }
-                ShadowText(text: DayFormat.long(key), size: 16, color: Pal.yellow, shadow: Pal.red, offset: 2)
-            }
-            Button {
-                onDialog(.sticker(key))
-            } label: {
-                Text(engine.sticker(key) == nil ? "ÇIKARTMA EKLE" : "ÇIKARTMAYI DEĞİŞTİR")
-                    .font(.pixel(8))
-                    .foregroundColor(Pal.cyan)
-                    .underline()
-                    .frame(height: 24)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+            ShadowText(text: DayFormat.long(key), size: 16, color: Pal.yellow, shadow: Pal.red, offset: 2)
             ScoreBox(total: total, count: count, izin: izin, rank: rank)
             VStack(spacing: 6) {
                 HStack {
@@ -279,7 +263,8 @@ struct LiveRow: View {
     }
 }
 
-/// Notlar: tek satırdan başlayıp uzayan yazı alanı. Klavyedeki "Bitti" notu kaydedip kapatır.
+/// Notlar: tek satırdan başlayıp uzayan, çok satırlı yazı alanı. Klavyedeki satır başı yeni satıra geçer;
+/// yazarken NOTLAR'ın yanında çıkan BİTTİ klavyeyi kapatır (not yazdıkça kaydedilir).
 struct NoteField: View {
     @EnvironmentObject var engine: StopwatchEngine
     let dayKey: String
@@ -288,16 +273,33 @@ struct NoteField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("NOTLAR")
-                .font(.pixel(8))
-                .foregroundColor(Pal.red)
+            HStack {
+                Text("NOTLAR")
+                    .font(.pixel(8))
+                    .foregroundColor(Pal.red)
+                Spacer()
+                if focused {
+                    Button {
+                        focused = false
+                    } label: {
+                        Text("BİTTİ")
+                            .font(.pixel(8))
+                            .foregroundColor(Pal.yellow)
+                            .frame(height: 24)
+                            .padding(.leading, 12)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Notu bitir, klavyeyi kapat")
+                }
+            }
+            .frame(height: 24)
             TextField("", text: $text, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.custom("VT323-Regular", fixedSize: 20))
                 .foregroundColor(Color(rgb: 0xe8e8ff))
                 .tint(Pal.yellow)
                 .lineLimit(1...12)
-                .submitLabel(.done)
                 .focused($focused)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
@@ -312,12 +314,6 @@ struct NoteField: View {
             text = engine.note(dayKey)
         }
         .onChange(of: text) { _, newValue in
-            if newValue.contains("\n") {
-                // Satır başı yerine "Bitti": klavye kapanır
-                text = newValue.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
-                focused = false
-                return
-            }
             if newValue.count > 2000 {
                 text = String(newValue.prefix(2000))
                 return

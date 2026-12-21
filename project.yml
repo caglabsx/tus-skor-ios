@@ -9,7 +9,7 @@ options:
 settings:
   base:
     DEVELOPMENT_TEAM: 4588ZM5757
-    MARKETING_VERSION: "1.2"
+    MARKETING_VERSION: "1.3"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1"
@@ -45,7 +45,6 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: true
-        UIBackgroundModes: [audio]
         NSPhotoLibraryAddUsageDescription: "Paylaşım görsellerini Fotoğraflar'a kaydetmek için. Chronie fotoğraflarını göremez, yalnızca yenisini ekler."
         UIAppFonts: [ChroniePixel.ttf, ChronieMini.ttf, ChronieLCD.ttf, ChronieSeg.ttf, VT323-Regular.ttf]
         UILaunchScreen:

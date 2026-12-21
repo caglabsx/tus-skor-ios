@@ -121,12 +121,6 @@ struct OSCalendarView: View {
             } label: {
                 OSCalendarCell(day: d, total: total, izin: izin, empty: empty, isToday: key == today,
                                isHi: total >= 60 && total == hi)
-                    .overlay(alignment: .topTrailing) {
-                        if let st = engine.sticker(key) {
-                            StickerView(id: st, unit: 0.75)
-                                .padding(2)
-                        }
-                    }
             }
             .buttonStyle(.plain)
             .accessibilityLabel(cellLabel(key, total: total, izin: izin, empty: empty))
@@ -281,24 +275,8 @@ struct OSDayView: View {
         let running = engine.phase == .running
 
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                OSCheckbox(label: "İzin günü", on: izin) {
-                    engine.setIzin(key, !izin)
-                }
-                Spacer(minLength: 4)
-                Button {
-                    onDialog(.sticker(key))
-                } label: {
-                    HStack(spacing: 6) {
-                        if let st = engine.sticker(key) {
-                            StickerView(id: st, unit: 1)
-                        }
-                        Text("Çıkartma…")
-                            .font(OSPal.text(22))
-                    }
-                }
-                .buttonStyle(OSButtonStyle(isDefault: false))
-                .frame(height: 36)
+            OSCheckbox(label: "İzin günü", on: izin) {
+                engine.setIzin(key, !izin)
             }
             .padding(.leading, 4)
             .padding(.top, 6)
@@ -481,13 +459,26 @@ struct OSNoteField: View {
     @FocusState var focused: Bool
 
     var body: some View {
+        VStack(alignment: .trailing, spacing: 6) {
+            field
+            if focused {
+                OSWideButton(icon: nil, title: "Bitti", height: 32) {
+                    focused = false
+                }
+                .frame(width: 110)
+                .accessibilityLabel("Notu bitir, klavyeyi kapat")
+            }
+        }
+    }
+
+    /// Çok satırlı: satır başı yeni satıra geçer, Bitti klavyeyi kapatır (not yazdıkça kaydedilir)
+    private var field: some View {
         TextField("Not ekle…", text: $text, axis: .vertical)
             .textFieldStyle(.plain)
             .font(OSPal.text(24))
             .foregroundColor(OSPal.navy)
             .tint(OSPal.navy)
             .lineLimit(2...12)
-            .submitLabel(.done)
             .focused($focused)
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
@@ -498,11 +489,6 @@ struct OSNoteField: View {
                 text = engine.note(dayKey)
             }
             .onChange(of: text) { _, newValue in
-                if newValue.contains("\n") {
-                    text = newValue.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
-                    focused = false
-                    return
-                }
                 if newValue.count > 2000 {
                     text = String(newValue.prefix(2000))
                     return

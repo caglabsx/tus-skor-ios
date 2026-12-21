@@ -11,8 +11,6 @@ struct ChronieApp: App {
         GroupSync.shared.start()
         // Sabah hatırlatması: kayıtlar değişince yeniden kurulur (GroupSync'ten sonra)
         MorningReminder.shared.start()
-        // Dükkân: kronometre başlayınca ortam sesi
-        ShopEffects.start()
         // Puan ve dükkân: 1.2 ilk açıldığında puanlar başlar, CHRONIE OS dükkâna geçer (bilgi penceresi bir kez)
         let started = StopwatchEngine.shared.prepareShop()
         UpdateNotes.prepare(engine: StopwatchEngine.shared, shopStarted: started)
@@ -44,13 +42,8 @@ struct ChronieApp: App {
                         Task { @MainActor in
                             await MorningReminder.shared.refresh()
                         }
-                        // Geri kilitlenen uygulama simgesi klasiğe döner; ortam sesi kronometreye uyar
+                        // Geri kilitlenen uygulama simgesi klasiğe döner
                         ShopEffects.check()
-                        AmbientPlayer.shared.update()
-                        // App Store'da yeni sürüm var mı (günde en fazla bir kez)
-                        Task { @MainActor in
-                            await AppUpdateCheck.shared.run()
-                        }
                     } else if newPhase == .background {
                         Task { @MainActor in
                             await groups.pushMine()

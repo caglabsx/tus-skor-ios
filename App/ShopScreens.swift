@@ -31,18 +31,6 @@ struct ShopScreen: View {
                     categoryList
                     if BuildKind.isTestFlight {
                         testButton
-                        Button {
-                            onDialog(.appUpdate(.sample))
-                        } label: {
-                            Text("YENİ SÜRÜM UYARISINI GÖSTER")
-                                .font(.pixel(8))
-                                .foregroundColor(Pal.grey)
-                                .underline()
-                                .frame(height: 36)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Yeni sürüm uyarısını göster. Yalnızca TestFlight'ta.")
                     }
                 }
                 .padding(.top, 2)

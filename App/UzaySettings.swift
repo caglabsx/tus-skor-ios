@@ -11,7 +11,6 @@ struct UzaySettingsView: View {
     @AppStorage(SettingsKey.haptics) var hapticsOn = true
     @AppStorage(SettingsKey.theme) var themeRaw = AppTheme.arcade.rawValue
     @AppStorage(SettingsKey.lockScreen) var lockOn = true
-    @AppStorage(SettingsKey.ambient) var ambientOn = false
     @ObservedObject var reminder = MorningReminder.shared
     @State var exporting = false
     @State var importing = false
@@ -52,10 +51,6 @@ struct UzaySettingsView: View {
                 if hapticsOn {
                     Feedback.shared.tap()   // açınca örnek titreşim
                 }
-            }
-            UzayCheck(label: "ORTAM SESİ", on: ambientOn) {
-                ambientOn.toggle()
-                AmbientPlayer.shared.update()
             }
             UzaySection(title: "BİLDİRİMLER")
                 .padding(.top, 12)
@@ -108,7 +103,7 @@ struct UzaySettingsView: View {
             themeRow(.uzay, label: "UZAY")
                 .padding(.top, 4)
             themeRow(.arcade, label: "ARCADE")
-            themeRow(.os, label: "CHRONİE OS")
+            themeRow(.os, label: "CHRONIE OS")
             UzaySection(title: "YEDEK")
                 .padding(.top, 12)
             UzayLeader(label: "SON YEDEK", value: last ?? "HENÜZ YOK")

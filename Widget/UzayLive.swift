@@ -1,6 +1,7 @@
 import ActivityKit
 import AppIntents
 import SwiftUI
+import UIKit
 import WidgetKit
 
 // UZAY: kilit ekranı ve Dynamic Island. Gemini'nin metal paneli: yeşil monitörde durum, 7 parçalı süre ve
@@ -73,14 +74,69 @@ extension View {
 
 // MARK: Kilit ekranı
 
-/// Kilit ekranı: panel kartın enine sığar (geniş telefonlarda yanlarda siyah kalır)
+/// Kilit ekranı: panel kartın enini doldurur. Kart panelden genişse (büyük iPhone'lar) monitörle düğme arasındaki
+/// metal şerit uzar; eskiden panel ortada kalır, sağında siyah boşluk görünürdü.
 struct UzayLockCard: View {
     let state: ChronieAttributes.ContentState
 
     var body: some View {
-        UzayPanelView(state: state)
-            .frame(maxHeight: 156)
-            .frame(maxWidth: .infinity)
+        Color.clear
+            .aspectRatio(UzayLive.panelW / UzayLive.panelH, contentMode: .fit)
+            .frame(maxWidth: .infinity, maxHeight: 156)
+            .overlay {
+                GeometryReader { g in
+                    UzayWidePanel(state: state, size: g.size)
+                }
+            }
+    }
+}
+
+/// Kartın enine göre uzayan panel
+struct UzayWidePanel: View {
+    let state: ChronieAttributes.ContentState
+    let size: CGSize
+
+    /// Uzayan şerit: monitörün yanındaki dikişle düğmenin çerçevesi arası (resmin eninin oranı)
+    static let stripFrom: CGFloat = 0.641
+    static let stripTo: CGFloat = 0.668
+
+    var body: some View {
+        let aspect = UzayLive.panelW / UzayLive.panelH
+        let h = min(size.height, size.width / aspect)
+        let natural = h * aspect
+        let extra = max(0, size.width - natural)
+        ZStack(alignment: .topLeading) {
+            if extra < 1 {
+                Image("UzayPanel")
+                    .resizable()
+                    .frame(width: natural, height: h)
+            } else {
+                HStack(spacing: 0) {
+                    part(0, Self.stripFrom, width: natural * Self.stripFrom, height: h)
+                    part(Self.stripFrom, Self.stripTo, width: natural * (Self.stripTo - Self.stripFrom) + extra, height: h)
+                    part(Self.stripTo, 1, width: natural * (1 - Self.stripTo), height: h)
+                }
+            }
+            UzayPanelFace(state: state, width: natural, extra: extra)
+        }
+        .frame(width: natural + extra, height: h, alignment: .topLeading)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .frame(width: size.width, height: size.height)
+    }
+
+    /// Resmin a ile b oranları arasındaki dikey parçası, verilen ene çekilmiş
+    @ViewBuilder
+    private func part(_ a: CGFloat, _ b: CGFloat, width: CGFloat, height: CGFloat) -> some View {
+        if let cg = UIImage(named: "UzayPanel")?.cgImage {
+            let w = CGFloat(cg.width)
+            let x0 = (a * w).rounded()
+            let x1 = (b * w).rounded()
+            if let piece = cg.cropping(to: CGRect(x: x0, y: 0, width: max(1, x1 - x0), height: CGFloat(cg.height))) {
+                Image(decorative: piece, scale: 1)
+                    .resizable()
+                    .frame(width: width, height: height)
+            }
+        }
     }
 }
 
@@ -101,10 +157,11 @@ struct UzayPanelView: View {
     }
 }
 
-/// Monitördeki yazılar ve düğme; `width` panelin eni (nokta)
+/// Monitördeki yazılar ve düğme; `width` panelin eni (nokta), `extra` uzayan şeridin fazlası (düğme sağa kayar)
 struct UzayPanelFace: View {
     let state: ChronieAttributes.ContentState
     let width: CGFloat
+    var extra: CGFloat = 0
 
     var body: some View {
         let k = width / UzayLive.panelW
@@ -131,10 +188,10 @@ struct UzayPanelFace: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .position(x: b.midX * k, y: b.midY * k)
+            .position(x: b.midX * k + extra, y: b.midY * k)
             .accessibilityLabel(state.running ? "Duraklat" : "Devam et")
         }
-        .frame(width: width, height: UzayLive.panelH * k)
+        .frame(width: width + extra, height: UzayLive.panelH * k)
     }
 }
 

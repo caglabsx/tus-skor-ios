@@ -53,27 +53,15 @@ enum ShopCatalog {
 
     static let categories: [Category] = [
         Category(id: "temalar", icon: "monitor", name: "TEMALAR", osName: "Temalar", price: "300+", total: 3, open: true),
-        Category(id: "ortam", icon: "rain", name: "ORTAM SESLERİ", osName: "Ortam sesleri", price: "150",
-                 total: ShopItems.total("ortam"), open: true),
-        Category(id: "ses", icon: "speaker", name: "SES PAKETLERİ", osName: "Ses paketleri", price: "150",
-                 total: ShopItems.total("ses"), open: true),
         Category(id: "simge", icon: "tile", name: "UYGULAMA SİMGELERİ", osName: "Uygulama simgeleri", price: "200",
                  total: ShopItems.total("simge"), open: true),
-        Category(id: "rakam", icon: "digit", name: "RAKAM STİLLERİ", osName: "Rakam stilleri", price: "100",
-                 total: ShopItems.total("rakam"), open: true),
         Category(id: "profil", icon: "person", name: "PROFİL SİMGELERİ", osName: "Profil simgeleri", price: "50",
                  total: ShopItems.total("profil"), open: true),
         Category(id: "cerceve", icon: "frame", name: "PROFİL ÇERÇEVELERİ", osName: "Profil çerçeveleri", price: "100",
                  total: ShopItems.total("cerceve"), open: true),
         Category(id: "unvan", icon: "crown", name: "GRUP UNVANLARI", osName: "Grup unvanları", price: "50",
                  total: ShopItems.total("unvan"), open: true),
-        Category(id: "bayrak", icon: "flag", name: "GRUP BAYRAKLARI", osName: "Grup bayrakları", price: "100",
-                 total: ShopItems.total("bayrak"), open: true),
-        Category(id: "paylasim", icon: "share", name: "PAYLAŞIM ÇERÇEVELERİ", osName: "Paylaşım çerçeveleri", price: "100",
-                 total: ShopItems.total("paylasim"), open: true),
-        Category(id: "cikartma", icon: "star", name: "TAKVİM ÇIKARTMALARI", osName: "Takvim çıkartmaları", price: "50",
-                 total: ShopItems.total("cikartma"), open: true),
-        Category(id: "osEkleri", icon: "cursor", name: "CHRONIE OS EKLERİ", osName: "Chronie OS ekleri", price: "50+",
+        Category(id: "osEkleri", icon: "star", name: "OS DUVAR KÂĞITLARI", osName: "Chronie OS duvar kâğıtları", price: "50",
                  total: ShopItems.total("osEkleri"), open: true),
     ]
 
@@ -140,6 +128,14 @@ enum ShopText {
             s += (s.isEmpty ? "" : " ") + w
         }
         return s
+    }
+
+    /// Dükkândan kalkan ürünlerin iadesi
+    static func refunded(_ gone: [ShopPurchase]) -> String {
+        let total = gone.reduce(0) { $0 + $1.p }
+        let what = gone.count == 1 ? "aldığın 1 ürün" : "aldığın \(gone.count) ürün"
+        return "Bu sürümde dükkândan bazı ürünler kaldırıldı (ortam sesleri, ses paketleri, rakam stilleri, bayraklar, "
+            + "polaroid, çıkartmalar, imleçler ve iki çerçeve). Bunlardan \(what) için ödediğin \(total) puan geri yüklendi."
     }
 
     /// Silme, sıfırlama ya da yedek yüklemeden önceki uyarı

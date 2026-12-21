@@ -284,10 +284,7 @@ struct GroupRankScreen: View {
                     .accessibilityLabel("Önceki grup")
                 Spacer(minLength: 8)
                 VStack(spacing: 8) {
-                    HStack(spacing: 8) {
-                        FlagView(key: snap?.flag, unit: 1.5)
-                        ShadowText(text: snap?.name ?? membership.name, size: 14, color: Pal.yellow, shadow: Pal.red, offset: 2)
-                    }
+                    ShadowText(text: snap?.name ?? membership.name, size: 14, color: Pal.yellow, shadow: Pal.red, offset: 2)
                     Text(verbatim: "\(board.rows.count) OYUNCU · GRUP \(index + 1)/\(count)")
                         .font(.pixel(8))
                         .foregroundColor(Pal.grey)

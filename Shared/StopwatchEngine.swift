@@ -24,6 +24,9 @@ final class StopwatchEngine: ObservableObject {
     /// Puan eksiye düştüğü için geri kilitlenenler: uygulama bir pencereyle söyler (takeRelocked)
     private(set) var relocked: [ShopPurchase] = []
 
+    /// Dükkândan kalktığı için puanı iade edilenler: uygulama bir pencereyle söyler (takeRefunded)
+    private(set) var refunded: [ShopPurchase] = []
+
     private init() {
         data = StudyStore.load()
     }
@@ -113,17 +116,6 @@ final class StopwatchEngine: ObservableObject {
     func setIzin(_ key: String, _ on: Bool) {
         var info = data.days[key] ?? DayInfo()
         info.izin = on ? true : nil
-        storeDay(key, info)
-    }
-
-    /// Takvim çıkartması (nil: kaldır)
-    func sticker(_ key: String) -> String? {
-        data.days[key]?.st
-    }
-
-    func setSticker(_ key: String, _ id: String?) {
-        var info = data.days[key] ?? DayInfo()
-        info.st = id
         storeDay(key, info)
     }
 
@@ -353,12 +345,23 @@ final class StopwatchEngine: ObservableObject {
         return list
     }
 
-    /// Puan eksiye düştüyse en son alınanları geri kilitle
+    /// İade edilenleri bir kez verir
+    func takeRefunded() -> [ShopPurchase] {
+        let list = refunded
+        if !list.isEmpty {
+            refunded = []
+        }
+        return list
+    }
+
+    /// Dükkândan kalkan ürünlerin puanını iade et; puan eksiye düştüyse en son alınanları geri kilitle
     private func checkShop() {
         var copy = data
+        let gone = ShopMath.retire(&copy)
         let lost = ShopMath.relock(&copy, now: Date().ms, countTest: BuildKind.isTestFlight)
-        guard !lost.isEmpty else { return }
+        guard !gone.isEmpty || !lost.isEmpty else { return }
         data = copy
+        refunded.append(contentsOf: gone)
         relocked.append(contentsOf: lost)
         persist()
     }

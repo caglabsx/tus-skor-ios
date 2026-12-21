@@ -7,14 +7,10 @@ enum SettingsKey {
     static let haptics = "ayar.titresim"
     /// Görünüm teması (ARCADE ya da CHRONIE OS)
     static let theme = "ayar.tema"
-    /// CHRONIE OS fare imleci (başta açık)
-    static let cursor = "ayar.imlec"
     /// KİLİT EKRANINDA GÖSTER (başta açık)
     static let lockScreen = LiveActivitySetting.key
     /// SABAH HATIRLATMASI (başta açık; iPhone'un bildirim izni ayrıca gerekir)
     static let reminder = "ayar.sabahHatirlatmasi"
-    /// ORTAM SESİ: kronometre çalışırken seçili ortam sesi çalar (başta kapalı)
-    static let ambient = "ayar.ortamSesi"
 }
 
 /// Ses ve titreşim. Ayarlar'daki SES / TİTREŞİM anahtarlarına uyar.
@@ -71,11 +67,6 @@ final class Feedback {
     }
 
     func play(_ sound: Sound) {
-        // Dükkândan alınan ses paketi temanın seslerinin yerine çalar
-        if let pack = ShopChoice.soundPrefix {
-            playFile(pack + sound.rawValue)
-            return
-        }
         let prefix: String
         switch AppTheme.current {
         case .os: prefix = "os_"
@@ -115,10 +106,8 @@ final class Feedback {
     private func loadPlayer(_ file: String) -> AVAudioPlayer? {
         if !sessionReady {
             sessionReady = true
-            // .ambient: sessiz anahtarına uyar, başka uygulamanın sesini kesmez (ortam sesi çalarken dokunulmaz)
-            if !AmbientPlayer.shared.active {
-                try? AVAudioSession.sharedInstance().setCategory(.ambient)
-            }
+            // .ambient: sessiz anahtarına uyar, başka uygulamanın sesini kesmez
+            try? AVAudioSession.sharedInstance().setCategory(.ambient)
         }
         if let p = players[file] {
             return p

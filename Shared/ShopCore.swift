@@ -96,6 +96,24 @@ enum ShopMath {
         return (e.sw + e.man) / secondsPerPoint
     }
 
+    /// 1.3'te dükkândan kalkan ürünler: ortam sesleri, ses paketleri, rakam stilleri, bayraklar, polaroid,
+    /// takvim çıkartmaları, Chronie OS imleçleri, Elmas ve Kedi kulağı çerçeveleri
+    static func retired(_ id: String) -> Bool {
+        let prefixes = ["ortam.", "ses.", "rakam.", "bayrak.", "paylasim.", "cikartma.", "imlec."]
+        return prefixes.contains { id.hasPrefix($0) } || id == "cerceve.elmas" || id == "cerceve.kedi-kulagi"
+    }
+
+    /// Kalkan ürünleri alınanlardan çıkarır: harcanan puan onlar kadar azalır, yani puanları geri gelir.
+    /// Çıkanları döndürür (yedekten yüklenen eski kayıtlarda da çalışır).
+    static func retire(_ data: inout StudyData) -> [ShopPurchase] {
+        guard var shop = data.shop, let owned = shop.owned else { return [] }
+        let gone = owned.filter { retired($0.id) }
+        guard !gone.isEmpty else { return [] }
+        shop.owned = owned.filter { !retired($0.id) }
+        data.shop = shop
+        return gone
+    }
+
     /// Puan eksiye düştüyse en son alınanlar sırayla geri kilitlenir. Kilitlenenleri döndürür.
     static func relock(_ data: inout StudyData, now: Double, countTest: Bool) -> [ShopPurchase] {
         guard var shop = data.shop, var owned = shop.owned, !owned.isEmpty else { return [] }

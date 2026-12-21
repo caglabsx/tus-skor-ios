@@ -13,8 +13,6 @@ To try groups with one device: GRUP > GRUP KUR, accept the rules, enter a group 
 
 The stopwatch keeps running in the background and shows a Live Activity on the Lock Screen and in the Dynamic Island, where it can be paused and resumed.
 
-Version 1.2: POINTS AND SHOP. Users earn points only by studying (1 hour = 10 points). Points cannot be bought; there are no in-app purchases, no ads and no real money anywhere. With points users unlock themes, ambient sounds, sound packs, alternate app icons, digit styles, profile icons and frames, group titles and flags, a photo frame and calendar stickers (REKOR > ÖDÜL DÜKKANI). Profile icons, frames, titles and flags are chosen from fixed lists, so they add no user-generated content to groups.
-
-BACKGROUND AUDIO: ambient sounds (rain, cafe, library, fireplace, spaceship) play while the stopwatch is running, also when the device is locked. To test: Settings (joystick icon on the SAAT screen) > ORTAM SESİ on, then start the stopwatch. The sound stops when the stopwatch is paused or stopped.
+POINTS AND SHOP. Users earn points only by studying (1 hour = 10 points). Points cannot be bought; there are no in-app purchases, no ads and no real money anywhere. With points users unlock themes, alternate app icons, profile icons and frames, group titles and Chronie OS wallpapers (REKOR > ÖDÜL DÜKKANI). Profile icons, frames and titles are chosen from fixed lists, so they add no user-generated content to groups.
 
 NOTIFICATIONS: an optional local morning reminder (SABAH HATIRLATMASI) at 09:00 after a day with less than half of the user's usual study time. No data leaves the device.

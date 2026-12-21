@@ -1,10 +1,9 @@
-"""Dükkân ürünlerinin çizimleri (4. aşama).
+"""Dükkân ürünlerinin çizimleri (1.2, 4. aşama; 1.3'te bayraklar, çıkartmalar, imleçler, Elmas ve Kedi kulağı kalktı).
 
-Taslak klasöründeki çizimlerden (urun/profil.py, esya/stickers.py, esya/cursors.py, esya/wallpapers.py,
-urun/out/simge_*.png) uygulamanın parçalarını üretir:
+Taslak klasöründeki çizimlerden (urun/profil.py, esya/wallpapers.py, urun/out/simge_*.png) uygulamanın
+parçalarını üretir:
 
-- App/ShopArt.swift: profil simgeleri (16x16, arka plan rengiyle), profil çerçeveleri (24x24, ortası boş),
-  grup bayrakları (16x14), takvim çıkartmaları (18x18) ve Chronie OS'un kalem ve el imleçleri (gölgeleriyle)
+- App/ShopArt.swift: profil simgeleri (16x16, arka plan rengiyle) ve profil çerçeveleri (24x24, ortası boş)
 - App/Assets.xcassets/Duvar-<ad>: Chronie OS duvar kâğıdı desenleri (bir desen pikseli = bir nokta)
 - App/Assets.xcassets/AppIcon-OS, AppIcon-Gece, AppIcon-Neon: alternatif uygulama simgeleri (1024)
 - App/Assets.xcassets/Simge-<ad>: dükkândaki küçük önizlemeleri (180)
@@ -27,10 +26,7 @@ sys.path.insert(0, os.path.join(MOCK, "esya"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 with contextlib.redirect_stdout(io.StringIO()):
     import profil as P  # noqa: E402
-    import stickers as ST  # noqa: E402
-    import cursors as CU  # noqa: E402
     import wallpapers as WP  # noqa: E402
-    import make_os_sprites as OSS  # noqa: E402
 
 TR = str.maketrans("ÇĞİIÖŞÜçğıiöşü ", "CGIIOSUcgiiosu-")
 
@@ -108,35 +104,12 @@ def main():
     fr = []
     for kind in P.FRAMES:
         s = slug(kind)
+        if s in ("elmas", "kedi-kulagi"):
+            continue
         var = "frame_" + s.replace("-", "_")
         lines += sprite(var, P.frame_rows(kind), P.PAL, f"Profil çerçevesi: {kind}")
         fr.append((s, var))
     names["frames"] = fr
-
-    fl = []
-    for name, cloth, em in P.FLAGS:
-        s = slug(name)
-        var = "flag_" + s.replace("-", "_")
-        lines += sprite(var, P.outline(P.flag_rows(cloth, em)), P.PAL, f"Grup bayrağı: {name}")
-        fl.append((s, var))
-    names["flags"] = fl
-
-    st = []
-    for pack, items in ST.PACKS:
-        p = slug(pack)
-        for i, (label, f) in enumerate(items):
-            var = f"sticker_{p}_{i}"
-            lines += sprite(var, f().rows(), ST.PAL, f"Takvim çıkartması: {pack} · {label}")
-            st.append((f"{p}-{i}", var))
-    names["stickers"] = st
-
-    pal = dict(OSS.PAL)
-    pal.update(CU.EXTRA_PAL)
-    pencil = CU.pencil()
-    lines += sprite("cursorPencil", pencil, pal, "Chronie OS imleci: KALEM")
-    lines += sprite("cursorPencilShadow", OSS.shadow(pencil), pal, "KALEM imlecinin kareli gölgesi")
-    lines += sprite("cursorHand", CU.HAND, pal, "Chronie OS imleci: EL")
-    lines += sprite("cursorHandShadow", OSS.shadow(CU.HAND), pal, "EL imlecinin kareli gölgesi")
 
     for key, items in names.items():
         lines.append("")

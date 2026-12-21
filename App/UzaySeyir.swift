@@ -162,12 +162,6 @@ struct UzayCalendarView: View {
             } label: {
                 UzayDayCell(day: d, total: total, izin: izin, future: false, isToday: key == today,
                             isHi: total >= 60 && total == hi)
-                    .overlay(alignment: .topTrailing) {
-                        if let st = engine.sticker(key), let s = ShopArt.stickers[st] {
-                            PixelArt(sprite: s.phosphor(), unit: 0.6667)
-                                .padding(1.33)
-                        }
-                    }
             }
             .buttonStyle(.plain)
             .accessibilityLabel(cellLabel(key, total: total, izin: izin))
@@ -341,24 +335,6 @@ struct UzayDayView: View {
                 Feedback.shared.tap()
             }
             .padding(.top, 8)
-            Button {
-                onDialog(.sticker(key))
-            } label: {
-                HStack(spacing: 6) {
-                    if let st = engine.sticker(key), let s = ShopArt.stickers[st] {
-                        PixelArt(sprite: s.phosphor(), unit: 0.8889)
-                    }
-                    Text(engine.sticker(key) == nil ? "ÇIKARTMA EKLE" : "ÇIKARTMAYI DEĞİŞTİR")
-                        .font(UzayPal.vt(12.67))
-                        .foregroundColor(UzayPal.text)
-                        .underline()
-                    Spacer(minLength: 0)
-                }
-                .padding(.leading, 8.67)
-                .frame(height: 22)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
             UzaySection(title: "OTURUMLAR", right: count > 0 ? "\(count) KAYIT" : nil)
                 .padding(.top, 8)
             if count == 0 {
@@ -533,13 +509,27 @@ struct UzayNoteField: View {
     @FocusState var focused: Bool
 
     var body: some View {
+        VStack(alignment: .trailing, spacing: 4) {
+            field
+            if focused {
+                Button("BİTTİ") {
+                    focused = false
+                }
+                .buttonStyle(UzayButtonStyle(height: 22))
+                .frame(width: 80)
+                .accessibilityLabel("Notu bitir, klavyeyi kapat")
+            }
+        }
+    }
+
+    /// Çok satırlı: satır başı yeni satıra geçer, BİTTİ klavyeyi kapatır (not yazdıkça kaydedilir)
+    private var field: some View {
         TextField("", text: $text, axis: .vertical)
             .textFieldStyle(.plain)
             .font(UzayPal.vt(13.33))
             .foregroundColor(UzayPal.bright)
             .tint(UzayPal.bright)
             .lineLimit(1...8)
-            .submitLabel(.done)
             .focused($focused)
             .padding(.horizontal, 6)
             .padding(.vertical, 4)
@@ -550,11 +540,6 @@ struct UzayNoteField: View {
                 text = engine.note(dayKey)
             }
             .onChange(of: text) { _, newValue in
-                if newValue.contains("\n") {
-                    text = newValue.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
-                    focused = false
-                    return
-                }
                 if newValue.count > 2000 {
                     text = String(newValue.prefix(2000))
                     return

@@ -138,14 +138,11 @@ struct OSGroupRankView: View {
                     .accessibilityLabel("Önceki grup")
                 Spacer(minLength: 8)
                 VStack(spacing: 2) {
-                    HStack(spacing: 6) {
-                        FlagView(key: snap?.flag, unit: 1.5, look: .os)
-                        Text(verbatim: name)
-                            .font(OSPal.text(28))
-                            .foregroundColor(OSPal.ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
+                    Text(verbatim: name)
+                        .font(OSPal.text(28))
+                        .foregroundColor(OSPal.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                     Text(verbatim: "\(board.rows.count) oyuncu · grup \(index + 1)/\(count)")
                         .font(OSPal.text(20))
                         .foregroundColor(OSPal.label)

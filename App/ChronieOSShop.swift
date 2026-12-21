@@ -30,18 +30,6 @@ struct OSShopView: View {
                         OSHelpText(text: "Bu düğme yalnızca TestFlight'ta görünür.", color: OSPal.inkDim, alignment: .center)
                             .frame(maxWidth: .infinity)
                             .padding(.top, 6)
-                        Button {
-                            onDialog(.appUpdate(.sample))
-                        } label: {
-                            Text("Yeni sürüm uyarısını göster")
-                                .font(OSPal.text(22))
-                                .foregroundColor(OSPal.navy)
-                                .underline()
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 34)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
                     }
                 }
                 .padding(.horizontal, 4)

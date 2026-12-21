@@ -46,7 +46,6 @@ struct UzayShopView: View {
                 testButton
                     .padding(.horizontal, UzayM.box)
                     .padding(.top, 8)
-                updateLink
             }
             Color.clear.frame(height: 12)
         }
@@ -198,20 +197,6 @@ struct UzayShopView: View {
         .accessibilityLabel("Yüz test puanı ekle. Yalnızca TestFlight'ta.")
     }
 
-    private var updateLink: some View {
-        Button {
-            onDialog(.appUpdate(.sample))
-        } label: {
-            Text("YENİ SÜRÜM UYARISINI GÖSTER")
-                .font(UzayPal.vt(10.67))
-                .foregroundColor(UzayPal.dim)
-                .underline()
-                .frame(height: 28)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Yeni sürüm uyarısını göster. Yalnızca TestFlight'ta.")
-    }
 }
 
 // MARK: Temalar

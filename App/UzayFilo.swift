@@ -247,7 +247,7 @@ struct UzayGroupRankView: View {
         let crown = board.rows.contains { $0.crown }
         let status = Self.status(loaded: snap != nil, offline: groups.offline)
         return VStack(spacing: 0) {
-            nameRow(name, flag: snap?.flag)
+            nameRow(name)
             segments
                 .padding(.top, 7.33)
             statBoxes(board)
@@ -293,22 +293,19 @@ struct UzayGroupRankView: View {
     }
 
     /// "◀ TUS EKİBİ ▶": birden çok grup varsa oklarla geçilir
-    private func nameRow(_ name: String, flag: String?) -> some View {
+    private func nameRow(_ name: String) -> some View {
         HStack(spacing: 0) {
             arrow(left: true, enabled: index > 0) {
                 onMove(-1)
             }
             .accessibilityLabel("Önceki grup")
-            HStack(spacing: 4) {
-                FlagView(key: flag, unit: 1, look: .uzay)
-                Text(verbatim: name)
-                    .font(.pixel(13.33))
-                    .foregroundColor(UzayPal.bright)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .uzayGlow(radius: 2.5)
-            }
-            .frame(maxWidth: .infinity)
+            Text(verbatim: name)
+                .font(.pixel(13.33))
+                .foregroundColor(UzayPal.bright)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .uzayGlow(radius: 2.5)
+                .frame(maxWidth: .infinity)
                 .accessibilityLabel(count > 1 ? "\(name), grup \(index + 1) / \(count)" : name)
                 .accessibilityAddTraits(.isHeader)
             arrow(left: false, enabled: index < count - 1) {

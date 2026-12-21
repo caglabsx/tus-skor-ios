@@ -36,17 +36,20 @@ struct RootView: View {
     @State private var rekorPage: RekorPage?
     @State private var weekPage: String?
     /// Dükkânda açık bölüm (ortam sesleri, profil simgeleri...)
-    @State private var shopCategory = "ortam"
+    @State private var shopCategory = "profil"
     @State private var dialog: AppDialog?
     @State private var keyboardUp = false
     @AppStorage(SettingsKey.theme) private var themeRaw = AppTheme.arcade.rawValue
     /// CHRONIE OS: GRUP AYARLARI penceresi açık mı
     @State private var groupSettings = false
-    /// CHRONIE OS açılış ekranı gösterildi mi (yalnızca uygulama sıfırdan açılırken gösterilir)
+    /// CHRONIE OS açılış ekranı gösterildi mi. Yalnızca bir kez gösterilir: Chronie OS ilk açıldığında.
     @State private var booted: Bool
 
+    /// CHRONIE OS açılış ekranı bu telefonda gösterildi
+    static let osBootSeenKey = "os.acilisGoruldu"
+
     init() {
-        _booted = State(initialValue: AppTheme.current != .os)
+        _booted = State(initialValue: AppTheme.current != .os || UserDefaults.standard.bool(forKey: Self.osBootSeenKey))
     }
 
     private var theme: AppTheme {
@@ -69,6 +72,10 @@ struct RootView: View {
             // Sabah hatırlatmasının yazısı temaya göre
             Task { @MainActor in
                 await MorningReminder.shared.refresh()
+            }
+            // CHRONIE OS ilk kez seçilince açılış ekranı bir kez gösterilir
+            if theme == .os && !UserDefaults.standard.bool(forKey: Self.osBootSeenKey) {
+                booted = false
             }
             // UZAY ilk kez seçilince kalkış gösterisi ana ekranda oynar
             if theme == .uzay && !UserDefaults.standard.bool(forKey: UzayKeys.introDone) {
@@ -268,14 +275,10 @@ struct RootView: View {
             UzayBuyDialog(itemID: item, onClose: closeDialog)
         case .themeLocked(let item):
             UzayThemeLockedDialog(itemID: item, onShop: openShopThemes, onClose: closeDialog)
-        case .appUpdate(let info):
-            UzayAppUpdateDialog(info: info, onClose: closeDialog)
         case .reminderAsk:
             UzayReminderAskDialog(onClose: closeDialog)
         case .reminderBlocked:
             UzayReminderBlockedDialog(onClose: closeDialog)
-        case .sticker(let key):
-            UzayStickerDialog(dayKey: key, onClose: closeDialog)
         }
     }
 
@@ -284,8 +287,6 @@ struct RootView: View {
     private var osBody: some View {
         ZStack {
             OSWallpaper()
-            OSTouchSpyInstaller()
-                .frame(width: 0, height: 0)
             VStack(spacing: 8) {
                 osScreen
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -303,6 +304,7 @@ struct RootView: View {
             }
             if !booted {
                 OSBootScreen {
+                    UserDefaults.standard.set(true, forKey: Self.osBootSeenKey)
                     withAnimation(.easeOut(duration: 0.15)) {
                         booted = true
                     }
@@ -310,8 +312,6 @@ struct RootView: View {
                 .transition(.opacity)
                 .zIndex(10)
             }
-            OSCursorLayer()
-                .zIndex(20)
         }
     }
 
@@ -446,14 +446,10 @@ struct RootView: View {
             OSNoticeDialog(title: "KİLİTLİ TEMA",
                            text: "\(ShopCatalog.theme(shopID: item)?.osName ?? "Bu") temasını Rekor > Dükkân'dan alabilirsin.",
                            onClose: closeDialog)
-        case .appUpdate(let info):
-            OSAppUpdateDialog(info: info, onClose: closeDialog)
         case .reminderAsk:
             OSReminderAskDialog(onClose: closeDialog)
         case .reminderBlocked:
             OSReminderBlockedDialog(onClose: closeDialog)
-        case .sticker(let key):
-            OSStickerDialog(dayKey: key, onClose: closeDialog)
         }
     }
 
@@ -560,14 +556,10 @@ struct RootView: View {
             BuyDialog(itemID: item, onClose: closeDialog)
         case .themeLocked(let item):
             ThemeLockedDialog(itemID: item, onShop: openShopThemes, onClose: closeDialog)
-        case .appUpdate(let info):
-            AppUpdateDialog(info: info, onClose: closeDialog)
         case .reminderAsk:
             ReminderAskDialog(onClose: closeDialog)
         case .reminderBlocked:
             ReminderBlockedDialog(onClose: closeDialog)
-        case .sticker(let key):
-            StickerDialog(dayKey: key, onClose: closeDialog)
         }
     }
 
@@ -665,6 +657,12 @@ struct RootView: View {
         }
         // Yazı yazılırken araya girmesin
         guard !keyboardUp else { return }
+        let gone = engine.takeRefunded()
+        if !gone.isEmpty {
+            showDialog(.notice("PUAN İADESİ", ShopText.refunded(gone)))
+            Feedback.shared.notify(.success)
+            return
+        }
         let lost = engine.takeRelocked()
         if !lost.isEmpty {
             showDialog(.notice("PUAN EKSİYE DÜŞTÜ", ShopText.relocked(lost)))
@@ -673,10 +671,6 @@ struct RootView: View {
         }
         if let note = UpdateNotes.takePending() {
             showDialog(.notice(note.title, note.text))
-            return
-        }
-        if let update = AppUpdateCheck.shared.takePending() {
-            showDialog(.appUpdate(update))
             return
         }
         // SABAH HATIRLATMASI: en az bir haftalık kayıt olunca bir kez sorulur
@@ -727,21 +721,6 @@ struct NavBar: View {
             }
             .padding(.top, 12)
         }
-    }
-}
-
-/// Henüz yapılmamış sekmeler için geçici ekran.
-struct ComingSoonScreen: View {
-    let tab: AppTab
-
-    var body: some View {
-        VStack(spacing: 20) {
-            ShadowText(text: tab.label, size: 14, color: Pal.yellow, shadow: Pal.red, offset: 2)
-            Text("YAKINDA")
-                .font(.pixel(10))
-                .foregroundColor(Pal.grey)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

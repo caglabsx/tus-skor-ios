@@ -26,14 +26,10 @@ enum AppDialog: Identifiable {
     case buy(String)
     /// Ayarlar'da kilitli temaya dokununca (ürün kimliği)
     case themeLocked(String)
-    /// App Store'da yeni sürüm var
-    case appUpdate(AppUpdateInfo)
     /// SABAH HATIRLATMASI gelsin mi (bir kez sorulur; EVET'te iPhone'un izin sorusu çıkar)
     case reminderAsk
     /// Bildirimler iPhone ayarlarında kapalı
     case reminderBlocked
-    /// Gün sayfası: takvim çıkartması seç (gün)
-    case sticker(String)
 
     var id: String {
         switch self {
@@ -57,10 +53,8 @@ enum AppDialog: Identifiable {
         case .groupMember(let g, let m): return "groupMember-\(g)-\(m)"
         case .buy(let item): return "buy-" + item
         case .themeLocked(let item): return "themeLocked-" + item
-        case .appUpdate(let info): return "appUpdate-" + info.version
         case .reminderAsk: return "reminderAsk"
         case .reminderBlocked: return "reminderBlocked"
-        case .sticker(let key): return "sticker-" + key
         }
     }
 

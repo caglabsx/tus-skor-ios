@@ -624,28 +624,3 @@ struct UzayThemeLockedDialog: View {
     }
 }
 
-/// YENİ SÜRÜM VAR
-struct UzayAppUpdateDialog: View {
-    let info: AppUpdateInfo
-    let onClose: () -> Void
-    @Environment(\.openURL) private var openURL
-
-    var body: some View {
-        VStack(spacing: 12) {
-            UzayDialogTitle(text: "YENİ SÜRÜM VAR")
-            UzayDialogLine(text: "CHRONIE \(info.version) · APP STORE'DA", color: UzayPal.bright, size: 13.33)
-            if !info.notes.isEmpty {
-                UzayHelp(text: info.notes, color: UzayPal.text, size: 12, center: true)
-            }
-            UzayDialogButtons(cancel: "SONRA", confirm: "GÜNCELLE", onCancel: {
-                AppUpdateCheck.shared.snooze(info)
-                onClose()
-            }, onConfirm: {
-                AppUpdateCheck.shared.snooze(info)
-                openURL(info.url)
-                onClose()
-            })
-            .padding(.top, 4)
-        }
-    }
-}

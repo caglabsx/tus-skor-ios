@@ -45,15 +45,8 @@ struct StopwatchScreen: View {
                 Text("PLAYER 1")
                     .font(.pixel(10))
                     .foregroundColor(Pal.cyan)
-                if let style = DigitStyle.current {
-                    // Dükkândan alınan rakam stili
-                    DigitStyleView(text: TimeText.hms(engine.activeSeconds(at: now)), style: style, look: .arcade)
-                        .frame(height: style == .blok ? 44 : 52)
-                        .padding(.horizontal, 6)
-                } else {
-                    ShadowText(text: TimeText.hms(engine.activeSeconds(at: now)), size: 38,
-                               color: Pal.yellow, shadow: Pal.red, offset: 4)
-                }
+                ShadowText(text: TimeText.hms(engine.activeSeconds(at: now)), size: 38,
+                           color: Pal.yellow, shadow: Pal.red, offset: 4)
                 StatusLine(phase: phase)
             }
             .frame(maxHeight: .infinity)
