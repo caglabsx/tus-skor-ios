@@ -339,6 +339,8 @@ struct RootView: View {
             UzayReminderAskDialog(onClose: closeDialog)
         case .reminderBlocked:
             UzayReminderBlockedDialog(onClose: closeDialog)
+        case .course, .addCourse, .groupGoal:
+            UzayNoticeDialog(title: "YAKINDA", text: "Bu özellik UZAY temasına yakında geliyor.", onClose: closeDialog)
         }
     }
 
@@ -543,6 +545,8 @@ struct RootView: View {
             OSReminderAskDialog(onClose: closeDialog)
         case .reminderBlocked:
             OSReminderBlockedDialog(onClose: closeDialog)
+        case .course, .addCourse, .groupGoal:
+            OSNoticeDialog(title: "Yakında", text: "Bu özellik Chronie OS'a yakında geliyor.", onClose: closeDialog)
         }
     }
 
@@ -669,6 +673,12 @@ struct RootView: View {
             ReminderAskDialog(onClose: closeDialog)
         case .reminderBlocked:
             ReminderBlockedDialog(onClose: closeDialog)
+        case .course(let id):
+            CourseDialog(courseID: id, onClose: closeDialog, onDialog: showDialog)
+        case .addCourse:
+            AddCourseDialog(onClose: closeDialog)
+        case .groupGoal(let g):
+            GroupGoalDialog(groupID: g, onClose: closeDialog)
         }
     }
 

@@ -251,6 +251,7 @@ final class StopwatchEngine: ObservableObject {
                 }
             }
             merged.rows = rows.sorted { $0.id < $1.id }
+            merged.h = w.h ?? old.h
             guard merged != old else { return }
             list[i] = merged
         } else {

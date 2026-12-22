@@ -34,7 +34,8 @@ struct GroupTab: View {
                                         groups.selectedID = list[i].id
                                     },
                                     onSettings: { settings = true },
-                                    onHistory: { history = true })
+                                    onHistory: { history = true },
+                                    onGoal: { onDialog(.groupGoal(current.id)) })
                 }
             }
         }
@@ -260,6 +261,8 @@ struct GroupRankScreen: View {
     let onSettings: () -> Void
     let onHistory: () -> Void
     @State var weekly = false
+    /// TAKIM HEDEFİ'ni değiştir (kurucu)
+    var onGoal: () -> Void = {}
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -314,6 +317,9 @@ struct GroupRankScreen: View {
             Text(verbatim: subtitle)
                 .font(.pixel(8))
                 .foregroundColor(Pal.grey)
+            if weekly, let snap {
+                TeamGoalBox(snap: snap, owner: membership.owner, now: now, onEdit: onGoal)
+            }
             HStack(spacing: 10) {
                 statBox("SIRAN", "\(board.rank).", Pal.yellow)
                 if board.leader {

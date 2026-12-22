@@ -135,6 +135,25 @@ struct GroupWeekScreen: View {
                     .foregroundColor(Pal.green)
                     .multilineTextAlignment(.center)
             }
+            if let h = board.week.h {
+                let all = board.week.rows.reduce(0) { $0 + $1.s }
+                let won = all >= h
+                HStack(spacing: 12) {
+                    BossArt(defeated: won, cell: 3)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(won ? "TAKIM HEDEFİ TAMAM!" : "TAKIM HEDEFİ KAÇTI")
+                            .font(.pixel(9))
+                            .foregroundColor(won ? Pal.green : Color(rgb: 0xff8c5a))
+                        Text(verbatim: "\(TimeText.hmShort(all)) / \(TeamGoal.hours(h))")
+                            .font(.pixel(8))
+                            .foregroundColor(.white)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity)
+                .pixelBox(EdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14))
+                .accessibilityElement(children: .combine)
+            }
             podium(board)
                 .padding(.top, 4)
             HStack(spacing: 10) {
