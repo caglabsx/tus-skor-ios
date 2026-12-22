@@ -29,15 +29,16 @@ struct GroupWeekBoard {
     init(week: GroupWeek, engine: StopwatchEngine, blocked: Set<String>) {
         self.week = week
         let visible = week.rows.filter { $0.me == true || !blocked.contains($0.b ?? $0.id) }
-        rows = visible.sorted {
+        let sorted = visible.sorted {
             if $0.s != $1.s { return $0.s > $1.s }
             if ($0.me ?? false) != ($1.me ?? false) { return $0.me ?? false }
             return $0.n < $1.n
         }
-        let i = rows.firstIndex { $0.me == true }
+        let i = sorted.firstIndex { $0.me == true }
+        rows = sorted
         myRank = i.map { $0 + 1 }
-        mySeconds = i.map { rows[$0].s } ?? 0
-        total = rows.reduce(0) { $0 + $1.s }
+        mySeconds = i.map { sorted[$0].s } ?? 0
+        total = sorted.reduce(0) { $0 + $1.s }
         let prev = engine.groupWeek(week.g, DayKey.add(week.w, -7))
         myPrevious = prev?.rows.first { $0.me == true }?.s
     }
