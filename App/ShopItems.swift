@@ -87,6 +87,22 @@ enum ShopItems {
         ("deneme-savascisi", "DENEME SAVAŞÇISI", "Deneme savaşçısı", "Denemeleri kaçırmayanlar için.", 0xc8ccd8, 0x15171f),
         ("odak-makinesi", "ODAK MAKİNESİ", "Odak makinesi", "Telefona bakmadan çalışanlar için.", 0xff5ae0, 0x2a0524),
         ("cay-tiryakisi", "ÇAY TİRYAKİSİ", "Çay tiryakisi", "Demliği hep dolu olanlar için.", 0xe8502e, 0x2a0702),
+        // 1.4
+        ("hedef-avcisi", "HEDEF AVCISI", "Hedef avcısı", "Hedefini hiç kaçırmayanlar için.", 0xb8f04a, 0x1c2a02),
+        ("mola-dusmani", "MOLA DÜŞMANI", "Mola düşmanı", "Molayı kısa tutanlar için.", 0x5ad8ff, 0x032631),
+        ("sessiz-firtina", "SESSİZ FIRTINA", "Sessiz fırtına", "Sessizce çok çalışanlar için.", 0x8a9bff, 0x0d1240),
+        ("plan-ustasi", "PLAN USTASI", "Plan ustası", "Her günü planlayanlar için.", 0xf6c26b, 0x3a2504),
+        ("gece-nobetcisi", "GECE NÖBETÇİSİ", "Gece nöbetçisi", "Geceyi masada geçirenler için.", 0x3c4a8c, 0xe8ecff),
+    ]
+
+    /// KAZANILAN UNVANLAR (1.4): satın alınamaz, başarıyla açılır; gruplarda siyah zeminde altın yazıyla görünür
+    static let earnedTitles: [(key: String, name: String, osName: String, info: String, fill: UInt32, ink: UInt32)] = [
+        ("k-rekortmen", "REKORTMEN", "Rekortmen", "Bir günde 10 saat çalış.", 0x12121f, 0xffd400),
+        ("k-bin-saat", "1000 SAAT KULÜBÜ", "1000 saat kulübü", "Toplam 1000 saate ulaş.", 0x12121f, 0xffd400),
+        ("k-hedef-makinesi", "HEDEF MAKİNESİ", "Hedef makinesi", "Günlük hedefini 30 gün tuttur (hedef en az 2 saat).", 0x12121f, 0xffd400),
+        ("k-takim-kaptani", "TAKIM KAPTANI", "Takım kaptanı", "Grubunla 5 hafta takım hedefini tuttur.", 0x12121f, 0xffd400),
+        ("k-tur-ustasi", "TUR USTASI", "Tur ustası", "BİTİRDİKLERİM'deki bütün derslerde 1. turu bitir.", 0x12121f, 0xffd400),
+        ("k-elmas", "ELMAS", "Elmas", "Herhangi bir rozetin elmas kademesini kazan.", 0x12121f, 0x8ef6ff),
     ]
 
     static let unvan: [ShopItem] = [
@@ -123,7 +139,7 @@ enum ShopItems {
     static func title(_ key: String?) -> (key: String, name: String, osName: String, info: String, fill: UInt32,
                                           ink: UInt32)? {
         guard let key = key else { return nil }
-        return titles.first { $0.key == key }
+        return titles.first { $0.key == key } ?? earnedTitles.first { $0.key == key }
     }
 }
 
@@ -145,6 +161,11 @@ enum ShopChoice {
 
     /// Seçili ürünün kimliği
     static func current(_ slot: String) -> String {
+        // Kazanılan unvan seçiliyse (hâlâ kazanılmış sayılıyorsa)
+        if slot == "unvan", let id = UserDefaults.standard.string(forKey: key(slot)), id.hasPrefix("unvan.k-"),
+           EarnedTitles.cached.contains(String(id.dropFirst(6))) {
+            return id
+        }
         let list = ShopItems.all.filter { $0.slot == slot }
         if let id = UserDefaults.standard.string(forKey: key(slot)), let it = list.first(where: { $0.id == id }), usable(it) {
             return id
@@ -154,7 +175,11 @@ enum ShopChoice {
 
     /// Seçili ürünün adı ("baykus"); "yok" seçiliyse nil
     static func currentKey(_ slot: String) -> String? {
-        guard let it = ShopItems.item(current(slot)), !it.none else { return nil }
+        let id = current(slot)
+        if id.hasPrefix("unvan.k-") {
+            return String(id.dropFirst(6))
+        }
+        guard let it = ShopItems.item(id), !it.none else { return nil }
         return it.key
     }
 
@@ -312,6 +337,8 @@ struct TitleTag: View {
                     .padding(.horizontal, 4)
                     .padding(.vertical, 3)
                     .background(Color(rgb: t.fill))
+                    .overlay(Rectangle().strokeBorder(EarnedTitles.isEarnedKey(key) ? Color(rgb: t.ink) : .clear,
+                                                      lineWidth: 1))
             case .os:
                 Text(verbatim: t.osName)
                     .font(OSPal.text(18))

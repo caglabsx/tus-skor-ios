@@ -70,6 +70,9 @@ struct ShopItemsScreen: View {
                         ArcadeNote(text: note)
                             .padding(.horizontal, 4)
                     }
+                    if category == "unvan" {
+                        EarnedTitlesBox(onChange: { refresh += 1 })
+                    }
                 }
                 .padding(.top, 2)
                 .padding(.bottom, 16)
