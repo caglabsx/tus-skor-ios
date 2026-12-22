@@ -81,8 +81,9 @@ struct UzayMainScreen: View {
         let warn = coverWarning.map { now.timeIntervalSince($0) < 2.2 } ?? false
         let look = crtTitle(phase: phase, warn: warn)
         let seconds = phase == .idle ? 0 : engine.activeSeconds(at: now)
+        let exam = ExamDate.line(ExamDate.current, now: now)
         return UzayCRT(title: look.title, color: look.color, glow: look.glow, time: TimeText.hms(seconds),
-                       digit: digitColor(phase))
+                       digit: digitColor(phase), sub: exam)
     }
 
     /// Monitörün başlığı: motor durumu (moladayken sarı); kapak kapalıyken BİTİR'e basılınca ÖNCE MOLA VER
@@ -94,7 +95,8 @@ struct UzayMainScreen: View {
         case .running:
             return ("MOTOR ÇALIŞIYOR", UzayPal.bright, UzayPal.glow)
         case .paused:
-            return ("MOLADA", Color(rgb: 0xffce6e), UzayPal.amberGlow)
+            let rest = engine.breakSeconds(at: Date()).map { " " + TimeText.ms($0) } ?? ""
+            return ("MOLADA" + rest, Color(rgb: 0xffce6e), UzayPal.amberGlow)
         case .idle:
             if !hintDone {
                 return ("YÖRÜNGEDESİN", UzayPal.bright, UzayPal.glow)
@@ -236,6 +238,8 @@ struct UzayCRT: View {
     let glow: Color
     let time: String
     let digit: Color
+    /// Altta küçük satır: "SINAVA 87 GÜN" (sınav tarihi seçiliyse)
+    var sub: String? = nil
 
     var body: some View {
         let r = UzayLayout.crt
@@ -251,9 +255,19 @@ struct UzayCRT: View {
             UzaySegmentTime(text: time, color: digit)
                 .frame(width: r.width * 0.84, height: 34)
                 .position(x: r.midX, y: r.minY + r.height * 0.61)
+            if let sub {
+                Text(verbatim: sub)
+                    .font(UzayPal.vt(13.33))
+                    .foregroundColor(UzayPal.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .uzayGlow(radius: 2)
+                    .frame(width: r.width * 0.84)
+                    .position(x: r.midX, y: r.minY + r.height * 0.88)
+            }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(time)")
+        .accessibilityLabel("\(title), \(time)" + (sub.map { ", " + $0 } ?? ""))
     }
 }
 

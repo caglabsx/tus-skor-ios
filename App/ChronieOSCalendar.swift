@@ -313,6 +313,13 @@ struct OSDayView: View {
                         .padding(.leading, 10)
                         .padding(.trailing, 54)
                         .frame(height: 36)
+                    let rest = engine.breaks(key, at: now)
+                    if rest.count > 0 {
+                        OSLeaderRow(label: "Mola (\(rest.count) kez)", value: OSDuration.text(rest.seconds), size: 24)
+                            .padding(.leading, 10)
+                            .padding(.trailing, 54)
+                            .frame(height: 36)
+                    }
                 }
             }
             .padding(2)

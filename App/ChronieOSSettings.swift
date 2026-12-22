@@ -101,6 +101,7 @@ struct OSSettingsView: View {
                         }
                     }
                 }
+                OSExamSettingsBox(onDialog: onDialog)
                 OSGroupBox(title: "Kilit ekranı") {
                     VStack(alignment: .leading, spacing: 8) {
                         OSCheckbox(label: "Kilit ekranında göster", on: lockOn) {

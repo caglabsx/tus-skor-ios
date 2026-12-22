@@ -354,6 +354,11 @@ struct UzayDayView: View {
                 UzayLeader(label: "TOPLAM", value: UzayFmt.dur(total), size: 14.67)
                     .frame(height: 22)
                     .padding(.top, 2)
+                let rest = engine.breaks(key, at: now)
+                if rest.count > 0 {
+                    UzayLeader(label: "MOLA (\(rest.count) KEZ)", value: UzayFmt.dur(rest.seconds), size: 14.67)
+                        .frame(height: 22)
+                }
             }
             UzaySection(title: "NOT")
                 .padding(.top, 10)

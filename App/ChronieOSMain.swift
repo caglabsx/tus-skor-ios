@@ -11,6 +11,7 @@ struct OSStopwatchWindow: View {
     @AppStorage(SettingsKey.theme) private var themeRaw = AppTheme.arcade.rawValue
     @AppStorage(SettingsKey.sound) private var soundOn = true
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
+    @AppStorage(ExamDate.key) private var exam = ""
     @Environment(\.openURL) private var openURL
 
     @State private var openMenu: OSMenu?
@@ -74,7 +75,9 @@ struct OSStopwatchWindow: View {
     /// Ekranın boyuna göre süre panelinin yüksekliği ve mola oyunundaki karelerin boyu.
     /// Panel çalışırken de moladayken de aynı boydadır; oyun tahtası Rekor ile düğmelerin arasına sığar.
     private func fit(_ size: CGSize) -> (panel: CGFloat, cell: CGFloat) {
-        let fixed: CGFloat = 36 + 2 + 18 + 38 + 64 + 18 + 32
+        // Sınav tarihi seçiliyse Rekor'un altında "Sınava" satırı da var
+        let examRow: CGFloat = exam.isEmpty ? 0 : 38
+        let fixed: CGFloat = 36 + 2 + 18 + 38 + 64 + 18 + 32 + examRow
         let rows = CGFloat(MolaGame.rows)
         let roomy = fixed + OSMolaBox.chrome + rows * 28
         let panel = max(120, min(230, (size.height * 0.31).rounded(), size.height - roomy))
@@ -95,6 +98,12 @@ struct OSStopwatchWindow: View {
             }
             .padding(.horizontal, 12)
             .padding(.top, 18)
+            if let left = ExamDate.daysLeft(exam.isEmpty ? nil : exam, now: now) {
+                infoRow(icon: .osCal, title: "Sınava", value: left == 0 ? "bugün!" : "\(left) gün") {
+                    onDialog(.examDate)
+                }
+                .padding(.horizontal, 12)
+            }
             if phase == .paused {
                 OSMolaBox(game: MolaGame.shared, cell: layout.cell)
                     .padding(.horizontal, 4)
@@ -314,7 +323,7 @@ struct OSStopwatchWindow: View {
         HStack(spacing: 3) {
             HStack(spacing: 8) {
                 PixelArt(sprite: statusIcon(phase, now: now), unit: 2)
-                Text(verbatim: statusText(phase))
+                Text(verbatim: statusText(phase, now: now))
             }
             .padding(.horizontal, 7)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -341,10 +350,10 @@ struct OSStopwatchWindow: View {
         }
     }
 
-    private func statusText(_ phase: TimerPhase) -> String {
+    private func statusText(_ phase: TimerPhase, now: Date) -> String {
         switch phase {
         case .running: return "Çalışıyor…"
-        case .paused: return "Molada"
+        case .paused: return engine.breakSeconds(at: now).map { "Molada · " + TimeText.ms($0) } ?? "Molada"
         case .idle: return "Hazır"
         }
     }

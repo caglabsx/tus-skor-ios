@@ -37,6 +37,12 @@ enum ExamDate {
         return DayKey.make(c.year ?? 2027, c.month ?? 1, c.day ?? 1)
     }
 
+    /// Tarih çarkının ilk değeri: seçili tarih, yoksa üç ay sonrası
+    static var pickerStart: Date {
+        let start = current.map { date($0) } ?? Date().addingTimeInterval(90 * 86_400)
+        return max(start, Date())
+    }
+
     static func date(_ day: String) -> Date {
         let p = DayKey.parts(day)
         return Calendar.current.date(from: DateComponents(year: p.y, month: p.m, day: p.d, hour: 12)) ?? Date()
@@ -99,8 +105,7 @@ struct ExamDateDialog: View {
 
     init(onClose: @escaping () -> Void) {
         self.onClose = onClose
-        let start = ExamDate.current.map { ExamDate.date($0) } ?? Date().addingTimeInterval(90 * 86_400)
-        _date = State(initialValue: max(start, Date()))
+        _date = State(initialValue: ExamDate.pickerStart)
     }
 
     var body: some View {
@@ -128,6 +133,150 @@ struct ExamDateDialog: View {
             }
             Button("VAZGEÇ", action: onClose)
                 .buttonStyle(PillButtonStyle(kind: .secondary))
+        }
+    }
+}
+
+// MARK: CHRONIE OS
+
+/// AYARLAR: Sınav kutusu
+struct OSExamSettingsBox: View {
+    @AppStorage(ExamDate.key) private var exam = ""
+    let onDialog: (AppDialog) -> Void
+
+    init(onDialog: @escaping (AppDialog) -> Void) {
+        self.onDialog = onDialog
+    }
+
+    var body: some View {
+        OSGroupBox(title: "Sınav") {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(verbatim: exam.isEmpty ? "Sınav tarihi seçilmedi." : "Sınav tarihi: " + OSFmt.cap(DayFormat.long(exam)))
+                    .font(OSPal.text(24))
+                    .foregroundColor(OSPal.ink)
+                OSWideButton(icon: .osCal, title: exam.isEmpty ? "Sınav tarihi seç…" : "Değiştir…", height: 40) {
+                    onDialog(.examDate)
+                }
+                OSHelpText(text: "Seçersen ana pencerede sınava kalan gün yazar.")
+            }
+        }
+    }
+}
+
+struct OSExamDateDialog: View {
+    let onClose: () -> Void
+    @State private var date: Date
+
+    init(onClose: @escaping () -> Void) {
+        self.onClose = onClose
+        _date = State(initialValue: ExamDate.pickerStart)
+    }
+
+    var body: some View {
+        OSDialogWindow(title: "Sınav tarihi", icon: .osCal, onClose: onClose) {
+            VStack(alignment: .leading, spacing: 12) {
+                DatePicker("", selection: $date, in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date)
+                    .datePickerStyle(.wheel)
+                    .labelsHidden()
+                    .environment(\.locale, Locale(identifier: "tr_TR"))
+                    .colorScheme(.light)
+                    .frame(maxWidth: .infinity)
+                    .frame(maxHeight: 180)
+                    .clipped()
+                    .padding(4)
+                    .osField()
+                OSDialogButtons(items: buttons)
+            }
+        }
+    }
+
+    private var buttons: [OSDialogButtons.Item] {
+        var list: [OSDialogButtons.Item] = [
+            .init(title: "Kaydet", isDefault: true) {
+                ExamDate.set(ExamDate.dayKey(date))
+                Feedback.shared.tap()
+                onClose()
+            },
+        ]
+        if ExamDate.current != nil {
+            list.append(.init(title: "Kaldır") {
+                ExamDate.set(nil)
+                onClose()
+            })
+        }
+        list.append(.init(title: "Vazgeç", action: onClose))
+        return list
+    }
+}
+
+// MARK: UZAY
+
+/// AYARLAR: SINAV bölümü
+struct UzayExamSettings: View {
+    @AppStorage(ExamDate.key) private var exam = ""
+    let onDialog: (AppDialog) -> Void
+
+    init(onDialog: @escaping (AppDialog) -> Void) {
+        self.onDialog = onDialog
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            UzaySection(title: "SINAV")
+                .padding(.top, 12)
+            Text(verbatim: exam.isEmpty ? "SINAV TARİHİ SEÇİLMEDİ" : "SINAV TARİHİ: " + DayFormat.long(exam))
+                .font(UzayPal.vt(13.33))
+                .foregroundColor(exam.isEmpty ? UzayPal.dim : UzayPal.bright)
+                .padding(.horizontal, UzayM.text)
+                .padding(.top, 6)
+            Button(exam.isEmpty ? "SINAV TARİHİ SEÇ" : "DEĞİŞTİR") {
+                Feedback.shared.tap()
+                onDialog(.examDate)
+            }
+            .buttonStyle(UzayButtonStyle(height: 29.33))
+            .padding(.horizontal, UzayM.box)
+            .padding(.top, 6)
+            UzayHelp(text: "Seçersen ana ekranın monitöründe sınava kalan gün yazar.")
+                .padding(.horizontal, UzayM.text)
+                .padding(.top, 4)
+        }
+    }
+}
+
+struct UzayExamDateDialog: View {
+    let onClose: () -> Void
+    @State private var date: Date
+
+    init(onClose: @escaping () -> Void) {
+        self.onClose = onClose
+        _date = State(initialValue: ExamDate.pickerStart)
+    }
+
+    var body: some View {
+        VStack(spacing: 10) {
+            UzayDialogTitle(text: "SINAV TARİHİ")
+            DatePicker("", selection: $date, in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date)
+                .datePickerStyle(.wheel)
+                .labelsHidden()
+                .environment(\.locale, Locale(identifier: "tr_TR"))
+                .colorScheme(.dark)
+                .tint(UzayPal.bright)
+                .frame(maxHeight: 170)
+                .clipped()
+            UzayDialogOK(label: "KAYDET") {
+                ExamDate.set(ExamDate.dayKey(date))
+                Feedback.shared.tap()
+                onClose()
+            }
+            if ExamDate.current != nil {
+                Button("TARİHİ KALDIR") {
+                    ExamDate.set(nil)
+                    onClose()
+                }
+                .buttonStyle(UzayButtonStyle(height: 32))
+            }
+            Button("VAZGEÇ", action: onClose)
+                .buttonStyle(UzayButtonStyle(height: 32))
         }
     }
 }
