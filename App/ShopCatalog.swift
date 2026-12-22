@@ -61,8 +61,6 @@ enum ShopCatalog {
                  total: ShopItems.total("cerceve"), open: true),
         Category(id: "unvan", icon: "crown", name: "GRUP UNVANLARI", osName: "Grup unvanları", price: "40",
                  total: ShopItems.total("unvan"), open: true),
-        Category(id: "osEkleri", icon: "star", name: "OS DUVAR KÂĞITLARI", osName: "Chronie OS duvar kâğıtları", price: "0",
-                 total: ShopItems.total("osEkleri"), open: true),
     ]
 
     static func category(_ id: String) -> Category? {

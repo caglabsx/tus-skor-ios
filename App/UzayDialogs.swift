@@ -459,6 +459,9 @@ struct UzayBadgeDialog: View {
         VStack(spacing: 10) {
             UzayPatch(glyph: badge.shownGlyph, on: badge.earned != nil, radius: 26)
             UzayDialogTitle(text: badge.shownName)
+            if !badge.hidden {
+                UzayDialogLine(text: "\(badge.def.tier.name) · \(badge.def.tier.points) PUAN", color: UzayPal.amber, size: 11.33)
+            }
             UzayHelp(text: badge.hidden ? "Bu rozet gizli. Nasıl kazanılacağını zamanla keşfedeceksin." : badge.def.info,
                      color: UzayPal.text, size: 12, center: true)
             if let day = badge.earned {
@@ -503,6 +506,7 @@ struct UzayNewBadgeDialog: View {
             UzayDialogTitle(text: "YENİ ROZET!", color: UzayPal.amber)
             UzayPatch(glyph: badge.def.glyph, on: true, radius: 26)
             UzayDialogLine(text: badge.def.name, color: UzayPal.bright, size: 14)
+            UzayDialogLine(text: "\(badge.def.tier.name) · +\(badge.def.tier.points) PUAN", color: UzayPal.amber, size: 11.33)
             UzayHelp(text: BadgeCatalog.wonText(badge.def), color: UzayPal.text, size: 12, center: true)
             if let day = badge.earned {
                 UzayDialogLine(text: "KAZANDIN · " + UzayFmt.short(day, today: today), color: UzayPal.dim, size: 11.33)

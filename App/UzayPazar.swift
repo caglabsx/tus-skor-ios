@@ -42,6 +42,10 @@ struct UzayShopView: View {
                 }
             }
             .padding(.top, 2)
+            UzaySection(title: "PUAN NASIL KAZANILIR")
+                .padding(.top, 10)
+            rules
+                .padding(.top, 2)
             if BuildKind.isTestFlight {
                 testButton
                     .padding(.horizontal, UzayM.box)
@@ -65,9 +69,9 @@ struct UzayShopView: View {
                 .frame(width: 86, height: 32)
                 .offset(x: 8.67, y: 20)
             VStack(alignment: .trailing, spacing: 1.33) {
-                Text("1 SAAT ÇALIŞMA")
+                Text("ROZETLERDEN")
                     .foregroundColor(UzayPal.text)
-                Text("= 10 PUAN")
+                Text(verbatim: "+\(engine.badgePoints)")
                     .foregroundColor(UzayPal.text)
                 Text(verbatim: "BU HAFTA +\(week)")
                     .foregroundColor(UzayPal.bright)
@@ -83,7 +87,20 @@ struct UzayShopView: View {
         .overlay(Rectangle().strokeBorder(UzayPal.bright, lineWidth: 1))
         .overlay(Rectangle().strokeBorder(UzayPal.line, lineWidth: 0.67).padding(2.33))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Puanın \(balance). Bir saat çalışma on puan. Bu hafta \(week) puan kazandın.")
+        .accessibilityLabel("Puanın \(balance). Rozetlerden \(engine.badgePoints) puan. Bu hafta \(week) puan kazandın.")
+    }
+
+    /// PUAN NASIL KAZANILIR
+    private var rules: some View {
+        VStack(spacing: 0) {
+            ForEach(0..<PointRules.lines.count, id: \.self) { i in
+                let line = PointRules.lines[i]
+                UzayLeader(label: line.0, value: line.1, size: 12.67)
+                    .frame(height: 18)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(PointRules.spoken)
     }
 
     /// Bölüm satırı: simge, ad, fiyat ve aldıkların; açık olmayanlar YAKINDA

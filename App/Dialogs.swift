@@ -15,6 +15,8 @@ enum AppDialog: Identifiable {
     case notice(String, String)
     /// AYARLAR: SINAV TARİHİ seç
     case examDate
+    /// CHRONIE OS: Görünüm > Duvar kâğıdı
+    case osWallpaper
     case highScore(day: String, previous: Int)
     case continueRun(Double)
     case groupCreate
@@ -46,6 +48,7 @@ enum AppDialog: Identifiable {
         case .resetAll: return "resetAll"
         case .notice(let title, _): return "notice-" + title
         case .examDate: return "examDate"
+        case .osWallpaper: return "osWallpaper"
         case .highScore(let day, _): return "highScore-" + day
         case .continueRun(let due): return "continue-\(Int(due))"
         case .groupCreate: return "groupCreate"

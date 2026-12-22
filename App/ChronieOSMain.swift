@@ -188,6 +188,9 @@ struct OSStopwatchWindow: View {
                         onDialog(.themeLocked(ShopCatalog.themeUzay))
                     }
                 },
+                OSMenuItem(title: "Duvar kâğıdı…", separatorBefore: true) {
+                    onDialog(.osWallpaper)
+                },
                 OSMenuItem(title: "Ses", checked: soundOn, separatorBefore: true) {
                     soundOn.toggle()
                     if soundOn {

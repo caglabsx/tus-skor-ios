@@ -404,6 +404,11 @@ struct OSBadgeDialog: View {
                 Text(verbatim: OSFmt.sentence(badge.shownName))
                     .font(OSPal.text(30))
                     .foregroundColor(OSPal.ink)
+                if !badge.hidden {
+                    Text(verbatim: OSFmt.sentence(badge.def.tier.name) + " · \(badge.def.tier.points) puan")
+                        .font(OSPal.text(22))
+                        .foregroundColor(OSPal.label)
+                }
                 OSHelpText(text: badge.hidden ? "Bu rozet gizli. Nasıl kazanılacağını zamanla keşfedeceksin." : badge.def.info,
                            size: 22, alignment: .center)
                 if let day = badge.earned {
@@ -435,6 +440,9 @@ struct OSNewBadgeDialog: View {
                 Text(verbatim: OSFmt.sentence(badge.def.name))
                     .font(OSPal.text(30))
                     .foregroundColor(OSPal.ink)
+                Text(verbatim: OSFmt.sentence(badge.def.tier.name) + " · +\(badge.def.tier.points) puan")
+                    .font(OSPal.text(22))
+                    .foregroundColor(OSPal.green)
                 OSHelpText(text: BadgeCatalog.wonText(badge.def), size: 22, alignment: .center)
                 if let day = badge.earned {
                     Text(verbatim: "Kazandın · \(OSFmt.short(day, today: today))")
@@ -994,6 +1002,49 @@ struct OSGroupMemberDialog: View {
             } else {
                 onDialog(.notice("E-POSTA AÇILAMADI",
                                  "Bildirimini \(GroupReport.address) adresine gönder. Grubun ve oyuncunun adını yazman yeterli."))
+            }
+        }
+    }
+}
+
+/// Görünüm > Duvar kâğıdı: dokuz duvar kâğıdı, hepsi Chronie OS'la bedava. Dokununca hemen değişir.
+struct OSWallpaperDialog: View {
+    @AppStorage(ShopChoice.key("duvar")) private var choice = "duvar.krem"
+    let onClose: () -> Void
+
+    init(onClose: @escaping () -> Void) {
+        self.onClose = onClose
+    }
+
+    var body: some View {
+        let current = ShopChoice.current("duvar")
+        OSDialogWindow(title: "Duvar kâğıdı", icon: .osLogo, onClose: onClose) {
+            VStack(alignment: .leading, spacing: 12) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                    ForEach(ShopItems.osEkleri, id: \.id) { it in
+                        Button {
+                            ShopChoice.select(it.id)
+                            choice = it.id
+                            Feedback.shared.tap()
+                        } label: {
+                            VStack(spacing: 4) {
+                                ShopItemPreview(item: it, look: .os, side: 64)
+                                    .padding(3)
+                                    .overlay(Rectangle().strokeBorder(current == it.id ? OSPal.navy : Color.clear,
+                                                                      lineWidth: 3))
+                                Text(verbatim: it.osName)
+                                    .font(OSPal.text(20))
+                                    .foregroundColor(current == it.id ? OSPal.navy : OSPal.ink)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(it.osName + (current == it.id ? ", seçili" : ""))
+                    }
+                }
+                OSDialogButtons(items: [.init(title: "Tamam", isDefault: true, action: onClose)])
             }
         }
     }

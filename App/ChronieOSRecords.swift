@@ -186,6 +186,10 @@ struct OSBadgesView: View {
                     + Text(verbatim: " / \(book.totalCount) kazanıldı").foregroundColor(OSPal.ink))
                     .font(OSPal.text(26))
                     .padding(.top, 10)
+                Text(verbatim: "Rozet puanın: \(engine.badgePoints) · bronz 10, gümüş 25, altın 50, elmas 100")
+                    .font(OSPal.text(20))
+                    .foregroundColor(OSPal.label)
+                    .multilineTextAlignment(.center)
                 ForEach(0..<book.sections.count, id: \.self) { si in
                     let sec = book.sections[si]
                     VStack(spacing: 10) {

@@ -402,6 +402,13 @@ struct UzayBadgesView: View {
                 .font(UzayPal.vt(15.33))
                 .padding(.top, 2.67)
                 .accessibilityElement(children: .combine)
+            Text(verbatim: "ROZET PUANIN \(engine.badgePoints) · BRONZ 10 · GÜMÜŞ 25 · ALTIN 50 · ELMAS 100")
+                .font(UzayPal.vt(11.33))
+                .foregroundColor(UzayPal.dim)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .padding(.horizontal, UzayM.text)
+                .padding(.top, 2)
             ForEach(0..<book.sections.count, id: \.self) { si in
                 let sec = book.sections[si]
                 let got = sec.items.filter { $0.earned != nil }.count

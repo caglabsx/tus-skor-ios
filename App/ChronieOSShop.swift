@@ -21,6 +21,10 @@ struct OSShopView: View {
                         .padding(.top, 14)
                     list
                         .padding(.top, 4)
+                    OSSectionLabel(title: "Puan nasıl kazanılır")
+                        .padding(.top, 14)
+                    rules
+                        .padding(.top, 4)
                     if BuildKind.isTestFlight {
                         OSWideButton(icon: .osPlus, title: "100 test puanı ekle", height: 40) {
                             engine.addTestPoints(100)
@@ -49,8 +53,8 @@ struct OSShopView: View {
             }
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 8) {
-                Text("1 saat çalışma = 10 puan")
-                    .foregroundColor(OSPal.ink)
+                Text(verbatim: "Rozetlerden +\(engine.badgePoints)")
+                    .foregroundColor(OSPal.navy)
                 Text(verbatim: "Bu hafta +\(week)")
                     .foregroundColor(OSPal.green)
             }
@@ -63,7 +67,23 @@ struct OSShopView: View {
         .frame(maxWidth: .infinity)
         .osField()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Puanın \(balance). Bir saat çalışma on puan. Bu hafta \(week) puan kazandın.")
+        .accessibilityLabel("Puanın \(balance). Rozetlerden \(engine.badgePoints) puan. Bu hafta \(week) puan kazandın.")
+    }
+
+    /// Puan nasıl kazanılır: günlük saat çarpanı ve rozetler
+    private var rules: some View {
+        VStack(spacing: 0) {
+            ForEach(0..<PointRules.lines.count, id: \.self) { i in
+                let line = PointRules.lines[i]
+                OSLeaderRow(label: OSFmt.sentence(line.0), value: OSFmt.sentence(line.1), size: 22)
+                    .frame(height: 30)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .osField()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(PointRules.spoken)
     }
 
     private var list: some View {

@@ -278,6 +278,8 @@ struct RootView: View {
             UzayRestoreDialog(data: data, onClose: closeDialog)
         case .examDate:
             UzayExamDateDialog(onClose: closeDialog)
+        case .osWallpaper:
+            OSWallpaperDialog(onClose: closeDialog)
         case .notice(let title, let text):
             UzayNoticeDialog(title: title, text: text, onClose: closeDialog)
         case .highScore(let day, let previous):
@@ -469,6 +471,8 @@ struct RootView: View {
             OSRestoreDialog(data: data, onClose: closeDialog)
         case .examDate:
             OSExamDateDialog(onClose: closeDialog)
+        case .osWallpaper:
+            OSWallpaperDialog(onClose: closeDialog)
         case .notice(let title, let text):
             OSNoticeDialog(title: title, text: text, onClose: closeDialog)
         case .highScore(let day, let previous):
@@ -583,6 +587,8 @@ struct RootView: View {
             RestoreDialog(data: data, onClose: closeDialog)
         case .examDate:
             ExamDateDialog(onClose: closeDialog)
+        case .osWallpaper:
+            OSWallpaperDialog(onClose: closeDialog)
         case .notice(let title, let text):
             NoticeDialog(title: title, text: text, onClose: closeDialog)
         case .highScore(let day, let previous):
