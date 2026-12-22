@@ -20,10 +20,13 @@ struct GroupTab: View {
                 let current = list[index]
                 if settings {
                     GroupSettingsScreen(membership: current, onBack: { settings = false }, onDialog: onDialog)
+                        .swipeBack { settings = false }
                 } else if let ws = historyWeek {
                     GroupWeekScreen(ref: GroupWeekRef(gid: current.id, ws: ws), onBack: { historyWeek = nil })
+                        .swipeBack { historyWeek = nil }
                 } else if history {
                     GroupHistoryScreen(membership: current, onBack: { history = false }, onWeek: { historyWeek = $0 })
+                        .swipeBack { history = false }
                 } else {
                     GroupRankScreen(membership: current, index: index, count: list.count,
                                     onMove: { step in

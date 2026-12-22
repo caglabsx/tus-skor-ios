@@ -562,12 +562,14 @@ struct RootView: View {
         case .saat:
             if settingsOpen {
                 SettingsScreen(onBack: { settingsOpen = false }, onDialog: showDialog)
+                    .swipeBack { settingsOpen = false }
             } else {
                 StopwatchScreen(onOpen: openShortcut, onSettings: { settingsOpen = true })
             }
         case .takvim:
             if let route = day {
                 DayScreen(route: route, onBack: closeDay, onDialog: showDialog)
+                    .swipeBack(closeDay)
                     .id(route.key)
             } else {
                 CalendarScreen(month: $month) { key in
@@ -577,26 +579,34 @@ struct RootView: View {
         case .analiz:
             if let m = monthPage {
                 MonthSummaryScreen(month: m, onBack: { monthPage = nil })
+                    .swipeBack { monthPage = nil }
             } else if let ws = weekPage {
                 WeeklyScreen(weekStart: ws, onBack: { weekPage = nil }, onDialog: showDialog)
+                    .swipeBack { weekPage = nil }
             } else {
                 AnalysisScreen(onWeek: { weekPage = $0 }, onMonth: { monthPage = $0 })
             }
         case .rekor:
             if let route = day {
                 DayScreen(route: route, onBack: closeDay, onDialog: showDialog)
+                    .swipeBack(closeDay)
                     .id(route.key)
             } else if rekorPage == .badges {
                 BadgesScreen(onBack: { rekorPage = nil }, onBadge: { showDialog(.badge($0)) })
+                    .swipeBack { rekorPage = nil }
             } else if rekorPage == .done {
                 DoneScreen(onBack: { rekorPage = nil }, onDialog: showDialog)
+                    .swipeBack { rekorPage = nil }
             } else if rekorPage == .shop {
                 ShopScreen(onBack: { rekorPage = nil }, onThemes: { rekorPage = .shopThemes }, onCategory: openShopCategory,
                            onDialog: showDialog)
+                    .swipeBack { rekorPage = nil }
             } else if rekorPage == .shopThemes {
                 ShopThemesScreen(onBack: { rekorPage = .shop }, onDialog: showDialog)
+                    .swipeBack { rekorPage = .shop }
             } else if rekorPage == .shopItems {
                 ShopItemsScreen(category: shopCategory, onBack: { rekorPage = .shop }, onDialog: showDialog)
+                    .swipeBack { rekorPage = .shop }
                     .id(shopCategory)
             } else {
                 RecordsScreen(onOpenDay: { key in
