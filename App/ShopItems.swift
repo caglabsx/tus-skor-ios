@@ -39,10 +39,10 @@ enum ShopItems {
     }
 
     static let simge: [ShopItem] = [
-        item("simge.klasik", "simge", "KLASİK", "Klasik", 0, "Sarı kronometre."),
-        item("simge.os", "simge", "CHRONIE OS", "Chronie OS", 200, "Krem pencerede saat."),
-        item("simge.gece", "simge", "GECE", "Gece", 200, "Gece mavisinde gümüş kronometre."),
-        item("simge.neon", "simge", "NEON", "Neon", 200, "Tuğla duvarda pembe neon."),
+        item("simge.klasik", "simge", "KLASİK", "Klasik", 0, "Chronie'nin ilk simgesi."),
+        item("simge.arcade", "simge", "ARCADE", "Arcade", 0, "Altın kronometre."),
+        item("simge.os", "simge", "CHRONIE OS", "Chronie OS", 0, "Chronie OS temasıyla gelir."),
+        item("simge.uzay", "simge", "UZAY", "Uzay", 0, "Uzay temasıyla gelir."),
     ]
 
     static let profil: [ShopItem] = {
@@ -130,7 +130,11 @@ enum ShopChoice {
     }
 
     static func usable(_ item: ShopItem) -> Bool {
-        item.free || ShopMirror.owns(item.id)
+        // Uygulama simgeleri temalarıyla gelir (1.3)
+        if let theme = AppIconChoice.theme(item.id) {
+            return ShopMirror.owns(theme)
+        }
+        return item.free || ShopMirror.owns(item.id)
     }
 
     /// Seçili ürünün kimliği
@@ -185,18 +189,27 @@ enum ShopEffects {
 enum AppIconChoice {
     static func iconName(_ id: String) -> String? {
         switch id {
+        case "simge.arcade": return "AppIcon-Arcade"
         case "simge.os": return "AppIcon-OS"
-        case "simge.gece": return "AppIcon-Gece"
-        case "simge.neon": return "AppIcon-Neon"
+        case "simge.uzay": return "AppIcon-Uzay"
+        default: return nil
+        }
+    }
+
+    /// Simgeyi getiren tema (yoksa herkese açık)
+    static func theme(_ id: String) -> String? {
+        switch id {
+        case "simge.os": return "tema.os"
+        case "simge.uzay": return "tema.uzay"
         default: return nil
         }
     }
 
     static var currentID: String {
         switch UIApplication.shared.alternateIconName {
+        case "AppIcon-Arcade": return "simge.arcade"
         case "AppIcon-OS": return "simge.os"
-        case "AppIcon-Gece": return "simge.gece"
-        case "AppIcon-Neon": return "simge.neon"
+        case "AppIcon-Uzay": return "simge.uzay"
         default: return "simge.klasik"
         }
     }

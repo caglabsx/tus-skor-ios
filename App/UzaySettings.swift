@@ -105,6 +105,7 @@ struct UzaySettingsView: View {
                 .padding(.top, 4)
             themeRow(.arcade, label: "ARCADE")
             themeRow(.os, label: "CHRONIE OS")
+            UzayIconSettings(onLocked: { onDialog(.themeLocked($0)) })
             UzaySection(title: "YEDEK")
                 .padding(.top, 12)
             UzayLeader(label: "SON YEDEK", value: last ?? "HENÜZ YOK")

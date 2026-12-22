@@ -94,6 +94,7 @@ struct SettingsScreen: View {
                 if AppTheme.choiceEnabled {
                     ThemeSettingsBox(onLocked: { onDialog(.themeLocked($0)) })
                 }
+                IconSettingsBox(onLocked: { onDialog(.themeLocked($0)) })
                 VStack(spacing: 10) {
                     HStack {
                         HStack(spacing: 8) {

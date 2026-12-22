@@ -122,6 +122,7 @@ struct OSSettingsView: View {
                         }
                     }
                 }
+                OSIconSettingsBox(onLocked: { onDialog(.themeLocked($0)) })
                 OSGroupBox(title: "Yedek") {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 10) {

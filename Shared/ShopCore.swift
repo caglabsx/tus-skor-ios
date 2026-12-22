@@ -165,6 +165,7 @@ enum ShopMath {
     static func retired(_ id: String) -> Bool {
         let prefixes = ["ortam.", "ses.", "rakam.", "bayrak.", "paylasim.", "cikartma.", "imlec."]
         return prefixes.contains { id.hasPrefix($0) } || id == "cerceve.elmas" || id == "cerceve.kedi-kulagi"
+            || id == "simge.gece" || id == "simge.neon"
     }
 
     /// Kalkan ürünleri alınanlardan çıkarır: harcanan puan onlar kadar azalır, yani puanları geri gelir.

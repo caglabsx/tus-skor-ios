@@ -53,8 +53,6 @@ enum ShopCatalog {
 
     static let categories: [Category] = [
         Category(id: "temalar", icon: "monitor", name: "TEMALAR", osName: "Temalar", price: "300+", total: 3, open: true),
-        Category(id: "simge", icon: "tile", name: "UYGULAMA SİMGELERİ", osName: "Uygulama simgeleri", price: "200",
-                 total: ShopItems.total("simge"), open: true),
         Category(id: "profil", icon: "person", name: "PROFİL SİMGELERİ", osName: "Profil simgeleri", price: "30",
                  total: ShopItems.total("profil"), open: true),
         Category(id: "cerceve", icon: "frame", name: "PROFİL ÇERÇEVELERİ", osName: "Profil çerçeveleri", price: "60",
@@ -132,8 +130,9 @@ enum ShopText {
     static func refunded(_ gone: [ShopPurchase]) -> String {
         let total = gone.reduce(0) { $0 + $1.p }
         return "Bu sürümde ödül dükkânı yenilendi: bazı ürünler kaldırıldı (ortam sesleri, ses paketleri, rakam "
-            + "stilleri, bayraklar, polaroid, çıkartmalar, imleçler, iki çerçeve), bazılarının fiyatı düştü, OS duvar "
-            + "kâğıtları Chronie OS'la bedava oldu. Aradaki \(total) puan hesabına geri yüklendi."
+            + "stilleri, bayraklar, polaroid, çıkartmalar, imleçler, iki çerçeve, Gece ve Neon simgeleri), bazılarının "
+            + "fiyatı düştü; uygulama simgeleri artık temalarıyla, OS duvar kâğıtları Chronie OS'la bedava geliyor. "
+            + "Aradaki \(total) puan hesabına geri yüklendi."
     }
 
     /// 1.3'e geçişte rozet puanı ve yeni puan kuralı
