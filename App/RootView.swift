@@ -38,6 +38,8 @@ struct RootView: View {
     /// Dükkânda açık bölüm (ortam sesleri, profil simgeleri...)
     @State private var shopCategory = "profil"
     @State private var dialog: AppDialog?
+    /// HAFTANIN SONUÇLARI (her grup için geçen hafta bir kez, ekranı kaplar)
+    @State private var weekResult: GroupWeekRef?
     @State private var keyboardUp = false
     @AppStorage(SettingsKey.theme) private var themeRaw = AppTheme.arcade.rawValue
     /// CHRONIE OS: GRUP AYARLARI penceresi açık mı
@@ -62,6 +64,16 @@ struct RootView: View {
             case .os: osBody
             case .uzay: uzayBody
             case .arcade: arcadeBody
+            }
+        }
+        .overlay {
+            if let ref = weekResult {
+                GroupWeekResultOverlay(ref: ref) {
+                    GroupResults.markShown(ref)
+                    weekResult = nil
+                }
+                .transition(.opacity)
+                .id(ref.id)
             }
         }
         .preferredColorScheme(theme == .os ? .light : .dark)
@@ -641,7 +653,7 @@ struct RootView: View {
         if let current = AppTheme(rawValue: themeRaw), !current.unlocked {
             themeRaw = AppTheme.arcade.rawValue
         }
-        guard dialog == nil else { return }
+        guard dialog == nil, weekResult == nil else { return }
         let engine = StopwatchEngine.shared
         let now = Date()
         if let due = engine.continueDue(at: now) {
@@ -671,6 +683,18 @@ struct RootView: View {
         }
         if let note = UpdateNotes.takePending() {
             showDialog(.notice(note.title, note.text))
+            return
+        }
+        // HAFTANIN SONUÇLARI: geçen hafta biten grup yarışı (her grup için bir kez)
+        if let ref = GroupResults.pending(engine, now: now) {
+            hideKeyboard()
+            weekResult = ref
+            if let w = engine.groupWeek(ref.gid, ref.ws),
+               GroupWeekBoard(week: w, engine: engine, blocked: GroupSync.shared.blocked).iWon {
+                Feedback.shared.fire(.highScore)
+            } else {
+                Feedback.shared.fire(.badge)
+            }
             return
         }
         // SABAH HATIRLATMASI: en az bir haftalık kayıt olunca bir kez sorulur

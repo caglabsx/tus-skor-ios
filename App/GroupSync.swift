@@ -475,6 +475,7 @@ final class GroupSync: ObservableObject {
             }
             offline = false
             evaluateBadges(snap, membership: m)
+            archiveWeeks(snap, membership: m)
             if !stale.isEmpty {
                 _ = try? await db.modifyRecords(saving: [], deleting: stale)
             }
@@ -724,6 +725,42 @@ final class GroupSync: ObservableObject {
         // BİRLİKTE ÇALIŞ: sen çalışırken gruptan biri de çalışıyor
         if engine.phase == .running && others.contains(where: { $0.liveStart(at: now) != nil }) {
             engine.recordGroupBadge("birlikte", day: today)
+        }
+    }
+
+    /// GRUP TAKVİMİ: biten haftaları telefondaki arşive yazar (son 35 günün içinde tamamen kalan haftalar).
+    /// Katıldığın haftadan öncesi yazılmaz.
+    private func archiveWeeks(_ snap: Snapshot, membership m: GroupMembership) {
+        let now = Date()
+        let today = DayKey.key(now)
+        let thisWeek = DayKey.weekStart(today)
+        let oldest = DayKey.add(today, -34)
+        let joinedDay = DayKey.key(ms: m.joined)
+        let mine = engine.dayTotals(at: now)
+        var ws = DayKey.weekStart(oldest)
+        if ws < oldest {
+            ws = DayKey.add(ws, 7)
+        }
+        while ws < thisWeek {
+            let keys = StatsSnapshot.weekKeys(ws)
+            if DayKey.add(ws, 6) >= joinedDay {
+                var rows: [GroupWeekRow] = []
+                for member in snap.members {
+                    if member.me {
+                        let secs = keys.reduce(0) { $0 + (mine[$1] ?? 0) }
+                        rows.append(GroupWeekRow(id: member.id, b: member.blockKey, n: m.player, s: secs, me: true,
+                                                 i: ShopChoice.currentKey("profil"), f: ShopChoice.currentKey("cerceve"),
+                                                 u: ShopChoice.currentKey("unvan")))
+                    } else {
+                        let p = member.payload
+                        let secs = keys.reduce(0) { $0 + (p.d[$1] ?? 0) }
+                        rows.append(GroupWeekRow(id: member.id, b: member.blockKey, n: p.n, s: secs, me: nil,
+                                                 i: p.i, f: p.f, u: p.u))
+                    }
+                }
+                engine.mergeGroupWeek(GroupWeek(g: snap.id, w: ws, n: snap.name, rows: rows))
+            }
+            ws = DayKey.add(ws, 7)
         }
     }
 }

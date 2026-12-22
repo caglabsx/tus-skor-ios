@@ -1,11 +1,14 @@
 import SwiftUI
 
-/// GRUP sekmesi: grup yokken tanıtım, varsa sıralama ya da grup ayarları
+/// GRUP sekmesi: grup yokken tanıtım, varsa sıralama, grup ayarları ya da GEÇMİŞ HAFTALAR
 struct GroupTab: View {
     @EnvironmentObject var engine: StopwatchEngine
     @EnvironmentObject var groups: GroupSync
     let onDialog: (AppDialog) -> Void
     @State var settings = false
+    /// GEÇMİŞ HAFTALAR açık mı; açıksa seçili hafta (pazartesi)
+    @State var history = false
+    @State var historyWeek: String? = nil
 
     var body: some View {
         let list = engine.groups
@@ -17,19 +20,26 @@ struct GroupTab: View {
                 let current = list[index]
                 if settings {
                     GroupSettingsScreen(membership: current, onBack: { settings = false }, onDialog: onDialog)
+                } else if let ws = historyWeek {
+                    GroupWeekScreen(ref: GroupWeekRef(gid: current.id, ws: ws), onBack: { historyWeek = nil })
+                } else if history {
+                    GroupHistoryScreen(membership: current, onBack: { history = false }, onWeek: { historyWeek = $0 })
                 } else {
                     GroupRankScreen(membership: current, index: index, count: list.count,
                                     onMove: { step in
                                         let i = min(max(0, index + step), list.count - 1)
                                         groups.selectedID = list[i].id
                                     },
-                                    onSettings: { settings = true })
+                                    onSettings: { settings = true },
+                                    onHistory: { history = true })
                 }
             }
         }
         .onChange(of: list.count) { _, _ in
             // Gruptan çıkınca ya da grup silinince sıralamaya dön
             settings = false
+            history = false
+            historyWeek = nil
         }
     }
 }
@@ -245,6 +255,7 @@ struct GroupRankScreen: View {
     let count: Int
     let onMove: (Int) -> Void
     let onSettings: () -> Void
+    let onHistory: () -> Void
     @State var weekly = false
 
     var body: some View {
@@ -332,6 +343,14 @@ struct GroupRankScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
             .accessibilityHidden(true)
+            Button(action: onHistory) {
+                HStack(spacing: 10) {
+                    PixelArt(sprite: .icCal, unit: 2, tint: Pal.yellow)
+                    Text("GEÇMİŞ HAFTALAR")
+                }
+            }
+            .buttonStyle(PillButtonStyle(kind: .secondary))
+            .accessibilityLabel("Geçmiş haftalar: kim kaç saat çalıştı, kaçıncı oldu")
             ShareLink(item: GroupSync.inviteURL(membership),
                       message: Text(verbatim: "Chronie'de \(snap?.name ?? membership.name) grubuma katıl:")) {
                 HStack(spacing: 10) {

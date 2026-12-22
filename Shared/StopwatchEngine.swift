@@ -215,6 +215,44 @@ final class StopwatchEngine: ObservableObject {
         return wins.count
     }
 
+    // MARK: GRUP TAKVİMİ
+
+    /// Grubun arşivdeki haftaları, yeniden eskiye
+    func groupWeeks(_ gid: String) -> [GroupWeek] {
+        (data.groupWeeks ?? []).filter { $0.g == gid }.sorted { $0.w > $1.w }
+    }
+
+    func groupWeek(_ gid: String, _ ws: String) -> GroupWeek? {
+        data.groupWeeks?.first { $0.g == gid && $0.w == ws }
+    }
+
+    /// Biten bir haftayı arşive yazar. Hafta zaten varsa herkesin süresi büyük olanla güncellenir (geç gelen
+    /// kayıtlar); artık grupta olmayanlar listede kalır. Değişiklik yoksa dosyaya yazılmaz.
+    func mergeGroupWeek(_ w: GroupWeek) {
+        var list = data.groupWeeks ?? []
+        var merged = w
+        if let i = list.firstIndex(where: { $0.g == w.g && $0.w == w.w }) {
+            let old = list[i]
+            var rows = w.rows
+            for o in old.rows {
+                if let j = rows.firstIndex(where: { $0.id == o.id }) {
+                    rows[j].s = max(rows[j].s, o.s)
+                } else {
+                    rows.append(o)
+                }
+            }
+            merged.rows = rows.sorted { $0.id < $1.id }
+            guard merged != old else { return }
+            list[i] = merged
+        } else {
+            guard w.rows.contains(where: { $0.s >= 60 }) else { return }
+            merged.rows = w.rows.sorted { $0.id < $1.id }
+            list.append(merged)
+        }
+        data.groupWeeks = list
+        persist()
+    }
+
     // MARK: SAVE POINT
 
     func markBackup() {
@@ -251,6 +289,7 @@ final class StopwatchEngine: ObservableObject {
     static func resetData(_ old: StudyData, now: Double) -> StudyData {
         var fresh = StudyData()
         fresh.groups = old.groups
+        fresh.groupWeeks = old.groupWeeks
         fresh.lastBackup = old.lastBackup
         fresh.shop = ShopMath.afterReset(old, now: now)
         return fresh

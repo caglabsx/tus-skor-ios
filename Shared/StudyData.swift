@@ -59,6 +59,36 @@ struct DoneItem: Codable, Identifiable, Equatable {
     var at: Double
 }
 
+/// GRUP TAKVİMİ: bir grubun biten bir haftası (1.3). Grup verisinde yalnızca son 35 gün durduğu için
+/// biten haftalar telefonda saklanır; yedeğe de girer.
+struct GroupWeek: Codable, Equatable {
+    /// Grubun kimliği
+    var g: String
+    /// Haftanın pazartesisi ("yyyy-MM-dd")
+    var w: String
+    /// Grubun adı (son görülen)
+    var n: String
+    var rows: [GroupWeekRow]
+}
+
+/// Haftadaki bir oyuncu
+struct GroupWeekRow: Codable, Equatable {
+    /// Üyelik kaydı
+    var id: String
+    /// ENGELLE için kişinin kimliği
+    var b: String?
+    /// Oyuncu adı
+    var n: String
+    /// O haftanın toplamı (saniye)
+    var s: Int
+    /// Bu telefonun sahibi mi
+    var me: Bool?
+    /// Profil simgesi, çerçevesi ve unvanı
+    var i: String?
+    var f: String?
+    var u: String?
+}
+
 /// Üye olunan grup. Anahtar yalnızca telefonda ve yedek dosyasında durur.
 struct GroupMembership: Codable, Identifiable, Equatable {
     /// Grubun ortak alandaki kimliği (anahtarın özetinden türetilir)
@@ -100,6 +130,8 @@ struct StudyData: Codable, Equatable {
     var badgesSeen: [String]? = nil
     /// Puan ve dükkân (1.2'den beri)
     var shop: ShopState? = nil
+    /// GRUP TAKVİMİ: grupların biten haftaları (1.3)
+    var groupWeeks: [GroupWeek]? = nil
 
     init() {}
 
@@ -118,6 +150,7 @@ struct StudyData: Codable, Equatable {
         groupWins = try c.decodeIfPresent([String].self, forKey: .groupWins)
         badgesSeen = try c.decodeIfPresent([String].self, forKey: .badgesSeen)
         shop = try c.decodeIfPresent(ShopState.self, forKey: .shop)
+        groupWeeks = try c.decodeIfPresent([GroupWeek].self, forKey: .groupWeeks)
     }
 }
 
