@@ -90,6 +90,7 @@ struct SettingsScreen: View {
                 SoundSettingsBox()
                 ReminderSettingsBox(onDialog: onDialog)
                 ExamSettingsBox(onDialog: onDialog)
+                GoalSettingsBox(onDialog: onDialog)
                 LockScreenSettingsBox()
                 if AppTheme.choiceEnabled {
                     ThemeSettingsBox(onLocked: { onDialog(.themeLocked($0)) })

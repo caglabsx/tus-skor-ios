@@ -64,6 +64,25 @@ struct DoneItem: Codable, Identifiable, Equatable {
     var at: Double
 }
 
+/// GÜNLÜK HEDEF (1.4): bir günden başlayarak geçerli hedef. Hedef değişince yeni bir kayıt eklenir;
+/// eski günler eski hedefe göre değerlendirilir. 0 = o günlerde hedef yok.
+struct GoalEntry: Codable, Equatable {
+    /// Geçerli olduğu ilk gün ("yyyy-MM-dd")
+    var f: String
+    /// Hafta içi ve hafta sonu hedefi (saniye)
+    var wd: Int
+    var we: Int
+}
+
+/// BİTİRDİKLERİM > DERSLER (1.4): bir ders ve bitirilen turları
+struct Course: Codable, Identifiable, Equatable {
+    var id: String
+    /// Dersin adı
+    var n: String
+    /// Bitirilen turların anları (milisaniye), sırayla
+    var r: [Double]
+}
+
 /// GRUP TAKVİMİ: bir grubun biten bir haftası (1.3). Grup verisinde yalnızca son 35 gün durduğu için
 /// biten haftalar telefonda saklanır; yedeğe de girer.
 struct GroupWeek: Codable, Equatable {
@@ -74,6 +93,8 @@ struct GroupWeek: Codable, Equatable {
     /// Grubun adı (son görülen)
     var n: String
     var rows: [GroupWeekRow]
+    /// TAKIM HEDEFİ (1.4): o haftanın grup hedefi (saniye); yoksa nil
+    var h: Int? = nil
 }
 
 /// Haftadaki bir oyuncu
@@ -137,6 +158,10 @@ struct StudyData: Codable, Equatable {
     var shop: ShopState? = nil
     /// GRUP TAKVİMİ: grupların biten haftaları (1.3)
     var groupWeeks: [GroupWeek]? = nil
+    /// GÜNLÜK HEDEF (1.4)
+    var goals: [GoalEntry]? = nil
+    /// BİTİRDİKLERİM > DERSLER (1.4)
+    var courses: [Course]? = nil
 
     init() {}
 
@@ -156,6 +181,8 @@ struct StudyData: Codable, Equatable {
         badgesSeen = try c.decodeIfPresent([String].self, forKey: .badgesSeen)
         shop = try c.decodeIfPresent(ShopState.self, forKey: .shop)
         groupWeeks = try c.decodeIfPresent([GroupWeek].self, forKey: .groupWeeks)
+        goals = try c.decodeIfPresent([GoalEntry].self, forKey: .goals)
+        courses = try c.decodeIfPresent([Course].self, forKey: .courses)
     }
 }
 
