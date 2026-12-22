@@ -13,6 +13,7 @@ struct ChronieApp: App {
         MorningReminder.shared.start()
         // Puan ve dükkân: 1.2 ilk açıldığında puanlar başlar, CHRONIE OS dükkâna geçer (bilgi penceresi bir kez)
         let started = StopwatchEngine.shared.prepareShop()
+        Onboarding.prepare(engine: StopwatchEngine.shared)
         UpdateNotes.prepare(engine: StopwatchEngine.shared, shopStarted: started)
         // 1.3: fiyatı düşen ürünlerin farkı iade edilir
         StopwatchEngine.shared.reprice { ShopItems.item($0)?.price }

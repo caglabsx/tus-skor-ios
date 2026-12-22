@@ -52,6 +52,10 @@ enum ShopItems {
             ("panda", "PANDA", "Panda"), ("penguen", "PENGUEN", "Penguen"), ("kurbaga", "KURBAĞA", "Kurbağa"),
             ("uzayli", "UZAYLI", "Uzaylı"), ("hayalet", "HAYALET", "Hayalet"), ("ejderha", "EJDERHA", "Ejderha"),
             ("sovalye", "ŞÖVALYE", "Şövalye"), ("ayi", "AYI", "Ayı"), ("kaplumbaga", "KAPLUMBAĞA", "Kaplumbağa"),
+            // 1.3
+            ("kopek", "KÖPEK", "Köpek"), ("ahtapot", "AHTAPOT", "Ahtapot"), ("kahve", "KAHVE", "Kahve"),
+            ("kitap", "KİTAP", "Kitap"), ("mantar", "MANTAR", "Mantar"), ("ordek", "ÖRDEK", "Ördek"),
+            ("kalp", "KALP", "Kalp"),
         ]
         return list.map { (k, n, o) -> ShopItem in
             ShopItems.item("profil." + k, "profil", n, o, k == "oyuncu" ? 0 : 30, "Gruplarda adının yanında görünür.")
@@ -63,6 +67,8 @@ enum ShopItems {
             ("altin", "ALTIN", "Altın"), ("defne", "DEFNE", "Defne"), ("gokkusagi", "GÖKKUŞAĞI", "Gökkuşağı"),
             ("yildizli", "YILDIZLI", "Yıldızlı"), ("cicekli", "ÇİÇEKLİ", "Çiçekli"), ("kalpli", "KALPLİ", "Kalpli"),
             ("neon", "NEON", "Neon"), ("seker", "ŞEKER", "Şeker"), ("stetoskop", "STETOSKOP", "Stetoskop"),
+            // 1.3
+            ("ekg", "EKG", "EKG"), ("bulut", "BULUT", "Bulut"), ("buz", "BUZ", "Buz"), ("kahve", "KAHVE", "Kahve"),
         ]
         return [ShopItems.item("cerceve.yok", "cerceve", "ÇERÇEVESİZ", "Çerçevesiz", 0, "Profil simgen çerçevesiz görünür.",
                      none: true)]
@@ -275,8 +281,10 @@ struct AvatarView: View {
     var look: ShopLook = .arcade
 
     static func sprite(icon: String?, frame: String?) -> Sprite {
-        let av = ShopArt.avatars[icon ?? "oyuncu"] ?? ShopArt.avatar_oyuncu
-        let base = ShopArt.frames[frame ?? ""] ?? Sprite(w: 24, h: 24, layers: [])
+        let key = icon ?? "oyuncu"
+        let av = ShopArt13.avatars[key] ?? ShopArt.avatars[key] ?? ShopArt.avatar_oyuncu
+        let f = frame ?? ""
+        let base = ShopArt13.frames[f] ?? ShopArt.frames[f] ?? Sprite(w: 24, h: 24, layers: [])
         return base.adding(av, dx: 4, dy: 4)
     }
 

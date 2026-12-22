@@ -88,11 +88,19 @@ struct TrendLine: View {
 struct AnalysisScreen: View {
     @EnvironmentObject var engine: StopwatchEngine
     let onWeek: (String) -> Void
+    var onMonth: (String) -> Void = { _ in }
+    var onDay: (String) -> Void = { _ in }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: engine.phase == .running ? 5 : 60)) { context in
+            let snap = engine.snapshot(at: context.date)
             ScrollView {
-                page(AnalysisModel(engine.snapshot(at: context.date)))
+                VStack(spacing: 14) {
+                    page(AnalysisModel(snap))
+                    HeatMapBox(snap: snap, onDay: onDay)
+                    MonthListBox(snap: snap, onMonth: onMonth)
+                }
+                .padding(.bottom, 16)
             }
             .scrollIndicators(.hidden)
         }
@@ -140,7 +148,6 @@ struct AnalysisScreen: View {
             sessionBox(a)
         }
         .padding(.top, 2)
-        .padding(.bottom, 16)
     }
 
     /// HAFTA İÇİ / HAFTA SONU: son 4 haftanın günlük ortalamaları ve toplamları

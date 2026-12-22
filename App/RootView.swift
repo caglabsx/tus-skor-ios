@@ -40,6 +40,11 @@ struct RootView: View {
     @State private var dialog: AppDialog?
     /// HAFTANIN SONUÇLARI (her grup için geçen hafta bir kez, ekranı kaplar)
     @State private var weekResult: GroupWeekRef?
+    /// AYLIK ÖZET: ayın ilk açılışında geçen ay (bir kez, ekranı kaplar); ANALİZ'den açılan ay
+    @State private var monthResult: String?
+    @State private var monthPage: String?
+    /// İLK AÇILIŞ TANITIMI
+    @State private var onboarding = Onboarding.pending
     @State private var keyboardUp = false
     @AppStorage(SettingsKey.theme) private var themeRaw = AppTheme.arcade.rawValue
     /// CHRONIE OS: GRUP AYARLARI penceresi açık mı
@@ -75,6 +80,26 @@ struct RootView: View {
                 GroupWeekResultOverlay(ref: ref, onClose: closeWeekResult)
                     .transition(.opacity)
                     .id(ref.id)
+            }
+        }
+        .overlay {
+            if let m = monthResult {
+                MonthResultOverlay(month: m) {
+                    MonthResults.markShown(m)
+                    monthResult = nil
+                }
+                .transition(.opacity)
+                .id(m)
+            }
+        }
+        .overlay {
+            if onboarding {
+                OnboardingView {
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        onboarding = false
+                    }
+                }
+                .transition(.opacity)
             }
         }
         .preferredColorScheme(theme == .os ? .light : .dark)
@@ -533,10 +558,16 @@ struct RootView: View {
                 }
             }
         case .analiz:
-            if let ws = weekPage {
+            if let route = day {
+                DayScreen(route: route, onBack: closeDay, onDialog: showDialog)
+                    .id(route.key)
+            } else if let m = monthPage {
+                MonthSummaryScreen(month: m, onBack: { monthPage = nil })
+            } else if let ws = weekPage {
                 WeeklyScreen(weekStart: ws, onBack: { weekPage = nil }, onDialog: showDialog)
             } else {
-                AnalysisScreen(onWeek: { weekPage = $0 })
+                AnalysisScreen(onWeek: { weekPage = $0 }, onMonth: { monthPage = $0 },
+                               onDay: { day = DayRoute(key: $0, from: .analiz) })
             }
         case .rekor:
             if let route = day {
@@ -629,6 +660,7 @@ struct RootView: View {
         groupHistoryWeek = nil
         rekorPage = nil
         weekPage = nil
+        monthPage = nil
         if item == .takvim {
             month = MonthRef.of(DayKey.key(Date()))
         }
@@ -706,7 +738,7 @@ struct RootView: View {
         if let current = AppTheme(rawValue: themeRaw), !current.unlocked {
             themeRaw = AppTheme.arcade.rawValue
         }
-        guard dialog == nil, weekResult == nil else { return }
+        guard dialog == nil, weekResult == nil, monthResult == nil, !onboarding else { return }
         let engine = StopwatchEngine.shared
         let now = Date()
         if let due = engine.continueDue(at: now) {
@@ -722,6 +754,10 @@ struct RootView: View {
         }
         // Yazı yazılırken araya girmesin
         guard !keyboardUp else { return }
+        if let note = UpdateNotes.takePending() {
+            showDialog(.notice(note.title, note.text))
+            return
+        }
         if let gift = BadgeAnnouncer.shared.takeGift() {
             showDialog(.notice("ROZET PUANI", ShopText.badgeGift(count: gift.count, points: gift.points)))
             Feedback.shared.fire(.badge)
@@ -739,10 +775,6 @@ struct RootView: View {
             Feedback.shared.notify(.warning)
             return
         }
-        if let note = UpdateNotes.takePending() {
-            showDialog(.notice(note.title, note.text))
-            return
-        }
         // HAFTANIN SONUÇLARI: geçen hafta biten grup yarışı (her grup için bir kez)
         if let ref = GroupResults.pending(engine, now: now) {
             hideKeyboard()
@@ -753,6 +785,13 @@ struct RootView: View {
             } else {
                 Feedback.shared.fire(.badge)
             }
+            return
+        }
+        // AYLIK ÖZET: ayın ilk açılışında geçen ay
+        if let m = MonthResults.pending(engine, now: now) {
+            hideKeyboard()
+            monthResult = m
+            Feedback.shared.fire(.badge)
             return
         }
         // SABAH HATIRLATMASI: en az bir haftalık kayıt olunca bir kez sorulur
