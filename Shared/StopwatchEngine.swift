@@ -475,7 +475,7 @@ final class StopwatchEngine: ObservableObject {
     }
 
     private func storeDay(_ key: String, _ info: DayInfo) {
-        if info.note == nil && info.izin != true && info.st == nil {
+        if info.note == nil && info.izin != true && info.st == nil && (info.mc ?? 0) == 0 {
             data.days[key] = nil
         } else {
             data.days[key] = info
@@ -548,6 +548,9 @@ final class StopwatchEngine: ObservableObject {
         let now = Date().ms
         if var run = data.run {
             if run.isRunning { return }
+            if let end = run.lastEnd {
+                recordBreak(from: end, to: now)
+            }
             run.segs.append([now, nil])
             run.chk = now
             data.run = run
@@ -565,6 +568,38 @@ final class StopwatchEngine: ObservableObject {
         run.segs[i] = [begin, now]
         data.run = run
         persist()
+    }
+
+    /// MOLA SAYACI: biten mola (DEVAM'a basınca) molanın başladığı güne yazılır. 30 saniyeden kısası sayılmaz.
+    private func recordBreak(from start: Double, to end: Double) {
+        let seconds = Int((end - start) / 1000)
+        guard seconds >= 30 else { return }
+        let key = DayKey.key(ms: start)
+        var info = data.days[key] ?? DayInfo()
+        info.mc = (info.mc ?? 0) + 1
+        info.mt = (info.mt ?? 0) + seconds
+        data.days[key] = info
+    }
+
+    /// Molanın şu ana kadarki süresi (saniye); molada değilse nil
+    func breakSeconds(at date: Date) -> Int? {
+        guard let run = data.run, !run.isRunning, let end = run.lastEnd else { return nil }
+        return max(0, Int((date.ms - end) / 1000))
+    }
+
+    /// Günün molaları: sayı ve toplam süre (saniye). Bugün süren mola da eklenir.
+    func breaks(_ key: String, at date: Date) -> (count: Int, seconds: Int) {
+        let info = data.days[key]
+        var count = info?.mc ?? 0
+        var seconds = info?.mt ?? 0
+        if let run = data.run, !run.isRunning, let end = run.lastEnd, DayKey.key(ms: end) == key {
+            let now = Int((date.ms - end) / 1000)
+            if now >= 30 {
+                count += 1
+                seconds += now
+            }
+        }
+        return (count, seconds)
     }
 
     /// Molada bırakılan kronometre ertesi güne kaldıysa otomatik kaydedilir.

@@ -20,8 +20,11 @@ struct StudySession: Codable, Identifiable, Equatable {
 struct DayInfo: Codable, Equatable {
     var note: String?
     var izin: Bool?
-    /// Takvim çıkartması ("tip-2"); dükkândan (1.2)
+    /// Takvim çıkartması ("tip-2"); 1.2'de vardı, 1.3'te kalktı (eski kayıtlarda durur)
     var st: String? = nil
+    /// MOLA SAYACI (1.3): günün mola sayısı ve toplam mola süresi (saniye)
+    var mc: Int? = nil
+    var mt: Int? = nil
 }
 
 /// Süren kronometre: [başlangıç, bitiş] parçaları (milisaniye). Son parçanın bitişi boşsa kronometre çalışıyor.
@@ -343,5 +346,25 @@ enum TimeText {
     static func hmShort(_ sec: Int) -> String {
         let s = max(0, sec)
         return String(format: "%d:%02d", s / 3600, (s % 3600) / 60)
+    }
+
+    /// MOLA SAYACI: 12:34 (dakika:saniye); bir saati geçince 1:02:34
+    static func ms(_ sec: Int) -> String {
+        let s = max(0, sec)
+        if s >= 3600 {
+            return hmsShort(s)
+        }
+        return String(format: "%02d:%02d", s / 60, s % 60)
+    }
+
+    /// Sesli okuma: "1 saat 5 dakika", "12 dakika", "40 saniye"
+    static func spoken(_ sec: Int) -> String {
+        let s = max(0, sec)
+        let h = s / 3600
+        let m = (s % 3600) / 60
+        if h > 0 {
+            return m > 0 ? "\(h) saat \(m) dakika" : "\(h) saat"
+        }
+        return m > 0 ? "\(m) dakika" : "\(s) saniye"
     }
 }

@@ -13,6 +13,8 @@ enum AppDialog: Identifiable {
     /// AYARLAR > SIFIRLA: bütün kayıtlar silinsin mi?
     case resetAll
     case notice(String, String)
+    /// AYARLAR: SINAV TARİHİ seç
+    case examDate
     case highScore(day: String, previous: Int)
     case continueRun(Double)
     case groupCreate
@@ -43,6 +45,7 @@ enum AppDialog: Identifiable {
         case .restore: return "restore"
         case .resetAll: return "resetAll"
         case .notice(let title, _): return "notice-" + title
+        case .examDate: return "examDate"
         case .highScore(let day, _): return "highScore-" + day
         case .continueRun(let due): return "continue-\(Int(due))"
         case .groupCreate: return "groupCreate"

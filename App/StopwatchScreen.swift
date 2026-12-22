@@ -5,6 +5,7 @@ private let unitU: CGFloat = 4.75
 
 struct StopwatchScreen: View {
     @EnvironmentObject var engine: StopwatchEngine
+    @AppStorage(ExamDate.key) private var exam = ""
     let onOpen: (AppTab) -> Void
     let onSettings: () -> Void
 
@@ -41,13 +42,19 @@ struct StopwatchScreen: View {
                 HudItem(label: "HI-SCORE", value: TimeText.hm(engine.hiScore(at: now))) { onOpen(.rekor) }
             }
             .anchorPreference(key: HudBoundsKey.self, value: .bounds) { $0 }
+            if let line = ExamDate.line(exam.isEmpty ? nil : exam, now: now) {
+                Text(verbatim: line)
+                    .font(.pixel(9))
+                    .foregroundColor(Pal.red)
+                    .accessibilityLabel(line)
+            }
             VStack(spacing: 24) {
                 Text("PLAYER 1")
                     .font(.pixel(10))
                     .foregroundColor(Pal.cyan)
                 ShadowText(text: TimeText.hms(engine.activeSeconds(at: now)), size: 38,
                            color: Pal.yellow, shadow: Pal.red, offset: 4)
-                StatusLine(phase: phase)
+                StatusLine(phase: phase, breakSeconds: engine.breakSeconds(at: now))
             }
             .frame(maxHeight: .infinity)
             ControlButtons(phase: phase, engine: engine)
@@ -97,13 +104,18 @@ struct HudItem: View {
 
 struct StatusLine: View {
     let phase: TimerPhase
+    /// MOLA SAYACI: molanın süresi
+    var breakSeconds: Int? = nil
 
     var body: some View {
         switch phase {
         case .running:
             Text("ÇALIŞIYOR").font(.pixel(11)).foregroundColor(Pal.green)
         case .paused:
-            Text("MOLA").font(.pixel(11)).foregroundColor(Pal.yellow)
+            Text(verbatim: breakSeconds.map { "MOLA " + TimeText.ms($0) } ?? "MOLA")
+                .font(.pixel(11))
+                .foregroundColor(Pal.yellow)
+                .accessibilityLabel(breakSeconds.map { "Mola, \(TimeText.spoken($0))" } ?? "Mola")
         case .idle:
             TimelineView(.periodic(from: .now, by: 0.5)) { context in
                 Text("PRESS START")

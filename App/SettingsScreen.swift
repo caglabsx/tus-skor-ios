@@ -89,6 +89,7 @@ struct SettingsScreen: View {
                 ShadowText(text: "AYARLAR", size: 16, color: Pal.yellow, shadow: Pal.red, offset: 2)
                 SoundSettingsBox()
                 ReminderSettingsBox(onDialog: onDialog)
+                ExamSettingsBox(onDialog: onDialog)
                 LockScreenSettingsBox()
                 if AppTheme.choiceEnabled {
                     ThemeSettingsBox(onLocked: { onDialog(.themeLocked($0)) })

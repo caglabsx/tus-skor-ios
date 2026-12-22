@@ -78,6 +78,20 @@ struct DayScreen: View {
                     .font(.pixel(9))
                     .frame(height: 30)
                     .padding(.trailing, 44)
+                    let rest = engine.breaks(key, at: now)
+                    if rest.count > 0 {
+                        HStack {
+                            Text("MOLA").foregroundColor(Pal.grey)
+                            Spacer()
+                            Text(verbatim: "\(rest.count) KEZ · " + TimeText.hmShort(rest.seconds))
+                                .foregroundColor(Pal.cyan)
+                        }
+                        .font(.pixel(9))
+                        .frame(height: 30)
+                        .padding(.trailing, 44)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Mola: \(rest.count) kez, toplam \(TimeText.spoken(rest.seconds))")
+                    }
                 }
             }
             .frame(maxWidth: .infinity)
