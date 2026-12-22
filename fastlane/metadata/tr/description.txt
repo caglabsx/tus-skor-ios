@@ -1,9 +1,9 @@
 TUS, YKS, KPSS ya da ALES fark etmez; sınav maratonunda her saat bir skordur. Chronie, piksel grafikleri ve 8-bit sesleriyle çalışan bir arcade ders kronometresi.
 
-START, PAUSE, STOP kadar net. Uygulama kapalıyken de süre işler; kilit ekranı ve Dynamic Island'dan duraklatıp sürdürebilirsin. 4 saat aralıksız çalışırsan "CONTINUE?" diye sorar. Başka kronometreyle ölçtüğün süreyi de elle eklersin.
+START, PAUSE, STOP kadar net. Uygulama kapalıyken de süre işler; kilit ekranı ve Dynamic Island'dan duraklatıp sürdürebilirsin. Molada geçen süreyi mola sayacı tutar. 4 saat aralıksız çalışırsan "CONTINUE?" diye sorar. Başka kronometreyle ölçtüğün süreyi de elle eklersin. Sınav tarihini seç, ana ekranda kaç gün kaldığını gör.
 
-Takvimde skorun, oturumların ve notların birikir; izin gününde serin bozulmaz. Son 8 haftanın analizi, günlük HI-SCORE, gizlileri de olan 50 rozet ve BİTİRDİKLERİM listesiyle ilerlemeni izlersin.
+Takvimde skorun, oturumların, molaların ve notların birikir; izin gününde serin bozulmaz. Son 8 haftanın analizi, yılın tamamını gösteren yıllık harita, her ayın başında gelen aylık özet, günlük HI-SCORE ve BİTİRDİKLERİM listesiyle ilerlemeni izlersin. Bronzdan elmasa kademeleri ve gizlileri olan 67 rozeti topla.
 
-Çalıştıkça puan kazanırsın (1 saat = 10 puan). Puanlarınla Ödül Dükkânı'ndan Chronie OS ve UZAY temalarını, uygulama simgelerini, profil simgelerini, çerçeveleri ve grup unvanlarını alırsın. UZAY temasında çalıştıkça gemin Dünya'dan Andromeda'ya yol alır. Dükkânda para yok; her şey çalışarak kazanılır.
+Çalıştıkça puan kazanırsın: bir günde ne kadar çok çalışırsan saat başı o kadar çok puan, 10 saati geçen güne +100 bonus. Rozetler de puan kazandırır. Puanlarınla Ödül Dükkânı'ndan Chronie OS ve UZAY temalarını, profil simgelerini, çerçeveleri ve grup unvanlarını alırsın; her tema kendi uygulama simgesiyle gelir. UZAY temasında çalıştıkça gemin Dünya'dan Andromeda'ya yol alır. Dükkânda para yok; her şey çalışarak kazanılır.
 
-Davetli grupta arkadaşlarınla canlı çalış; isimler ve süreler şifrelenir. Günlük ya da haftalık süreni piksel görsel olarak Fotoğraflar'a kaydet. Hesap, reklam ve takip yok; çalışma kayıtların telefonunda kalır ve yedeklenebilir.
+Davetli grupta arkadaşlarınla canlı çalış; her pazartesi geçen haftanın sonuçları kürsüyle gelir, geçmiş haftalar saklanır. İsimler ve süreler şifrelenir. Günlük ya da haftalık süreni piksel görsel olarak Fotoğraflar'a kaydet. Hesap, reklam ve takip yok; çalışma kayıtların telefonunda kalır ve yedeklenebilir.

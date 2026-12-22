@@ -1,7 +1,12 @@
-- Puan ve Ödül Dükkânı: Çalıştıkça puan kazan (1 saat = 10 puan). Puanlarınla tema, ortam sesi, ses paketi, uygulama simgesi, rakam stili, profil simgesi ve çerçevesi, grup unvanı ve bayrağı, polaroid çerçeve ve takvim çıkartmaları al. Para yok, reklam yok.
-- Yeni tema UZAY: Çalıştıkça gemin Dünya'dan Andromeda'ya yol alır. Kokpit, seyir defteri, telemetri ve filo ekranları; kilit ekranında kokpit paneli.
-- Chronie OS teması artık dükkânda.
-- Analiz: Hafta içi / hafta sonu karşılaştırması.
-- Sabah hatırlatması: Bir gün her zamankinin yarısından az çalışırsan ertesi sabah 09:00'da hatırlatır.
-- Ayarlar: Kilit ekranında göster seçeneği. Ortam sesi kronometre çalışırken telefon kilitliyken de çalar.
-- Yeni sürüm çıkınca uygulama haber verir.
+- Haftalık grup sonuçları: Her pazartesi grubunun geçen haftası kürsüyle gelir. Geçmiş haftaları GRUP sekmesinden açabilirsin.
+- Sınav geri sayımı: Ayarlar'dan sınav tarihini seç, ana ekranda kaç gün kaldığını gör.
+- Mola sayacı: Molada geçen süre ekranda görünür, günün sayfasında molaların yazar.
+- Aylık özet: Her ayın başında geçen ayın özeti gelir; eski aylar ANALİZ'de.
+- Yıllık harita: Yılın tamamı ANALİZ'de tek bir haritada.
+- Yeni puan kuralı: Bir günde ne kadar çok çalışırsan saat başı o kadar çok puan. 10 saati geçen güne +100 bonus.
+- Rozetler: Bronz, gümüş, altın ve elmas kademeleri; her rozet puan kazandırır. 14 yeni rozet ve yeni gizli rozetler.
+- Uygulama simgeleri artık temalarıyla gelir; Ayarlar'dan değiştirebilirsin.
+- Yeni profil simgeleri ve çerçeveler.
+- Chronie OS duvar kâğıtları ücretsiz; Görünüm menüsünde.
+- Dükkândan bazı ürünler kaldırıldı (ortam sesleri, ses paketleri, rakam stilleri, bayraklar, çıkartmalar, polaroid çerçeve). Bunlara harcadığın puanlar iade edildi.
+- Çok satırlı günlük notlar ve hata düzeltmeleri.
