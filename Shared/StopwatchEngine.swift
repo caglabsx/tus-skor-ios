@@ -316,6 +316,12 @@ final class StopwatchEngine: ObservableObject {
             started = true
             persist()
         }
+        // 1.3: günlük saat çarpanı bu günden itibaren
+        if var shop = data.shop, shop.m == nil {
+            shop.m = DayKey.key(Date())
+            data.shop = shop
+            persist()
+        }
         checkShop()
         ShopMirror.store(data.shop)
         return started
@@ -459,7 +465,42 @@ final class StopwatchEngine: ObservableObject {
         guard var run = data.run else { return }
         run.chk = Date().ms
         data.run = run
+        // HÂLÂ BURADAYIM rozeti
+        recordGroupBadge("devam", day: DayKey.key(Date()))
         persist()
+    }
+
+    /// Fiyatı düşen ürünlerin farkını iade et (dükkân açılırken). İade "PUAN İADESİ" penceresinde söylenir.
+    func reprice(_ price: (String) -> Int?) {
+        var copy = data
+        let back = ShopMath.reprice(&copy, price: price)
+        guard back > 0 else { return }
+        data = copy
+        refunded.append(ShopPurchase(id: "fiyat", p: back, at: Date().ms))
+        persist()
+    }
+
+    /// Rozet puanı: puanı verilmemiş yeni rozetleri ekler, toplamı yazar. Rozet puanı ilk kez hesaplanıyorsa
+    /// (1.3'e geçiş) verilen toplamı döndürür; pencereyle söylenir.
+    @discardableResult
+    func syncBadgePoints(ids: Set<String>, total: ([String]) -> Int) -> Int? {
+        guard var shop = data.shop else { return nil }
+        let first = shop.bd == nil
+        var have = Set(shop.bd ?? [])
+        let before = have.count
+        have.formUnion(ids)
+        guard first || have.count != before else { return nil }
+        let list = have.sorted()
+        shop.bd = list
+        shop.b = total(list)
+        data.shop = shop
+        persist()
+        return first ? (shop.b ?? 0) : nil
+    }
+
+    /// Rozet puanı toplamı
+    var badgePoints: Int {
+        data.shop?.b ?? 0
     }
 
     /// MOLA VER ya da cevap yok: kronometre sorunun sorulduğu anda molaya alınır.
@@ -578,6 +619,9 @@ final class StopwatchEngine: ObservableObject {
         var info = data.days[key] ?? DayInfo()
         info.mc = (info.mc ?? 0) + 1
         info.mt = (info.mt ?? 0) + seconds
+        if seconds < 15 * 60 {
+            info.mk = (info.mk ?? 0) + 1
+        }
         data.days[key] = info
     }
 

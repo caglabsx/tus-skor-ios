@@ -55,13 +55,13 @@ enum ShopCatalog {
         Category(id: "temalar", icon: "monitor", name: "TEMALAR", osName: "Temalar", price: "300+", total: 3, open: true),
         Category(id: "simge", icon: "tile", name: "UYGULAMA SİMGELERİ", osName: "Uygulama simgeleri", price: "200",
                  total: ShopItems.total("simge"), open: true),
-        Category(id: "profil", icon: "person", name: "PROFİL SİMGELERİ", osName: "Profil simgeleri", price: "50",
+        Category(id: "profil", icon: "person", name: "PROFİL SİMGELERİ", osName: "Profil simgeleri", price: "30",
                  total: ShopItems.total("profil"), open: true),
-        Category(id: "cerceve", icon: "frame", name: "PROFİL ÇERÇEVELERİ", osName: "Profil çerçeveleri", price: "100",
+        Category(id: "cerceve", icon: "frame", name: "PROFİL ÇERÇEVELERİ", osName: "Profil çerçeveleri", price: "60",
                  total: ShopItems.total("cerceve"), open: true),
-        Category(id: "unvan", icon: "crown", name: "GRUP UNVANLARI", osName: "Grup unvanları", price: "50",
+        Category(id: "unvan", icon: "crown", name: "GRUP UNVANLARI", osName: "Grup unvanları", price: "40",
                  total: ShopItems.total("unvan"), open: true),
-        Category(id: "osEkleri", icon: "star", name: "OS DUVAR KÂĞITLARI", osName: "Chronie OS duvar kâğıtları", price: "50",
+        Category(id: "osEkleri", icon: "star", name: "OS DUVAR KÂĞITLARI", osName: "Chronie OS duvar kâğıtları", price: "0",
                  total: ShopItems.total("osEkleri"), open: true),
     ]
 
@@ -130,12 +130,20 @@ enum ShopText {
         return s
     }
 
-    /// Dükkândan kalkan ürünlerin iadesi
+    /// Kaldırılan ürünlerin ve fiyatı düşenlerin iadesi
     static func refunded(_ gone: [ShopPurchase]) -> String {
         let total = gone.reduce(0) { $0 + $1.p }
-        let what = gone.count == 1 ? "aldığın 1 ürün" : "aldığın \(gone.count) ürün"
-        return "Bu sürümde dükkândan bazı ürünler kaldırıldı (ortam sesleri, ses paketleri, rakam stilleri, bayraklar, "
-            + "polaroid, çıkartmalar, imleçler ve iki çerçeve). Bunlardan \(what) için ödediğin \(total) puan geri yüklendi."
+        return "Bu sürümde ödül dükkânı yenilendi: bazı ürünler kaldırıldı (ortam sesleri, ses paketleri, rakam "
+            + "stilleri, bayraklar, polaroid, çıkartmalar, imleçler, iki çerçeve), bazılarının fiyatı düştü, OS duvar "
+            + "kâğıtları Chronie OS'la bedava oldu. Aradaki \(total) puan hesabına geri yüklendi."
+    }
+
+    /// 1.3'e geçişte rozet puanı ve yeni puan kuralı
+    static func badgeGift(count: Int, points: Int) -> String {
+        "Artık rozetler de puan kazandırıyor: bronz 10, gümüş 25, altın 50, elmas 100; bir grubu bitirince +50. "
+            + "Kazandığın \(count) rozet için \(points) puan hesabına eklendi.\n\n"
+            + "Yeni puan kuralı: günün ilk 3 saati saat başı 10, 3-5. saat 15, 5-7. saat 20, 7. saatten sonra "
+            + "50 puan. 10 saate ulaşırsan +100!"
     }
 
     /// Silme, sıfırlama ya da yedek yüklemeden önceki uyarı
@@ -151,4 +159,21 @@ extension Sprite {
         let table = os ? Sprite.shopOS : Sprite.shopArcade
         return table[name] ?? table["monitor"] ?? .shopCheck
     }
+}
+
+/// PUAN NASIL KAZANILIR yazıları (üç temada aynı)
+enum PointRules {
+    static let lines: [(String, String)] = [
+        ("İLK 3 SAAT", "SAATİ 10"),
+        ("3-5. SAAT", "SAATİ 15"),
+        ("5-7. SAAT", "SAATİ 20"),
+        ("7. SAATTEN SONRA", "SAATİ 50"),
+        ("10 SAATE ULAŞ", "+100"),
+        ("ROZETLER", "10-100"),
+        ("BİR GRUBU BİTİR", "+50"),
+    ]
+
+    static let spoken = "Puan nasıl kazanılır: günün ilk 3 saati saat başı 10 puan, 3 ile 5. saat arası 15, "
+        + "5 ile 7. saat arası 20, 7. saatten sonra 50 puan. 10 saate ulaşırsan 100 puan bonus. "
+        + "Rozetler kademesine göre 10 ile 100 puan, bir rozet grubunu bitirmek 50 puan."
 }

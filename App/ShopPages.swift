@@ -18,7 +18,8 @@ enum ShopPage {
 
     /// "HER BİRİ 150 PUAN"
     static func subtitle(_ cat: String, os: Bool) -> String {
-        let s = "Her biri \(ShopCatalog.category(cat)?.price ?? "") puan"
+        let price = ShopCatalog.category(cat)?.price ?? ""
+        let s = price == "0" ? "Chronie OS'la bedava" : "Her biri \(price) puan"
         return os ? s : s.uppercased(with: Locale(identifier: "tr_TR"))
     }
 

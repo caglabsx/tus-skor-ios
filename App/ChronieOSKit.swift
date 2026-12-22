@@ -584,7 +584,7 @@ struct OSCoinView: View {
         let sprite = Sprite(w: 21, h: 21, layers: [
             SpriteLayer(c.shade, CoinArt.shade),
             SpriteLayer(c.face, CoinArt.face),
-            SpriteLayer(c.ink, CoinArt.glyphs[glyph] ?? CoinArt.glyphs["?"] ?? []),
+            SpriteLayer(c.ink, CoinGlyph.rects(glyph)),
         ])
         PixelArt(sprite: sprite, unit: unit)
             .accessibilityHidden(true)

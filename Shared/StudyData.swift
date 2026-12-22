@@ -25,6 +25,8 @@ struct DayInfo: Codable, Equatable {
     /// MOLA SAYACI (1.3): günün mola sayısı ve toplam mola süresi (saniye)
     var mc: Int? = nil
     var mt: Int? = nil
+    /// 15 dakikadan kısa molaların sayısı (KISA MOLA rozeti)
+    var mk: Int? = nil
 }
 
 /// Süren kronometre: [başlangıç, bitiş] parçaları (milisaniye). Son parçanın bitişi boşsa kronometre çalışıyor.

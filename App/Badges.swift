@@ -3,9 +3,15 @@ import SwiftUI
 /// Rozet paralarının renkleri: yüz, gölge ve simge
 enum CoinPalette {
     case y, o, c, r, v, w, g
+    /// Rozet kademeleri (1.3): bronz, gümüş, altın, elmas
+    case bz, ag, au, dm
 
     var colors: (face: UInt32, shade: UInt32, ink: UInt32) {
         switch self {
+        case .bz: return (0xe0915a, 0x8f5228, 0x2e1405)
+        case .ag: return (0xd6dbe8, 0x7c8296, 0x1c1f2b)
+        case .au: return (0xffd400, 0xa88a00, 0x3a2e00)
+        case .dm: return (0x8ef6ff, 0x2fa6c4, 0x06303c)
         case .y: return (0xffd400, 0xa88a00, 0x3a2e00)
         case .o: return (0xff8c5a, 0xb5552c, 0x3a1404)
         case .c: return (0x23d5ff, 0x0e8fae, 0x001a24)
@@ -32,7 +38,7 @@ struct CoinView: View {
         let sprite = Sprite(w: 21, h: 21, layers: [
             SpriteLayer(c.shade, CoinArt.shade),
             SpriteLayer(c.face, CoinArt.face),
-            SpriteLayer(c.ink, CoinArt.glyphs[glyph] ?? CoinArt.glyphs["?"] ?? []),
+            SpriteLayer(c.ink, CoinGlyph.rects(glyph)),
         ])
         PixelArt(sprite: sprite, unit: unit)
             .accessibilityHidden(true)
@@ -45,6 +51,42 @@ struct BadgeDef {
     let name: String
     let info: String
     var secret: Bool = false
+
+    var tier: BadgeTier {
+        BadgeCatalog.tiers[id] ?? .bronz
+    }
+}
+
+/// Rozet kademesi (1.3): paranın rengi ve rozetin puanı
+enum BadgeTier: Int {
+    case bronz, gumus, altin, elmas
+
+    var name: String {
+        switch self {
+        case .bronz: return "BRONZ"
+        case .gumus: return "GÜMÜŞ"
+        case .altin: return "ALTIN"
+        case .elmas: return "ELMAS"
+        }
+    }
+
+    var points: Int {
+        switch self {
+        case .bronz: return 10
+        case .gumus: return 25
+        case .altin: return 50
+        case .elmas: return 100
+        }
+    }
+
+    var palette: CoinPalette {
+        switch self {
+        case .bronz: return .bz
+        case .gumus: return .ag
+        case .altin: return .au
+        case .elmas: return .dm
+        }
+    }
 }
 
 struct BadgeGroup {
@@ -53,8 +95,48 @@ struct BadgeGroup {
     let badges: [BadgeDef]
 }
 
-/// 50 rozet
+/// 70 rozet
 enum BadgeCatalog {
+    /// Bir grubun bütün rozetleri kazanılınca
+    static let groupBonus = 50
+
+    /// Kademeler; listede olmayan rozet bronzdur
+    static let tiers: [String: BadgeTier] = [
+        "saat50": .gumus, "saat100": .gumus, "saat250": .altin, "saat500": .altin, "saat1000": .altin,
+        "saat2000": .elmas,
+        "gun5": .gumus, "gun7": .altin, "gun10": .altin,
+        "hafta35": .gumus, "hafta50": .altin, "ay100": .gumus, "ay150": .altin,
+        "seri14": .gumus, "seri30": .gumus, "seri60": .altin, "seri100": .altin, "seri200": .elmas,
+        "maraton": .gumus, "savasci": .gumus, "odak": .gumus, "dengeli": .gumus,
+        "rekor5": .gumus, "rekor10": .altin, "haftarekor": .gumus,
+        "haftasampiyon": .gumus, "sampiyon4": .altin,
+        "is10": .gumus, "is25": .gumus, "is50": .altin,
+        "kayipsiz": .altin, "yilbasi": .gumus, "biryil": .elmas, "isabet": .gumus, "ayayak": .gumus,
+        "dortblok": .gumus, "yukselis": .altin, "haftaici": .altin, "haftasonu": .gumus,
+        "kisamola": .gumus, "nefes": .gumus, "taze": .gumus,
+        "koleksiyoncu": .gumus, "ucdunya": .altin,
+    ]
+
+    /// Puanı verilmiş rozetlerin toplam puanı: kademe puanları ve tamamlanan grupların bonusu
+    static func points(_ ids: [String]) -> Int {
+        let have = Set(ids)
+        var total = 0
+        for g in groups {
+            var all = true
+            for d in g.badges {
+                if have.contains(d.id) {
+                    total += d.tier.points
+                } else {
+                    all = false
+                }
+            }
+            if all {
+                total += groupBonus
+            }
+        }
+        return total
+    }
+
     private static func b(_ id: String, _ glyph: String, _ name: String, _ info: String, secret: Bool = false) -> BadgeDef {
         BadgeDef(id: id, glyph: glyph, name: name, info: info, secret: secret)
     }
@@ -71,6 +153,14 @@ enum BadgeCatalog {
     static let groupBadges = ["grupkatil", "gunbirinci", "haftasampiyon", "sampiyon4", "birlikte"]
 
     static let groups: [BadgeGroup] = [
+        BadgeGroup(name: "İLK ADIMLAR", palette: .o, badges: [
+            b("hedef", "target", "HEDEF BELLİ", "Ayarlar'dan sınav tarihini seç."),
+            b("guvenli", "disk", "GÜVENLİ LİMAN", "İlk yedeğini al (SAVE POINT)."),
+            b("gunlukcu", "pen", "GÜNLÜKÇÜ", "5 farklı güne not yaz."),
+            b("alisveris", "bag", "İLK ALIŞVERİŞ", "Ödül dükkânından ilk ürününü al."),
+            b("koleksiyoncu", "10", "KOLEKSİYONCU", "Ödül dükkânından 10 ürün topla."),
+            b("ucdunya", "planet", "ÜÇ DÜNYA", "Üç temaya da sahip ol."),
+        ]),
         BadgeGroup(name: "SAAT", palette: .y, badges: [
             b("saat1", "1", "İLK SAAT", "Toplam 1 saat çalış."),
             b("saat10", "10", "10 SAAT", "Toplam 10 saat çalış."),
@@ -132,12 +222,27 @@ enum BadgeCatalog {
             b("is25", "25", "25 İŞ", "BİTİRDİKLERİM listesine 25 iş ekle."),
             b("is50", "50", "50 İŞ", "BİTİRDİKLERİM listesine 50 iş ekle."),
         ]),
+        BadgeGroup(name: "RİTİM", palette: .c, badges: [
+            b("dortblok", "4", "DÖRT BLOK", "Bir günde her biri en az 45 dakikalık 4 oturum tamamla."),
+            b("yukselis", "up", "YÜKSELİŞ", "3 hafta üst üste, her hafta bir önceki haftadan fazla çalış."),
+            b("haftaici", "5", "HAFTA İÇİ KALESİ", "4 hafta üst üste, hafta içi her gün en az 2'şer saat çalış."),
+            b("haftasonu", "2", "HAFTA SONU İSTİKRARI", "4 hafta sonu üst üste, cumartesi ve pazar en az 2'şer saat çalış."),
+        ]),
+        BadgeGroup(name: "DENGE VE MOLA", palette: .g, badges: [
+            b("bilincli", "cup", "BİLİNÇLİ MOLA", "Bir günde en az 2 mola vererek 4 saat çalış."),
+            b("kisamola", "15", "KISA MOLA", "15 dakikadan kısa 10 mola ver (toplamda)."),
+            b("nefes", "heart", "NEFES ALAN RİTİM", "4 hafta üst üste, her hafta en az 1 izin günü işaretle."),
+            b("taze", "bolt", "TAZE BAŞLANGIÇ", "Bir izin gününün ertesi günü en az 5 saat çalış."),
+        ]),
         BadgeGroup(name: "ÖZEL", palette: .v, badges: [
             b("izin", "cat", "İZİN DE HAK", "Bir günü izin günü olarak işaretle. Dinlenmek de çalışmanın parçası."),
             b("kayipsiz", "cal", "KAYIPSIZ AY", "Bir ayın her gününde en az 1 saat çalış. En fazla 4 izin günün olabilir."),
             b("gecekusu", "moon", "GECE KUŞU", "Gece yarısından sonra çalış.", secret: true),
             b("yilbasi", "burst", "YILBAŞI", "Yılın ilk gününde en az 1 saat çalış.", secret: true),
             b("biryil", "365", "1 YIL", "Chronie ile 1 yılını doldur.", secret: true),
+            b("devam", "play", "HÂLÂ BURADAYIM", "4 saatlik DEVAM? sorusuna DEVAM de.", secret: true),
+            b("isabet", "clock", "TAM İSABET", "Bir oturumu tam saat başı değerinde bitir (ör. 1:00:00).", secret: true),
+            b("ayayak", "moon", "AY'A AYAK BASTIN", "Uzay yolculuğunda Ay'a ulaş.", secret: true),
         ]),
     ]
 }
@@ -198,6 +303,11 @@ struct BadgeBook {
         var maxDay = 0
         var maxWeek = 0
         var maxMonth = 0
+        // RİTİM ve DENGE: haftaların toplamı (YÜKSELİŞ) ve üst üste tutan haftalar
+        var weeks: [(ws: String, total: Int)] = []
+        var weekdayRun = 0
+        var weekendRun = 0
+        var restRun = 0
 
         for n in startNum...todayNum {
             let k = DayKey.key(number: n)
@@ -220,6 +330,9 @@ struct BadgeBook {
             let ws = DayKey.add(k, -wd)
             if ws != curWeek {
                 bestWeekBefore = max(bestWeekBefore, weekCum)
+                if !curWeek.isEmpty {
+                    weeks.append((ws: curWeek, total: weekCum))
+                }
                 weekCum = 0
                 curWeek = ws
             }
@@ -308,11 +421,55 @@ struct BadgeBook {
                 }
             }
 
+            // TAZE BAŞLANGIÇ: izin gününün ertesi günü 5 saat
+            if t >= 5 * 3600 && s.isIzin(DayKey.add(k, -1)) {
+                earn("taze", k)
+            }
+            // BİLİNÇLİ MOLA: bir günde en az 2 mola ve 4 saat
+            if t >= 4 * 3600 && (s.data.days[k]?.mc ?? 0) >= 2 {
+                earn("bilincli", k)
+            }
+            // HAFTA İÇİ KALESİ: cuma günü; pazartesiden cumaya her gün 2 saat, 4 hafta üst üste
+            if wd == 4 {
+                let ok = StatsSnapshot.weekKeys(ws).prefix(5).allSatisfy { s.total($0) >= 2 * 3600 }
+                weekdayRun = ok ? weekdayRun + 1 : 0
+                if weekdayRun >= 4 {
+                    earn("haftaici", k)
+                }
+            }
+            if wd == 6 {
+                // HAFTA SONU İSTİKRARI: cumartesi ve pazar 2'şer saat, 4 hafta sonu üst üste
+                let ok = t >= 2 * 3600 && s.total(DayKey.add(k, -1)) >= 2 * 3600
+                weekendRun = ok ? weekendRun + 1 : 0
+                if weekendRun >= 4 {
+                    earn("haftasonu", k)
+                }
+                // NEFES ALAN RİTİM: her hafta en az 1 izin günü, 4 hafta üst üste
+                let rested = StatsSnapshot.weekKeys(ws).contains { s.isIzin($0) }
+                restRun = rested ? restRun + 1 : 0
+                if restRun >= 4 {
+                    earn("nefes", k)
+                }
+            }
+
             if iz {
                 earn("izin", k)
             }
             if p.m == 1 && p.d == 1 && t >= 3600 {
                 earn("yilbasi", k)
+            }
+        }
+
+        // YÜKSELİŞ: 3 hafta üst üste bir önceki haftadan fazla (ilk hafta en az 1 saat); bu hafta da sayılır
+        if !curWeek.isEmpty {
+            weeks.append((ws: curWeek, total: weekCum))
+        }
+        if weeks.count >= 4 {
+            for i in 3..<weeks.count {
+                let w = weeks[(i - 3)...i].map { $0.total }
+                if w[0] >= 3600 && w[1] > w[0] && w[2] > w[1] && w[3] > w[2] {
+                    earn("yukselis", min(DayKey.add(weeks[i].ws, 6), today))
+                }
             }
         }
 
@@ -371,7 +528,48 @@ struct BadgeBook {
             }
         }
 
-        // GRUP rozetleri gruplardaki sıralamadan gelir ve telefonda saklanır.
+        // DÖRT BLOK: bir günde en az 45 dakikalık 4 oturum; TAM İSABET: tam saat başı biten oturum
+        var blocks: [String: Int] = [:]
+        for ss in s.data.sessions {
+            if ss.dur >= 45 * 60 {
+                blocks[ss.day, default: 0] += 1
+                if blocks[ss.day] == 4 {
+                    earn("dortblok", ss.day)
+                }
+            }
+        }
+        for ss in s.stopwatchSessions where ss.dur >= 3598 {
+            let r = ss.dur % 3600
+            if r <= 2 || r >= 3598 {
+                earn("isabet", ss.day)
+            }
+        }
+
+        // KISA MOLA: 15 dakikadan kısa 10 mola
+        var short = 0
+        for k in s.data.days.keys.sorted() {
+            let before = short
+            short += s.data.days[k]?.mk ?? 0
+            if before < 10 && short >= 10 {
+                earn("kisamola", k)
+            }
+        }
+
+        // DÜKKÂN: ilk ürün, 10 ürün, üç tema
+        let bought = (s.data.shop?.owned ?? []).sorted { $0.at < $1.at }
+        if let first = bought.first {
+            earn("alisveris", DayKey.key(ms: first.at))
+        }
+        if bought.count >= 10 {
+            earn("koleksiyoncu", DayKey.key(ms: bought[9].at))
+        }
+        let themes = bought.filter { $0.id == ShopCatalog.themeOS || $0.id == UzayJourney.shopID }
+        if themes.count >= 2, let last = themes.last {
+            earn("ucdunya", DayKey.key(ms: last.at))
+        }
+
+        // GRUP rozetleri gruplardaki sıralamadan gelir ve telefonda saklanır; HEDEF BELLİ, GÜVENLİ LİMAN,
+        // GÜNLÜKÇÜ, HÂLÂ BURADAYIM ve AY'A AYAK BASTIN da (BadgeAnnouncer ve kronometre kaydeder).
         for (id, day) in s.data.groupBadges ?? [:] {
             earn(id, day)
         }
@@ -406,6 +604,10 @@ struct BadgeBook {
             progress[id] = "\(done.count) İŞ BİTİRDİN"
         }
         progress["sampiyon4"] = "\(s.data.groupWins?.count ?? 0) HAFTA BİRİNCİ OLDUN"
+        progress["kisamola"] = "\(short) KISA MOLA VERDİN"
+        progress["koleksiyoncu"] = "\(bought.count) ÜRÜN ALDIN"
+        let notes = s.data.days.values.filter { !($0.note ?? "").isEmpty }.count
+        progress["gunlukcu"] = "\(notes) GÜNE NOT YAZDIN"
 
         // İlerlemenin oranı (UZAY temasındaki gösterge için)
         var fraction: [String: Double] = [:]
@@ -434,12 +636,15 @@ struct BadgeBook {
             fraction[id] = part(Double(done.count), Double(n))
         }
         fraction["sampiyon4"] = part(Double(s.data.groupWins?.count ?? 0), 4)
+        fraction["kisamola"] = part(Double(short), 10)
+        fraction["koleksiyoncu"] = part(Double(bought.count), 10)
+        fraction["gunlukcu"] = part(Double(notes), 5)
 
         var secs: [(group: BadgeGroup, items: [BadgeStatus])] = []
         var all: [BadgeStatus] = []
         for g in BadgeCatalog.groups {
             let items = g.badges.map { d in
-                BadgeStatus(def: d, palette: g.palette, earned: earned[d.id], progress: progress[d.id],
+                BadgeStatus(def: d, palette: d.tier.palette, earned: earned[d.id], progress: progress[d.id],
                             fraction: fraction[d.id])
             }
             secs.append((group: g, items: items))
@@ -499,6 +704,23 @@ extension BadgeCatalog {
         case "gecekusu": return "Gece yarısından sonra çalıştın. Uykunu da ihmal etme!"
         case "yilbasi": return "Yılın ilk gününde en az 1 saat çalıştın. Mutlu yıllar!"
         case "biryil": return "Chronie ile 1 yılını doldurdun. Böyle devam!"
+        case "devam": return "4 saattir çalışıyordun ve DEVAM dedin. Hâlâ buradasın!"
+        case "isabet": return "Bir oturumu tam saat başı değerinde bitirdin. Tam isabet!"
+        case "ayayak": return "Uzay yolculuğunda Ay'a ulaştın. Küçük bir adım, büyük bir sıçrayış!"
+        case "dortblok": return "Bir günde en az 45 dakikalık 4 oturum tamamladın. Böyle devam!"
+        case "yukselis": return "3 hafta üst üste bir önceki haftadan fazla çalıştın. Yükseliştesin!"
+        case "haftaici": return "4 hafta üst üste hafta içi her gün en az 2'şer saat çalıştın. Böyle devam!"
+        case "haftasonu": return "4 hafta sonu üst üste cumartesi ve pazar 2'şer saat çalıştın. Böyle devam!"
+        case "bilincli": return "Bir günde molalarını vererek 4 saat çalıştın. Dinlenmek de çalışmanın parçası."
+        case "kisamola": return "15 dakikadan kısa 10 mola verdin. Molaları kısa tutmak işe yarar!"
+        case "nefes": return "4 hafta üst üste her hafta bir gün dinlendin. Dinlenmek de çalışmanın parçası."
+        case "taze": return "Dinlendiğin günün ertesinde 5 saat çalıştın. Taze başlangıç!"
+        case "hedef": return "Sınav tarihini seçtin. Artık hedef belli!"
+        case "guvenli": return "İlk yedeğini aldın. Kayıtların güvende!"
+        case "gunlukcu": return "5 farklı güne not yazdın. Böyle devam!"
+        case "alisveris": return "Ödül dükkânından ilk ürününü aldın. Güle güle kullan!"
+        case "koleksiyoncu": return "Ödül dükkânından 10 ürün topladın. Koleksiyon büyüyor!"
+        case "ucdunya": return "Üç temaya da sahipsin. Üç dünyanın yolcusu!"
         default: return def.info
         }
     }
@@ -513,6 +735,14 @@ final class BadgeAnnouncer {
     private var lastData: StudyData?
     private var lastCheck = Date.distantPast
     private var pending: [BadgeStatus] = []
+    /// 1.3'e geçişte geriye dönük verilen rozet puanı (rozet sayısı, puan); bir kez gösterilir
+    private var gift: (count: Int, points: Int)?
+
+    func takeGift() -> (count: Int, points: Int)? {
+        let g = gift
+        gift = nil
+        return g
+    }
 
     /// Gösterilecek sıradaki yeni rozet; döndürülen rozet gösterilmiş sayılır.
     func next(_ engine: StopwatchEngine, now: Date) -> BadgeStatus? {
@@ -530,8 +760,19 @@ final class BadgeAnnouncer {
     }
 
     private func fresh(_ engine: StopwatchEngine, now: Date) -> [BadgeStatus] {
+        Self.recordStored(engine, now: now)
         let book = BadgeBook(engine.snapshot(at: now))
         let earned = book.sections.flatMap { $0.items }.filter { $0.earned != nil }
+        // Rozet puanı: yeni rozetlerin puanı eklenir. İlk hesapta (1.3'e geçiş) kazanılmış rozetler tek tek
+        // duyurulmaz; toplam bir pencereyle söylenir.
+        let ids = Set(earned.map { $0.def.id })
+        if let points = engine.syncBadgePoints(ids: ids, total: BadgeCatalog.points) {
+            engine.markBadgesSeen(Array(ids))
+            if points > 0 {
+                gift = (ids.count, points)
+            }
+            return []
+        }
         guard let seen = engine.badgesSeen else {
             engine.markBadgesSeen(earned.map { $0.def.id })
             return []
@@ -540,5 +781,24 @@ final class BadgeAnnouncer {
         return earned
             .filter { !known.contains($0.def.id) }
             .sorted { ($0.earned ?? "") < ($1.earned ?? "") }
+    }
+
+    /// Kayıtlardan tarihi çıkarılamayan rozetler ilk görüldükleri gün saklanır
+    static func recordStored(_ engine: StopwatchEngine, now: Date) {
+        let today = DayKey.key(now)
+        let d = engine.data
+        if ExamDate.current != nil {
+            engine.recordGroupBadge("hedef", day: today)
+        }
+        if let last = d.lastBackup {
+            engine.recordGroupBadge("guvenli", day: DayKey.key(ms: last))
+        }
+        if d.days.values.filter({ !($0.note ?? "").isEmpty }).count >= 5 {
+            engine.recordGroupBadge("gunlukcu", day: today)
+        }
+        if engine.owns(UzayJourney.shopID),
+           UzayJourney.position(UzayJourney.seconds(d, now: now.ms)).index >= 2 {
+            engine.recordGroupBadge("ayayak", day: today)
+        }
     }
 }

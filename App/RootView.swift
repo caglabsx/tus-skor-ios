@@ -716,6 +716,11 @@ struct RootView: View {
         }
         // Yazı yazılırken araya girmesin
         guard !keyboardUp else { return }
+        if let gift = BadgeAnnouncer.shared.takeGift() {
+            showDialog(.notice("ROZET PUANI", ShopText.badgeGift(count: gift.count, points: gift.points)))
+            Feedback.shared.fire(.badge)
+            return
+        }
         let gone = engine.takeRefunded()
         if !gone.isEmpty {
             showDialog(.notice("PUAN İADESİ", ShopText.refunded(gone)))

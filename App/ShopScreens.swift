@@ -29,6 +29,7 @@ struct ShopScreen: View {
                     }
                     pointsBox(balance: balance, week: week)
                     categoryList
+                    rulesBox
                     if BuildKind.isTestFlight {
                         testButton
                     }
@@ -51,10 +52,10 @@ struct ShopScreen: View {
             }
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 8) {
-                Text("1 SAAT ÇALIŞMA")
+                Text("ROZETLERDEN")
                     .foregroundColor(Pal.grey)
-                Text("= 10 PUAN")
-                    .foregroundColor(Pal.grey)
+                Text(verbatim: "+\(engine.badgePoints)")
+                    .foregroundColor(Pal.cyan)
                 Text(verbatim: "BU HAFTA +\(week)")
                     .foregroundColor(Pal.green)
                     .padding(.top, 6)
@@ -65,7 +66,33 @@ struct ShopScreen: View {
         .frame(maxWidth: .infinity)
         .pixelBox(EdgeInsets(top: 14, leading: 13, bottom: 14, trailing: 11))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Puanın \(balance). Bir saat çalışma on puan. Bu hafta \(week) puan kazandın.")
+        .accessibilityLabel("Puanın \(balance). Rozetlerden \(engine.badgePoints) puan. Bu hafta \(week) puan kazandın.")
+    }
+
+    /// PUAN NASIL KAZANILIR: günlük saat çarpanı ve rozetler
+    private var rulesBox: some View {
+        VStack(spacing: 8) {
+            Text("PUAN NASIL KAZANILIR")
+                .font(.pixel(8))
+                .foregroundColor(Pal.red)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 2)
+            ForEach(0..<PointRules.lines.count, id: \.self) { i in
+                let line = PointRules.lines[i]
+                HStack {
+                    Text(verbatim: line.0)
+                        .foregroundColor(.white)
+                    Spacer()
+                    Text(verbatim: line.1)
+                        .foregroundColor(Pal.yellow)
+                }
+                .font(.pixel(8))
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .pixelBox(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(PointRules.spoken)
     }
 
     private var categoryList: some View {

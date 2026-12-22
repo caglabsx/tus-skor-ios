@@ -580,7 +580,7 @@ struct UzayPatch: View {
 
     var body: some View {
         let ink = on ? UzayPal.dark : UzayPal.faint
-        let rects = CoinArt.glyphs[glyph] ?? CoinArt.glyphs["?"] ?? []
+        let rects = CoinGlyph.rects(glyph)
         let box = Self.bounds(rects)
         let px = radius * 3
         let unit = CGFloat(max(4, min(9, Int(px * 1.15 / CGFloat(max(box.w, box.h, 1)))))) / 3

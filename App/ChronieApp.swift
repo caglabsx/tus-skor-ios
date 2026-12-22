@@ -14,6 +14,8 @@ struct ChronieApp: App {
         // Puan ve dükkân: 1.2 ilk açıldığında puanlar başlar, CHRONIE OS dükkâna geçer (bilgi penceresi bir kez)
         let started = StopwatchEngine.shared.prepareShop()
         UpdateNotes.prepare(engine: StopwatchEngine.shared, shopStarted: started)
+        // 1.3: fiyatı düşen ürünlerin farkı iade edilir
+        StopwatchEngine.shared.reprice { ShopItems.item($0)?.price }
         // Kilit ekranı hangi temada çizilsin (uygulama arkada açıldığında da geçerli)
         LiveTheme.set(AppTheme.current.rawValue)
     }

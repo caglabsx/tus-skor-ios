@@ -54,7 +54,7 @@ enum ShopItems {
             ("sovalye", "ŞÖVALYE", "Şövalye"), ("ayi", "AYI", "Ayı"), ("kaplumbaga", "KAPLUMBAĞA", "Kaplumbağa"),
         ]
         return list.map { (k, n, o) -> ShopItem in
-            ShopItems.item("profil." + k, "profil", n, o, k == "oyuncu" ? 0 : 50, "Gruplarda adının yanında görünür.")
+            ShopItems.item("profil." + k, "profil", n, o, k == "oyuncu" ? 0 : 30, "Gruplarda adının yanında görünür.")
         }
     }()
 
@@ -66,7 +66,7 @@ enum ShopItems {
         ]
         return [ShopItems.item("cerceve.yok", "cerceve", "ÇERÇEVESİZ", "Çerçevesiz", 0, "Profil simgen çerçevesiz görünür.",
                      none: true)]
-            + list.map { (k, n, o) -> ShopItem in ShopItems.item("cerceve." + k, "cerceve", n, o, 100, "Profil simgenin etrafında.") }
+            + list.map { (k, n, o) -> ShopItem in ShopItems.item("cerceve." + k, "cerceve", n, o, 60, "Profil simgenin etrafında.") }
     }()
 
     /// Grup unvanları: ad, açıklama, zemin ve yazı rengi
@@ -85,7 +85,7 @@ enum ShopItems {
 
     static let unvan: [ShopItem] = [
         item("unvan.yok", "unvan", "UNVANSIZ", "Unvansız", 0, "Adının altında unvan görünmez.", none: true),
-    ] + titles.map { t -> ShopItem in ShopItems.item("unvan." + t.key, "unvan", t.name, t.osName, 50, t.info) }
+    ] + titles.map { t -> ShopItem in ShopItems.item("unvan." + t.key, "unvan", t.name, t.osName, 40, t.info) }
 
     static let osEkleri: [ShopItem] = {
         let walls: [(String, String, String)] = [
@@ -94,7 +94,7 @@ enum ShopItems {
             ("papatya", "PAPATYA", "Papatya"), ("ahsap", "AHŞAP", "Ahşap"),
         ]
         return walls.map { (k, n, o) -> ShopItem in
-            ShopItems.item("duvar." + k, "osEkleri", n, o, k == "krem" ? 0 : 50, "Duvar kâğıdı.", slot: "duvar")
+            ShopItems.item("duvar." + k, "osEkleri", n, o, 0, "Duvar kâğıdı; Chronie OS'la bedava.", slot: "duvar")
         }
     }()
 

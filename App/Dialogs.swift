@@ -465,6 +465,11 @@ struct BadgeDialog: View {
         VStack(spacing: 16) {
             CoinView(glyph: badge.shownGlyph, palette: badge.palette, on: badge.earned != nil, unit: 4)
             ShadowText(text: badge.shownName, size: 14, color: Pal.yellow, shadow: Pal.red, offset: 2)
+            if !badge.hidden {
+                Text(verbatim: "\(badge.def.tier.name) · \(badge.def.tier.points) PUAN")
+                    .font(.pixel(8))
+                    .foregroundColor(Color(rgb: badge.def.tier.palette.colors.face))
+            }
             HelpText(text: badge.hidden ? "Bu rozet gizli. Nasıl kazanılacağını zamanla keşfedeceksin." : badge.def.info)
             if let day = badge.earned {
                 Text(verbatim: "KAZANDIN · \(DayFormat.short(day, today: today))")
@@ -497,6 +502,9 @@ struct NewBadgeDialog: View {
                 .font(.pixel(12))
                 .foregroundColor(.white)
                 .multilineTextAlignment(.center)
+            Text(verbatim: "\(badge.def.tier.name) · +\(badge.def.tier.points) PUAN")
+                .font(.pixel(9))
+                .foregroundColor(Color(rgb: badge.def.tier.palette.colors.face))
             HelpText(text: BadgeCatalog.wonText(badge.def))
             if let day = badge.earned {
                 Text(verbatim: "KAZANDIN · \(DayFormat.short(day, today: today))")

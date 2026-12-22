@@ -200,6 +200,23 @@ struct BadgesScreen: View {
                     }
                     .font(.pixel(10))
                     .accessibilityElement(children: .combine)
+                    Text(verbatim: "ROZET PUANIN \(engine.badgePoints)")
+                        .font(.pixel(8))
+                        .foregroundColor(Pal.cyan)
+                    HStack(spacing: 10) {
+                        ForEach([BadgeTier.bronz, .gumus, .altin, .elmas], id: \.rawValue) { t in
+                            HStack(spacing: 4) {
+                                Rectangle()
+                                    .fill(Color(rgb: t.palette.colors.face))
+                                    .frame(width: 8, height: 8)
+                                Text(verbatim: "\(t.points)")
+                                    .foregroundColor(Pal.grey)
+                            }
+                        }
+                    }
+                    .font(.pixel(7))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Bronz 10, gümüş 25, altın 50, elmas 100 puan. Bir grubu bitirmek 50 puan.")
                 }
                 ForEach(0..<book.sections.count, id: \.self) { si in
                     let sec = book.sections[si]
