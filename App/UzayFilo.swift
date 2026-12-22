@@ -87,6 +87,9 @@ struct UzayGroupTab: View {
     @EnvironmentObject var groups: GroupSync
     @Binding var settings: Bool
     let onDialog: (AppDialog) -> Void
+    /// GEÇMİŞ HAFTALAR açık mı; açıksa seçili hafta
+    @State var history = false
+    @State var historyWeek: String? = nil
 
     var body: some View {
         let list = engine.groups
@@ -98,13 +101,19 @@ struct UzayGroupTab: View {
                 let current = list[index]
                 if settings {
                     UzayGroupSettingsView(membership: current, onBack: { settings = false }, onDialog: onDialog)
+                } else if let ws = historyWeek {
+                    UzayGroupWeekView(ref: GroupWeekRef(gid: current.id, ws: ws), back: "GEÇMİŞ HAFTALAR",
+                                      onBack: { historyWeek = nil })
+                } else if history {
+                    UzayGroupHistoryView(membership: current, onBack: { history = false }, onWeek: { historyWeek = $0 })
                 } else {
                     UzayGroupRankView(membership: current, index: index, count: list.count,
                                       onMove: { step in
                                           let i = min(max(0, index + step), list.count - 1)
                                           groups.selectedID = list[i].id
                                       },
-                                      onSettings: { settings = true })
+                                      onSettings: { settings = true },
+                                      onHistory: { history = true })
                 }
             }
         }
@@ -112,6 +121,8 @@ struct UzayGroupTab: View {
         .onChange(of: list.count) { _, _ in
             // Gruptan çıkınca ya da grup silinince sıralamaya dön
             settings = false
+            history = false
+            historyWeek = nil
         }
     }
 }
@@ -215,6 +226,7 @@ struct UzayGroupRankView: View {
     let count: Int
     let onMove: (Int) -> Void
     let onSettings: () -> Void
+    let onHistory: () -> Void
     @State var weekly = false
 
     var body: some View {
@@ -272,6 +284,13 @@ struct UzayGroupRankView: View {
             }
             legend(crown: crown)
                 .padding(.top, 9)
+            Button("GEÇMİŞ HAFTALAR") {
+                Feedback.shared.tap()
+                onHistory()
+            }
+            .buttonStyle(UzayButtonStyle(height: 29.33))
+            .padding(.horizontal, UzayM.box)
+            .padding(.top, 10.33)
             HStack(spacing: 6.67) {
                 ShareLink(item: GroupSync.inviteURL(membership),
                           message: Text(verbatim: "Chronie'de \(name) grubuma katıl:")) {
@@ -286,7 +305,7 @@ struct UzayGroupRankView: View {
                 .buttonStyle(UzayButtonStyle(height: 29.33))
             }
             .padding(.horizontal, UzayM.box)
-            .padding(.top, 10.33)
+            .padding(.top, 6.67)
             Color.clear.frame(height: 12)
         }
         .frame(width: UzayM.w)

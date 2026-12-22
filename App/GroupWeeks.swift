@@ -167,10 +167,6 @@ struct GroupWeekScreen: View {
                 Button("TAMAM", action: onClose)
                     .buttonStyle(PillButtonStyle(kind: .primary))
                     .padding(.top, 6)
-                Text("GEÇMİŞ HAFTALARI GRUP SEKMESİNDE GÖREBİLİRSİN")
-                    .font(.pixel(7))
-                    .foregroundColor(Pal.grey)
-                    .multilineTextAlignment(.center)
             }
         }
         .padding(.top, 2)
@@ -205,6 +201,8 @@ struct GroupWeekScreen: View {
                 .foregroundColor(row.me == true ? Pal.yellow : .white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
+                .frame(maxWidth: .infinity)
+                .fixedSize(horizontal: false, vertical: true)
             Text(verbatim: TimeText.hmShort(row.s))
                 .font(.pixel(9))
                 .foregroundColor(color)
@@ -311,8 +309,6 @@ struct GroupHistoryScreen: View {
                             weekRow(GroupWeekBoard(week: w, engine: engine, blocked: groups.blocked))
                         }
                     }
-                    ArcadeNote(text: "Haftalar bu telefonda saklanır ve yedeğe (YEDEK AL) girer.")
-                        .padding(.horizontal, 4)
                 }
             }
             .padding(.top, 2)

@@ -7,6 +7,9 @@ struct OSGroupTab: View {
     @EnvironmentObject var engine: StopwatchEngine
     @EnvironmentObject var groups: GroupSync
     @Binding var settings: Bool
+    /// GEÇMİŞ HAFTALAR açık mı; açıksa seçili hafta (pencerenin başlığı ve × RootView'da)
+    @Binding var history: Bool
+    @Binding var historyWeek: String?
     let onDialog: (AppDialog) -> Void
 
     var body: some View {
@@ -19,19 +22,26 @@ struct OSGroupTab: View {
                 let current = list[index]
                 if settings {
                     OSGroupSettingsView(membership: current, onDialog: onDialog)
+                } else if let ws = historyWeek {
+                    OSGroupWeekView(ref: GroupWeekRef(gid: current.id, ws: ws))
+                } else if history {
+                    OSGroupHistoryView(membership: current, onWeek: { historyWeek = $0 })
                 } else {
                     OSGroupRankView(membership: current, index: index, count: list.count,
                                     onMove: { step in
                                         let i = min(max(0, index + step), list.count - 1)
                                         groups.selectedID = list[i].id
                                     },
-                                    onSettings: { settings = true })
+                                    onSettings: { settings = true },
+                                    onHistory: { history = true })
                 }
             }
         }
         .onChange(of: list.count) { _, _ in
             // Gruptan çıkınca ya da grup silinince sıralamaya dön
             settings = false
+            history = false
+            historyWeek = nil
         }
     }
 }
@@ -96,6 +106,7 @@ struct OSGroupRankView: View {
     let count: Int
     let onMove: (Int) -> Void
     let onSettings: () -> Void
+    let onHistory: () -> Void
     @State var weekly = false
 
     var body: some View {
@@ -217,6 +228,7 @@ struct OSGroupRankView: View {
                     }
                     .buttonStyle(OSButtonStyle(isDefault: true))
                     .frame(height: 44)
+                    OSWideButton(icon: .osCal, title: "Geçmiş haftalar…", action: onHistory)
                     OSWideButton(icon: .osGear, title: "Grup ayarları…", action: onSettings)
                 }
             }

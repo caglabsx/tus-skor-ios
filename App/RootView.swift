@@ -44,6 +44,9 @@ struct RootView: View {
     @AppStorage(SettingsKey.theme) private var themeRaw = AppTheme.arcade.rawValue
     /// CHRONIE OS: GRUP AYARLARI penceresi açık mı
     @State private var groupSettings = false
+    /// CHRONIE OS: GEÇMİŞ HAFTALAR ve seçili hafta (pencerenin başlığı ve ×)
+    @State private var groupHistory = false
+    @State private var groupHistoryWeek: String?
     /// CHRONIE OS açılış ekranı gösterildi mi. Yalnızca bir kez gösterilir: Chronie OS ilk açıldığında.
     @State private var booted: Bool
 
@@ -67,13 +70,11 @@ struct RootView: View {
             }
         }
         .overlay {
-            if let ref = weekResult {
-                GroupWeekResultOverlay(ref: ref) {
-                    GroupResults.markShown(ref)
-                    weekResult = nil
-                }
-                .transition(.opacity)
-                .id(ref.id)
+            // ARCADE'de ekranı kaplar; CHRONIE OS'ta masaüstünde pencere, UZAY'da monitörde açılır
+            if let ref = weekResult, theme == .arcade {
+                GroupWeekResultOverlay(ref: ref, onClose: closeWeekResult)
+                    .transition(.opacity)
+                    .id(ref.id)
             }
         }
         .preferredColorScheme(theme == .os ? .light : .dark)
@@ -157,7 +158,17 @@ struct RootView: View {
     private var uzayBody: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            uzayScreen
+            if let ref = weekResult {
+                UzayMonitorScreen(tab: .grup, onSelect: { t in
+                    closeWeekResult()
+                    selectTab(t)
+                }) {
+                    UzayGroupWeekView(ref: ref, back: "KAPAT", onBack: closeWeekResult, onClose: closeWeekResult)
+                }
+                .id(ref.id)
+            } else {
+                uzayScreen
+            }
             if let current = dialog {
                 uzayDialogLayer(current)
                     .id(current.id)
@@ -314,6 +325,11 @@ struct RootView: View {
                 }
                 .id(current.id)
             }
+            if let ref = weekResult {
+                OSGroupWeekResultOverlay(ref: ref, onClose: closeWeekResult)
+                    .id(ref.id)
+                    .zIndex(5)
+            }
             if !booted {
                 OSBootScreen {
                     UserDefaults.standard.set(true, forKey: Self.osBootSeenKey)
@@ -399,15 +415,30 @@ struct RootView: View {
                 }
             }
         case .grup:
-            OSWindow(title: groupSettings ? "GRUP AYARLARI" : "GRUP", icon: .osGrup, onClose: closeGroupWindow) {
-                OSGroupTab(settings: $groupSettings, onDialog: showDialog)
+            OSWindow(title: groupWindowTitle, icon: .osGrup, onClose: closeGroupWindow) {
+                OSGroupTab(settings: $groupSettings, history: $groupHistory, historyWeek: $groupHistoryWeek,
+                           onDialog: showDialog)
             }
         }
+    }
+
+    private var groupWindowTitle: String {
+        if groupSettings {
+            return "GRUP AYARLARI"
+        }
+        if groupHistoryWeek != nil {
+            return "HAFTALIK RAPOR"
+        }
+        return groupHistory ? "GEÇMİŞ HAFTALAR" : "GRUP"
     }
 
     private func closeGroupWindow() {
         if groupSettings {
             groupSettings = false
+        } else if groupHistoryWeek != nil {
+            groupHistoryWeek = nil
+        } else if groupHistory {
+            groupHistory = false
         } else {
             selectTab(.saat)
         }
@@ -582,6 +613,8 @@ struct RootView: View {
         day = nil
         settingsOpen = false
         groupSettings = false
+        groupHistory = false
+        groupHistoryWeek = nil
         rekorPage = nil
         weekPage = nil
         if item == .takvim {
@@ -611,6 +644,14 @@ struct RootView: View {
         } else if route.from == .takvim {
             month = MonthRef.of(route.key)
         }
+    }
+
+    /// HAFTANIN SONUÇLARI kapanınca bu hafta bu grup için bir daha gösterilmez
+    private func closeWeekResult() {
+        if let ref = weekResult {
+            GroupResults.markShown(ref)
+        }
+        weekResult = nil
     }
 
     private func showDialog(_ d: AppDialog) {
