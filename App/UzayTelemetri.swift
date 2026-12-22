@@ -256,13 +256,22 @@ struct UzayWeekPartBox: View {
 struct UzayAnalysisView: View {
     @EnvironmentObject var engine: StopwatchEngine
     let onWeek: (String) -> Void
+    var onMonth: (String) -> Void = { _ in }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: engine.phase == .running ? 5 : 60)) { context in
             ZStack(alignment: .topLeading) {
                 UzayTabTitle(text: "TELEMETRİ")
                 UzayScrollArea(top: UzayM.tabTop) {
-                    content(AnalysisModel(engine.snapshot(at: context.date)), today: DayKey.key(context.date))
+                    let snap = engine.snapshot(at: context.date)
+                    VStack(spacing: 0) {
+                        content(AnalysisModel(snap), today: DayKey.key(context.date))
+                        UzayHeatBlock(snap: snap)
+                            .padding(.top, 4)
+                        UzayMonthList(snap: snap, onMonth: onMonth)
+                            .padding(.top, 10.67)
+                        Color.clear.frame(height: 14)
+                    }
                 }
             }
             .frame(width: UzayM.w, height: UzayM.h, alignment: .topLeading)

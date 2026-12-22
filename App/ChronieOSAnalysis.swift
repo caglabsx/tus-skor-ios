@@ -5,11 +5,19 @@ import SwiftUI
 struct OSAnalysisView: View {
     @EnvironmentObject var engine: StopwatchEngine
     let onWeek: (String) -> Void
+    var onMonth: (String) -> Void = { _ in }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: engine.phase == .running ? 5 : 60)) { context in
+            let snap = engine.snapshot(at: context.date)
             ScrollView {
-                page(AnalysisModel(engine.snapshot(at: context.date)))
+                VStack(spacing: 10) {
+                    page(AnalysisModel(snap))
+                    OSHeatMapBox(snap: snap)
+                    OSMonthListBox(snap: snap, onMonth: onMonth)
+                }
+                .padding(.horizontal, 4)
+                .padding(.bottom, 12)
             }
             .scrollIndicators(.hidden)
         }
@@ -52,8 +60,6 @@ struct OSAnalysisView: View {
             hoursBox(a)
             sessionBox(a)
         }
-        .padding(.horizontal, 4)
-        .padding(.bottom, 12)
     }
 
     /// Hafta içi / hafta sonu: son 4 haftanın günlük ortalamaları ve toplamları

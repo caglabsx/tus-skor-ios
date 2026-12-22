@@ -83,13 +83,10 @@ struct RootView: View {
             }
         }
         .overlay {
-            if let m = monthResult {
-                MonthResultOverlay(month: m) {
-                    MonthResults.markShown(m)
-                    monthResult = nil
-                }
-                .transition(.opacity)
-                .id(m)
+            if let m = monthResult, theme == .arcade {
+                MonthResultOverlay(month: m, onClose: closeMonthResult)
+                    .transition(.opacity)
+                    .id(m)
             }
         }
         .overlay {
@@ -191,6 +188,14 @@ struct RootView: View {
                     UzayGroupWeekView(ref: ref, back: "KAPAT", onBack: closeWeekResult, onClose: closeWeekResult)
                 }
                 .id(ref.id)
+            } else if let m = monthResult {
+                UzayMonitorScreen(tab: .analiz, onSelect: { t in
+                    closeMonthResult()
+                    selectTab(t)
+                }) {
+                    UzayMonthView(month: m, back: "KAPAT", onBack: closeMonthResult, onClose: closeMonthResult)
+                }
+                .id(m)
             } else {
                 uzayScreen
             }
@@ -240,11 +245,14 @@ struct RootView: View {
             }
         case .analiz:
             UzayMonitorScreen(tab: .analiz, onSelect: selectTab) {
-                if let ws = weekPage {
+                if let m = monthPage {
+                    UzayMonthView(month: m, back: "TELEMETRİ", onBack: { monthPage = nil })
+                        .id(m)
+                } else if let ws = weekPage {
                     UzayWeeklyView(weekStart: ws, onBack: { weekPage = nil }, onDialog: showDialog)
                         .id(ws)
                 } else {
-                    UzayAnalysisView(onWeek: { weekPage = $0 })
+                    UzayAnalysisView(onWeek: { weekPage = $0 }, onMonth: { monthPage = $0 })
                 }
             }
         }
@@ -358,6 +366,10 @@ struct RootView: View {
                 OSGroupWeekResultOverlay(ref: ref, onClose: closeWeekResult)
                     .id(ref.id)
                     .zIndex(5)
+            } else if let m = monthResult {
+                OSMonthResultOverlay(month: m, onClose: closeMonthResult)
+                    .id(m)
+                    .zIndex(5)
             }
             if !booted {
                 OSBootScreen {
@@ -399,13 +411,18 @@ struct RootView: View {
                 }
             }
         case .analiz:
-            if let ws = weekPage {
+            if let m = monthPage {
+                OSWindow(title: MonthSummary.title(m), icon: .osChart, onClose: { monthPage = nil }) {
+                    OSMonthSummaryView(month: m)
+                        .id(m)
+                }
+            } else if let ws = weekPage {
                 OSWindow(title: DayFormat.weekRange(ws), icon: .osChart, onClose: { weekPage = nil }) {
                     OSWeekView(weekStart: ws, onDialog: showDialog)
                 }
             } else {
                 OSWindow(title: "ANALİZ", icon: .osChart, onClose: { selectTab(.saat) }) {
-                    OSAnalysisView(onWeek: { weekPage = $0 })
+                    OSAnalysisView(onWeek: { weekPage = $0 }, onMonth: { monthPage = $0 })
                 }
             }
         case .rekor:
@@ -558,16 +575,12 @@ struct RootView: View {
                 }
             }
         case .analiz:
-            if let route = day {
-                DayScreen(route: route, onBack: closeDay, onDialog: showDialog)
-                    .id(route.key)
-            } else if let m = monthPage {
+            if let m = monthPage {
                 MonthSummaryScreen(month: m, onBack: { monthPage = nil })
             } else if let ws = weekPage {
                 WeeklyScreen(weekStart: ws, onBack: { weekPage = nil }, onDialog: showDialog)
             } else {
-                AnalysisScreen(onWeek: { weekPage = $0 }, onMonth: { monthPage = $0 },
-                               onDay: { day = DayRoute(key: $0, from: .analiz) })
+                AnalysisScreen(onWeek: { weekPage = $0 }, onMonth: { monthPage = $0 })
             }
         case .rekor:
             if let route = day {
@@ -688,6 +701,14 @@ struct RootView: View {
         } else if route.from == .takvim {
             month = MonthRef.of(route.key)
         }
+    }
+
+    /// AYLIK ÖZET kapanınca o ay için bir daha gösterilmez
+    private func closeMonthResult() {
+        if let m = monthResult {
+            MonthResults.markShown(m)
+        }
+        monthResult = nil
     }
 
     /// HAFTANIN SONUÇLARI kapanınca bu hafta bu grup için bir daha gösterilmez

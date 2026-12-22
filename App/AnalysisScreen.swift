@@ -89,7 +89,6 @@ struct AnalysisScreen: View {
     @EnvironmentObject var engine: StopwatchEngine
     let onWeek: (String) -> Void
     var onMonth: (String) -> Void = { _ in }
-    var onDay: (String) -> Void = { _ in }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: engine.phase == .running ? 5 : 60)) { context in
@@ -97,7 +96,7 @@ struct AnalysisScreen: View {
             ScrollView {
                 VStack(spacing: 14) {
                     page(AnalysisModel(snap))
-                    HeatMapBox(snap: snap, onDay: onDay)
+                    HeatMapBox(snap: snap)
                     MonthListBox(snap: snap, onMonth: onMonth)
                 }
                 .padding(.bottom, 16)

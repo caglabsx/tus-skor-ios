@@ -230,112 +230,162 @@ struct MonthListBox: View {
     }
 }
 
+/// Isı haritasının renkleri: 0 boş, 1 (<3 sa) ... 5 (10+ sa)
+enum HeatRamp {
+    static func level(_ seconds: Int) -> Int {
+        if seconds < 60 { return 0 }
+        let m = seconds / 60
+        if m < 180 { return 1 }
+        if m < 300 { return 2 }
+        if m < 420 { return 3 }
+        if m < 600 { return 4 }
+        return 5
+    }
+
+    /// ARCADE: açık sarıdan koyu sarıya, turuncuya ve kırmızıya
+    static let arcade: [Color] = [Color(rgb: 0x24243c), Color(rgb: 0xfff0a0), Color(rgb: 0xffd23c),
+                                  Color(rgb: 0xffa02a), Color(rgb: 0xff6a1e), Color(rgb: 0xe0201a)]
+    /// CHRONIE OS: takvimdeki gibi açık maviden laciverte
+    static let os: [Color] = [Color(rgb: 0xe9e2d0), Color(rgb: 0xd6e0ee), Color(rgb: 0xb2c6e2),
+                              Color(rgb: 0x7e9fd0), Color(rgb: 0x4a72b0), OSPal.navy]
+    /// UZAY: koyu yeşilden parlak yeşile
+    static let uzay: [Color] = [Color(rgb: 0x0c2a14), UzayPal.fill1, UzayPal.fill2, UzayPal.fill3, UzayPal.fill4, UzayPal.bright]
+}
+
+/// Yılın günleri kare kare (dokunulmaz, yalnızca görsel)
+struct HeatGrid: View {
+    let heat: HeatYear
+    let snap: StatsSnapshot
+    /// 0...5 seviyelerinin renkleri
+    let ramp: [Color]
+    let izin: Color
+    /// Yılın henüz gelmemiş günleri
+    let future: Color
+    /// Bugünün çerçevesi
+    let mark: Color
+
+    var body: some View {
+        let cols = heat.columns.count
+        let colors: [[Color?]] = heat.columns.map { col in
+            col.map { key -> Color? in
+                guard let k = key else { return nil }
+                if k > snap.today { return future }
+                let t = snap.total(k)
+                if t < 60 && snap.isIzin(k) { return izin }
+                return ramp[HeatRamp.level(t)]
+            }
+        }
+        let todayAt = Self.find(snap.today, in: heat.columns)
+        let mark = self.mark
+        Canvas { ctx, size in
+            let step = size.width / CGFloat(max(cols, 1))
+            let gap = max(1, (step * 0.16).rounded())
+            let cell = step - gap
+            for c in 0..<colors.count {
+                for r in 0..<7 {
+                    guard let color = colors[c][r] else { continue }
+                    let rect = CGRect(x: CGFloat(c) * step, y: CGFloat(r) * step, width: cell, height: cell)
+                    ctx.fill(Path(rect), with: .color(color))
+                }
+            }
+            if let t = todayAt {
+                let rect = CGRect(x: CGFloat(t.0) * step, y: CGFloat(t.1) * step, width: cell, height: cell)
+                ctx.stroke(Path(rect.insetBy(dx: 0.5, dy: 0.5)), with: .color(mark), lineWidth: 1)
+            }
+        }
+        .aspectRatio(CGFloat(max(cols, 1)) / 7, contentMode: .fit)
+
+        .accessibilityElement()
+        .accessibilityLabel("\(heat.year) yılının haritası: \(heat.studyDays) gün çalıştın, toplam \(TimeText.spoken(heat.total))")
+    }
+}
+
+extension HeatGrid {
+    /// Bir günün sütunu ve satırı
+    static func find(_ key: String, in columns: [[String?]]) -> (Int, Int)? {
+        for c in 0..<columns.count {
+            for r in 0..<columns[c].count where columns[c][r] == key {
+                return (c, r)
+            }
+        }
+        return nil
+    }
+}
+
+/// Yıl seçimi: en eski kayıt yılından bu yıla
+struct HeatYearRange {
+    let first: Int
+    let last: Int
+
+    init(_ snap: StatsSnapshot) {
+        last = DayKey.parts(snap.today).y
+        first = DayKey.parts(min(snap.firstDay, snap.today)).y
+    }
+
+    func clamp(_ y: Int?) -> Int {
+        min(last, max(first, y ?? last))
+    }
+}
+
 /// ANALİZ: YILLIK HARİTA kutusu
 struct HeatMapBox: View {
     let snap: StatsSnapshot
-    let onDay: (String) -> Void
     @State var year: Int? = nil
 
     var body: some View {
-        let thisYear = DayKey.parts(snap.today).y
-        let firstYear = DayKey.parts(min(snap.firstDay, snap.today)).y
-        let y = year ?? thisYear
+        let range = HeatYearRange(snap)
+        let y = range.clamp(year)
         let heat = HeatYear(year: y, snap: snap)
         VStack(spacing: 10) {
             HStack {
                 BoxTitle(text: "YILLIK HARİTA")
                 Spacer()
                 Button {
-                    year = max(firstYear, y - 1)
+                    year = range.clamp(y - 1)
                 } label: {
-                    PixelArt(sprite: .icBack, unit: 2, tint: y > firstYear ? .white : Pal.boxLine)
+                    PixelArt(sprite: .icBack, unit: 2, tint: y > range.first ? .white : Pal.boxLine)
                         .frame(width: 32, height: 28)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .disabled(y <= firstYear)
+                .disabled(y <= range.first)
                 .accessibilityLabel("Önceki yıl")
                 Text(verbatim: "\(y)")
                     .font(.pixel(9))
                     .foregroundColor(Pal.yellow)
                 Button {
-                    year = min(thisYear, y + 1)
+                    year = range.clamp(y + 1)
                 } label: {
-                    PixelArt(sprite: .icFwd, unit: 2, tint: y < thisYear ? .white : Pal.boxLine)
+                    PixelArt(sprite: .icFwd, unit: 2, tint: y < range.last ? .white : Pal.boxLine)
                         .frame(width: 32, height: 28)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .disabled(y >= thisYear)
+                .disabled(y >= range.last)
                 .accessibilityLabel("Sonraki yıl")
             }
-            GeometryReader { g in
-                let cols = CGFloat(heat.columns.count)
-                let step = floor(g.size.width / cols)
-                let cell = max(2, step - 1)
-                HStack(alignment: .top, spacing: step - cell) {
-                    ForEach(0..<heat.columns.count, id: \.self) { c in
-                        VStack(spacing: step - cell) {
-                            ForEach(0..<7, id: \.self) { r in
-                                cellView(heat.columns[c][r], size: cell)
-                            }
-                        }
-                    }
-                }
-            }
-            .aspectRatio(CGFloat(heat.columns.count) / 7, contentMode: .fit)
+            HeatGrid(heat: heat, snap: snap, ramp: HeatRamp.arcade, izin: Pal.lav,
+                     future: Color(rgb: 0x16162a), mark: .white)
             HStack {
                 Text(verbatim: "\(heat.studyDays) GÜN · " + TimeText.hmShort(heat.total))
                     .foregroundColor(.white)
                 Spacer()
-                legend
+                HStack(spacing: 3) {
+                    Text("AZ").foregroundColor(Pal.grey)
+                    ForEach(1..<6, id: \.self) { i in
+                        Rectangle()
+                            .fill(HeatRamp.arcade[i])
+                            .frame(width: 7, height: 7)
+                    }
+                    Text("ÇOK").foregroundColor(Pal.grey)
+                }
+                .accessibilityHidden(true)
             }
             .font(.pixel(7))
         }
         .frame(maxWidth: .infinity)
         .pixelBox(EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14))
         .accessibilityElement(children: .contain)
-    }
-
-    @ViewBuilder
-    private func cellView(_ key: String?, size: CGFloat) -> some View {
-        if let k = key, k <= snap.today {
-            let t = snap.total(k)
-            let color = t < 60 && snap.isIzin(k) ? Pal.lav : (t < 60 ? Color(rgb: 0x24243c) : DayCategory.of(t).bg)
-            Rectangle()
-                .fill(color)
-                .frame(width: size, height: size)
-                .overlay(Rectangle().strokeBorder(k == snap.today ? Color.white : Color.clear, lineWidth: 1))
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    onDay(k)
-                }
-                .accessibilityElement()
-                .accessibilityLabel("\(DayFormat.long(k)): \(t >= 60 ? TimeText.spoken(t) : "kayıt yok")")
-                .accessibilityAddTraits(.isButton)
-        } else if key != nil {
-            Rectangle()
-                .fill(Color(rgb: 0x16162a))
-                .frame(width: size, height: size)
-                .accessibilityHidden(true)
-        } else {
-            Color.clear
-                .frame(width: size, height: size)
-                .accessibilityHidden(true)
-        }
-    }
-
-    private var legend: some View {
-        HStack(spacing: 3) {
-            Text("AZ").foregroundColor(Pal.grey)
-            ForEach([60, 3 * 3600, 5 * 3600, 7 * 3600, 10 * 3600], id: \.self) { s in
-                Rectangle()
-                    .fill(DayCategory.of(s).bg)
-                    .frame(width: 7, height: 7)
-            }
-            Text("ÇOK").foregroundColor(Pal.grey)
-        }
-        .accessibilityHidden(true)
     }
 }
 
