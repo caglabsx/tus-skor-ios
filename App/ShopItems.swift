@@ -197,7 +197,7 @@ enum AppIconChoice {
     }
 
     /// Simgeyi getiren tema (yoksa herkese açık)
-    static func theme(_ id: String) -> String? {
+    nonisolated static func theme(_ id: String) -> String? {
         switch id {
         case "simge.os": return "tema.os"
         case "simge.uzay": return "tema.uzay"
