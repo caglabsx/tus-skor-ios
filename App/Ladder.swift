@@ -14,6 +14,8 @@ struct Rung: Equatable {
     let kind: Kind
     /// Satırda görünen ad: ORTALAMA, GEÇEN SALI, HEDEF, ELİF, REKOR
     let name: String
+    /// CHRONIE OS'taki ad: Ortalama, Geçen salı, Hedef, Elif, Rekor
+    let title: String
     /// Ulaşılacak günlük toplam (saniye)
     let target: Int
 
@@ -32,17 +34,17 @@ enum Ladder {
         let today = s.today
         // Ortalama: dünden geriye 28 gün, izin günleri hariç
         if let avg = s.average((1...28).map { DayKey.add(today, -$0) }), avg >= 600 {
-            list.append(Rung(id: "ort", kind: .average, name: "ORTALAMA", target: Int(avg)))
+            list.append(Rung(id: "ort", kind: .average, name: "ORTALAMA", title: "Ortalama", target: Int(avg)))
         }
         // Geçen haftanın aynı günü
         let lw = s.total(DayKey.add(today, -7))
         if lw >= 600 {
             let name = "GEÇEN " + DayFormat.weekdaysLong[DayKey.weekdayIndex(today)]
-            list.append(Rung(id: "gh", kind: .lastWeek, name: name, target: lw))
+            list.append(Rung(id: "gh", kind: .lastWeek, name: name, title: OSFmt.sentence(name), target: lw))
         }
         // Günlük hedef
         if let goal = DailyGoal.target(s.data, for: today) {
-            list.append(Rung(id: "hedef", kind: .goal, name: "HEDEF", target: goal))
+            list.append(Rung(id: "hedef", kind: .goal, name: "HEDEF", title: "Hedef", target: goal))
         }
         // Gruptaki rakipler (bugünkü toplamları)
         let sync = GroupSync.shared
@@ -59,14 +61,14 @@ enum Ladder {
                     t += max(0, Int((now.ms - max(start, dayStart)) / 1000))
                 }
                 guard t >= 600 else { continue }
-                let name = NameFilter.shown(member.payload.n).uppercased(with: tr)
-                list.append(Rung(id: "r:" + key, kind: .rival, name: name, target: t))
+                let shown = NameFilter.shown(member.payload.n)
+                list.append(Rung(id: "r:" + key, kind: .rival, name: shown.uppercased(with: tr), title: shown, target: t))
             }
         }
         // Rekor: bugünden önceki en iyi gün
         let best = s.totals.filter { $0.key != today }.map { $0.value }.max() ?? 0
         if best >= 1800 {
-            list.append(Rung(id: "rekor", kind: .record, name: "REKOR", target: best))
+            list.append(Rung(id: "rekor", kind: .record, name: "REKOR", title: "Rekor", target: best))
         }
         return list.sorted { $0.target < $1.target }
     }
@@ -129,7 +131,37 @@ enum Ladder {
         let s = engine.snapshot(at: date)
         let mine = s.total(s.today)
         guard let r = next(rungs(s, now: date), mine: mine) else { return nil }
-        return (r.name, r.target - mine)
+        return (AppTheme.current == .os ? r.title : r.name, r.target - mine)
+    }
+
+    /// CHRONIE OS kutlama yazısı
+    static func passedOS(_ r: Rung) -> String {
+        switch r.kind {
+        case .goal: return "Hedef tamam!"
+        case .record: return "Yeni rekor!"
+        case .average: return "Ortalamayı geçtin!"
+        case .lastWeek: return "Geçen haftayı geçtin!"
+        case .rival: return "\(r.title) geride kaldı!"
+        }
+    }
+
+    /// Yeni geçilen basamak varsa kutlama (son 15 dakikada geçildiyse; uygulama sonradan açıldıysa yalnızca işaretlenir).
+    /// Kutlanacak basamağı döner; sesi çalar ve kilit ekranını yeniler.
+    @MainActor
+    static func celebrate(rungs: [Rung], mine: Int, day: String, rivalOn: Bool) -> Rung? {
+        var done = celebrated(day)
+        let fresh = rungs.filter { $0.target <= mine && !done.contains($0.id) }
+        guard !fresh.isEmpty else { return nil }
+        for r in fresh {
+            done.insert(r.id)
+        }
+        markCelebrated(done, day: day)
+        StopwatchEngine.shared.refreshLiveActivity()
+        // REKOR'un kendi büyük penceresi var (NEW HIGH SCORE!); hedef daha büyük kutlanır
+        guard let r = fresh.filter({ mine - $0.target < 900 && $0.kind != .record }).max(by: { $0.target < $1.target }),
+              rivalOn || r.kind == .goal else { return nil }
+        Feedback.shared.fire(r.kind == .goal ? .badge : .start)
+        return r
     }
 }
 
@@ -182,21 +214,9 @@ struct RivalLine: View {
         }
     }
 
-    /// Yeni geçilen basamak varsa kutla (son 15 dakikada geçildiyse; uygulama sonradan açıldıysa yalnızca işaretle)
     private func check(rungs: [Rung], mine: Int, day: String) {
-        var done = Ladder.celebrated(day)
-        let fresh = rungs.filter { $0.target <= mine && !done.contains($0.id) }
-        guard !fresh.isEmpty else { return }
-        for r in fresh {
-            done.insert(r.id)
-        }
-        Ladder.markCelebrated(done, day: day)
-        engine.refreshLiveActivity()
-        // REKOR'un kendi büyük penceresi var (NEW HIGH SCORE!); hedef daha büyük kutlanır
-        guard let r = fresh.filter({ mine - $0.target < 900 && $0.kind != .record }).max(by: { $0.target < $1.target }),
-              rivalOn || r.kind == .goal else { return }
+        guard let r = Ladder.celebrate(rungs: rungs, mine: mine, day: day, rivalOn: rivalOn) else { return }
         let big = r.kind == .goal
         banner = (Ladder.passed(r), big, Date().addingTimeInterval(big ? 6 : 4))
-        Feedback.shared.fire(big ? .badge : .start)
     }
 }

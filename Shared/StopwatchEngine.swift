@@ -700,8 +700,8 @@ final class StopwatchEngine: ObservableObject {
                                                    timerStart: date.addingTimeInterval(-active),
                                                    elapsed: Int(active),
                                                    theme: theme)
-        if theme != "os" && theme != "uzay", let r = liveRung?(date) {
-            // ARCADE: rakip satırı (kilit ekranı bununla kendi kendine geri sayar)
+        if theme != "uzay", let r = liveRung?(date) {
+            // ARCADE ve CHRONIE OS: rakip satırı (kilit ekranı bununla kendi kendine geri sayar)
             state.target = r.name
             state.remaining = r.left
         }

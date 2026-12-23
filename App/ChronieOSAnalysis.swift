@@ -6,24 +6,67 @@ struct OSAnalysisView: View {
     @EnvironmentObject var engine: StopwatchEngine
     let onWeek: (String) -> Void
     var onMonth: (String) -> Void = { _ in }
+    @State var editing = false
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: engine.phase == .running ? 5 : 60)) { context in
-            let snap = engine.snapshot(at: context.date)
-            ScrollView {
-                VStack(spacing: 10) {
-                    page(AnalysisModel(snap))
-                    OSHeatMapBox(snap: snap)
-                    OSMonthListBox(snap: snap, onMonth: onMonth)
+        NavLayer(open: editing, inset: 0, edgeOut: 12, backdrop: AnyView(OSPal.face), onBack: { editing = false }) {
+            TimelineView(.periodic(from: .now, by: engine.phase == .running ? 5 : 60)) { context in
+                let snap = engine.snapshot(at: context.date)
+                let a = AnalysisModel(snap)
+                ScrollView {
+                    VStack(spacing: 10) {
+                        HStack {
+                            Spacer()
+                            Button {
+                                editing = true
+                            } label: {
+                                Text("Kartları düzenle…")
+                                    .font(OSPal.text(22))
+                                    .padding(.horizontal, 10)
+                            }
+                            .buttonStyle(OSButtonStyle())
+                            .frame(height: 34)
+                            .fixedSize()
+                        }
+                        .padding(.top, 8)
+                        ForEach(AnalysisLayout.visible) { card in
+                            cardView(card, a, snap)
+                        }
+                    }
+                    .padding(.horizontal, 4)
+                    .padding(.bottom, 12)
                 }
-                .padding(.horizontal, 4)
-                .padding(.bottom, 12)
+                .scrollIndicators(.hidden)
             }
-            .scrollIndicators(.hidden)
+        } top: {
+            if editing {
+                OSAnalysisEditView(onBack: { editing = false })
+            }
         }
     }
 
-    private func page(_ a: AnalysisModel) -> some View {
+    @ViewBuilder
+    private func cardView(_ card: AnalysisCard, _ a: AnalysisModel, _ snap: StatsSnapshot) -> some View {
+        switch card {
+        case .week: weekButton(a)
+        case .goal: OSGoalCard(snap: snap)
+        case .weeks: weeksBox(a)
+        case .weekdays: weekdaysBox(a)
+        case .weekPart: weekPartBox(a)
+        case .hours: hoursBox(a)
+        case .session: sessionBox(a)
+        case .heat: OSHeatMapBox(snap: snap)
+        case .months: OSMonthListBox(snap: snap, onMonth: onMonth)
+        case .streaks: OSStreakCard(snap: snap)
+        case .breaks: OSBreakCard(snap: snap)
+        case .monthCompare: OSMonthCompareCard(snap: snap)
+        case .exam: OSExamCard(snap: snap)
+        case .nextBadge: OSNextBadgeCard(snap: snap)
+        }
+    }
+
+    /// Geçen hafta: dokununca haftalık özet
+    private func weekButton(_ a: AnalysisModel) -> some View {
         VStack(spacing: 10) {
             Button {
                 onWeek(a.weekStart)
@@ -53,12 +96,6 @@ struct OSAnalysisView: View {
             }
             .buttonStyle(OSDoorStyle())
             .accessibilityLabel("\(OSFmt.sentence(a.weekLabel)): \(OSDuration.spoken(a.weekTotal)). Haftalık özeti aç")
-            .padding(.top, 8)
-            weeksBox(a)
-            weekdaysBox(a)
-            weekPartBox(a)
-            hoursBox(a)
-            sessionBox(a)
         }
     }
 

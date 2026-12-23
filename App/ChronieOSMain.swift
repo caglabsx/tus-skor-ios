@@ -74,10 +74,11 @@ struct OSStopwatchWindow: View {
 
     /// Ekranın boyuna göre süre panelinin yüksekliği ve mola oyunundaki karelerin boyu.
     /// Panel çalışırken de moladayken de aynı boydadır; oyun tahtası Rekor ile düğmelerin arasına sığar.
-    private func fit(_ size: CGSize) -> (panel: CGFloat, cell: CGFloat) {
-        // Sınav tarihi seçiliyse Rekor'un altında "Sınava" satırı da var
+    private func fit(_ size: CGSize, rival: Bool) -> (panel: CGFloat, cell: CGFloat) {
+        // Sınav tarihi seçiliyse Rekor'un altında "Sınava" satırı da var; rakip satırı açıksa "Sıradaki"
         let examRow: CGFloat = exam.isEmpty ? 0 : 38
-        let fixed: CGFloat = 36 + 2 + 18 + 38 + 64 + 18 + 32 + examRow
+        let rivalRow: CGFloat = rival ? 38 : 0
+        let fixed: CGFloat = 36 + 2 + 18 + 38 + 64 + 18 + 32 + examRow + rivalRow
         let rows = CGFloat(MolaGame.rows)
         let roomy = fixed + OSMolaBox.chrome + rows * 28
         let panel = max(120, min(230, (size.height * 0.31).rounded(), size.height - roomy))
@@ -89,7 +90,8 @@ struct OSStopwatchWindow: View {
 
     private func content(now: Date, size: CGSize) -> some View {
         let phase = engine.phase
-        let layout = fit(size)
+        let rival = OSRivalRow.visible(at: now)
+        let layout = fit(size, rival: rival)
         return VStack(spacing: 0) {
             menuBar
             timePanel(engine.activeSeconds(at: now), height: layout.panel)
@@ -103,6 +105,10 @@ struct OSStopwatchWindow: View {
                     onDialog(.examDate)
                 }
                 .padding(.horizontal, 12)
+            }
+            if rival {
+                OSRivalRow(now: now)
+                    .padding(.horizontal, 12)
             }
             if phase == .paused {
                 OSMolaBox(game: MolaGame.shared, cell: layout.cell)

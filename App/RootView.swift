@@ -392,74 +392,92 @@ struct RootView: View {
     private var osScreen: some View {
         switch tab {
         case .saat:
-            if settingsOpen {
+            osNav(open: settingsOpen, onBack: { settingsOpen = false }) {
+                OSStopwatchWindow(onOpen: openShortcut, onDialog: showDialog)
+            } top: {
                 OSWindow(title: "AYARLAR", icon: .osLogo, onClose: { settingsOpen = false }) {
                     OSSettingsView(onDialog: showDialog)
                 }
-            } else {
-                OSStopwatchWindow(onOpen: openShortcut, onDialog: showDialog)
             }
         case .takvim:
-            if let route = day {
-                OSWindow(title: DayFormat.long(route.key), icon: .osCal, onClose: closeDay) {
-                    OSDayView(route: route, onDialog: showDialog)
-                        .id(route.key)
-                }
-            } else {
+            osNav(open: day != nil, onBack: closeDay) {
                 OSWindow(title: "TAKVİM", icon: .osCal, onClose: { selectTab(.saat) }) {
                     OSCalendarView(month: $month) { key in
                         day = DayRoute(key: key, from: .takvim)
                     }
                 }
+            } top: {
+                if let route = day {
+                    OSWindow(title: DayFormat.long(route.key), icon: .osCal, onClose: closeDay) {
+                        OSDayView(route: route, onDialog: showDialog)
+                            .id(route.key)
+                    }
+                }
             }
         case .analiz:
-            if let m = monthPage {
-                OSWindow(title: MonthSummary.title(m), icon: .osChart, onClose: { monthPage = nil }) {
-                    OSMonthSummaryView(month: m)
-                        .id(m)
-                }
-            } else if let ws = weekPage {
-                OSWindow(title: DayFormat.weekRange(ws), icon: .osChart, onClose: { weekPage = nil }) {
-                    OSWeekView(weekStart: ws, onDialog: showDialog)
-                }
-            } else {
+            osNav(open: monthPage != nil || weekPage != nil, onBack: { monthPage = nil; weekPage = nil }) {
                 OSWindow(title: "ANALİZ", icon: .osChart, onClose: { selectTab(.saat) }) {
                     OSAnalysisView(onWeek: { weekPage = $0 }, onMonth: { monthPage = $0 })
                 }
+            } top: {
+                if let m = monthPage {
+                    OSWindow(title: MonthSummary.title(m), icon: .osChart, onClose: { monthPage = nil }) {
+                        OSMonthSummaryView(month: m)
+                            .id(m)
+                    }
+                } else if let ws = weekPage {
+                    OSWindow(title: DayFormat.weekRange(ws), icon: .osChart, onClose: { weekPage = nil }) {
+                        OSWeekView(weekStart: ws, onDialog: showDialog)
+                    }
+                }
             }
         case .rekor:
-            if let route = day {
-                OSWindow(title: DayFormat.long(route.key), icon: .osCal, onClose: closeDay) {
-                    OSDayView(route: route, onDialog: showDialog)
-                        .id(route.key)
+            let inShop = rekorPage == .shopThemes || rekorPage == .shopItems
+            osNav(open: day != nil || rekorPage != nil, swipe: day != nil || !inShop, onBack: {
+                if day != nil {
+                    closeDay()
+                } else {
+                    rekorPage = nil
                 }
-            } else if rekorPage == .badges {
-                OSWindow(title: "ROZETLER", icon: .osTrophy, onClose: { rekorPage = nil }) {
-                    OSBadgesView(onBadge: { showDialog(.badge($0)) })
-                }
-            } else if rekorPage == .done {
-                OSWindow(title: "BİTİRDİKLERİM", icon: .osTrophy, onClose: { rekorPage = nil }) {
-                    OSDoneView(onDialog: showDialog)
-                }
-            } else if rekorPage == .shop {
-                OSWindow(title: "DÜKKAN", icon: .osBag, onClose: { rekorPage = nil }) {
-                    OSShopView(onThemes: { rekorPage = .shopThemes }, onCategory: openShopCategory, onDialog: showDialog)
-                }
-            } else if rekorPage == .shopThemes {
-                OSWindow(title: "TEMALAR", icon: .osBag, onClose: { rekorPage = .shop }) {
-                    OSShopThemesView(onDialog: showDialog)
-                }
-            } else if rekorPage == .shopItems {
-                OSWindow(title: ShopCatalog.category(shopCategory)?.name ?? "DÜKKAN", icon: .osBag,
-                         onClose: { rekorPage = .shop }) {
-                    OSShopItemsView(category: shopCategory, onDialog: showDialog)
-                        .id(shopCategory)
-                }
-            } else {
+            }) {
                 OSWindow(title: "REKOR", icon: .osTrophy, onClose: { selectTab(.saat) }) {
                     OSRecordsView(onOpenDay: { key in
                         day = DayRoute(key: key, from: .rekor)
                     }, onPage: { rekorPage = $0 })
+                }
+            } top: {
+                if let route = day {
+                    OSWindow(title: DayFormat.long(route.key), icon: .osCal, onClose: closeDay) {
+                        OSDayView(route: route, onDialog: showDialog)
+                            .id(route.key)
+                    }
+                } else if rekorPage == .badges {
+                    OSWindow(title: "ROZETLER", icon: .osTrophy, onClose: { rekorPage = nil }) {
+                        OSBadgesView(onBadge: { showDialog(.badge($0)) })
+                    }
+                } else if rekorPage == .done {
+                    OSWindow(title: "BİTİRDİKLERİM", icon: .osTrophy, onClose: { rekorPage = nil }) {
+                        OSDoneView(onDialog: showDialog)
+                    }
+                } else if rekorPage != nil {
+                    osNav(open: inShop, onBack: { rekorPage = .shop }) {
+                        OSWindow(title: "DÜKKAN", icon: .osBag, onClose: { rekorPage = nil }) {
+                            OSShopView(onThemes: { rekorPage = .shopThemes }, onCategory: openShopCategory,
+                                       onDialog: showDialog)
+                        }
+                    } top: {
+                        if rekorPage == .shopThemes {
+                            OSWindow(title: "TEMALAR", icon: .osBag, onClose: { rekorPage = .shop }) {
+                                OSShopThemesView(onDialog: showDialog)
+                            }
+                        } else {
+                            OSWindow(title: ShopCatalog.category(shopCategory)?.name ?? "DÜKKAN", icon: .osBag,
+                                     onClose: { rekorPage = .shop }) {
+                                OSShopItemsView(category: shopCategory, onDialog: showDialog)
+                                    .id(shopCategory)
+                            }
+                        }
+                    }
                 }
             }
         case .grup:
@@ -545,8 +563,12 @@ struct RootView: View {
             OSReminderAskDialog(onClose: closeDialog)
         case .reminderBlocked:
             OSReminderBlockedDialog(onClose: closeDialog)
-        case .course, .addCourse, .groupGoal:
-            OSNoticeDialog(title: "Yakında", text: "Bu özellik Chronie OS'a yakında geliyor.", onClose: closeDialog)
+        case .course(let id):
+            OSCourseDialog(courseID: id, onClose: closeDialog, onDialog: showDialog)
+        case .addCourse:
+            OSAddCourseDialog(onClose: closeDialog)
+        case .groupGoal(let g):
+            OSGroupGoalDialog(groupID: g, onClose: closeDialog)
         }
     }
 
@@ -737,6 +759,12 @@ struct RootView: View {
             MonthResults.markShown(m)
         }
         monthResult = nil
+    }
+
+    /// CHRONIE OS: alt pencere üstte, ana pencere arkada (kaydırarak geri)
+    private func osNav<B: View, T: View>(open: Bool, swipe: Bool = true, onBack: @escaping () -> Void,
+                                         @ViewBuilder base: () -> B, @ViewBuilder top: () -> T) -> some View {
+        NavLayer(open: open, swipe: swipe, inset: 8, backdrop: AnyView(Color.clear), onBack: onBack, base: base, top: top)
     }
 
     /// HAFTANIN SONUÇLARI kapanınca bu hafta bu grup için bir daha gösterilmez

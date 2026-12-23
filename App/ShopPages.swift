@@ -190,6 +190,9 @@ struct OSShopItemsView: View {
                         OSHelpText(text: note)
                             .padding(.horizontal, 4)
                     }
+                    if category == "unvan" {
+                        OSEarnedTitlesBox(onChange: { refresh += 1 })
+                    }
                 }
                 .padding(.horizontal, 4)
                 .padding(.bottom, 12)
