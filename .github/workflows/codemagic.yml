@@ -11,6 +11,10 @@ on:
         description: Derlenecek dal
         required: true
         default: main
+      build_id:
+        description: "Yeni derleme başlatmadan izlenecek Codemagic derlemesi (boş: yeni derleme)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -27,6 +31,7 @@ jobs:
       CODEMAGIC_TOKEN: ${{ secrets.CODEMAGIC_TOKEN }}
       CODEMAGIC_APP_ID: 6b2c2484e95f0262ca8c3d0c
       BRANCH: ${{ inputs.branch }}
+      CODEMAGIC_BUILD_ID: ${{ inputs.build_id }}
     steps:
       - uses: actions/checkout@v5
       - name: Codemagic'te derle ve bekle
