@@ -12,6 +12,7 @@ on:
       - ".github/workflows/appstore-metadata.yml"
       - ".github/workflows/appstore-screenshots.yml"
       - ".github/workflows/appstore-check.yml"
+      - ".github/workflows/testflight-retry.yml"
   workflow_dispatch:
 
 permissions:

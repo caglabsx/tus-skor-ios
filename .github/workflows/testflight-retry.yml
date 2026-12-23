@@ -1,0 +1,54 @@
+name: TestFlight yeniden dene
+
+# GitHub'ın Mac'leri yetmediğinde TestFlight işi bir Mac alamadan, tek adım çalışmadan iptal olur
+# ("The job was not acquired by Runner of type hosted even after multiple attempts").
+# Bu iş o durumda derlemeyi kendisi yeniden başlatır (en fazla 5 kez). Gerçek bir derleme hatasında denemez.
+# Mac değil, her zaman boşta olan Linux makinesinde çalışır.
+
+on:
+  workflow_run:
+    workflows: [TestFlight]
+    types: [completed]
+
+permissions:
+  actions: write
+
+concurrency:
+  group: testflight-retry
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    # Yalnızca ilk denemenin sonunda; yeniden başlatılan denemeler bu döngünün içinde izlenir
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+    steps:
+      - name: Mac bulunamadıysa yeniden başlat
+        run: |
+          unacquired() {
+            gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?filter=latest" \
+              --jq '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")] | (length > 0) and all(((.steps // []) | length) == 0)'
+          }
+          for n in 1 2 3 4 5; do
+            if [ "$(unacquired)" != "true" ]; then
+              echo "İptalin sebebi Mac bulunamaması değil; yeniden denenmiyor."
+              exit 0
+            fi
+            echo "Deneme $n: Mac bulunamadı, derleme yeniden başlatılıyor"
+            gh run rerun "$RUN_ID"
+            sleep 60
+            while [ "$(gh run view "$RUN_ID" --json status -q .status)" != "completed" ]; do
+              sleep 60
+            done
+            result=$(gh run view "$RUN_ID" --json conclusion -q .conclusion)
+            echo "Sonuç: $result"
+            if [ "$result" = "success" ]; then
+              exit 0
+            fi
+          done
+          echo "5 denemede de Mac bulunamadı."
