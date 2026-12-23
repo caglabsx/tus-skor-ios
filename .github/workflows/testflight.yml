@@ -57,7 +57,6 @@ jobs:
 
       - name: Derle, imzala, TestFlight'a yükle
         env:
-          BUILD_NUMBER: ${{ github.run_number }}
           MATCH_GIT_URL: https://github.com/${{ github.repository }}.git
         run: |
           set -o pipefail
