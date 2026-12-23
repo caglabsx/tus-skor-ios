@@ -24,7 +24,7 @@ extension NavLayer {
 }
 
 /// Fosfor ilerleme çubuğu
-struct UzayBar: View {
+struct UzayProgressBar: View {
     let fraction: Double
     var color: Color = UzayPal.bright
 
@@ -210,7 +210,7 @@ struct UzayGoalCard: View {
                     .font(UzayPal.vt(13.33))
                     .padding(.horizontal, UzayM.text)
                     .padding(.top, 6)
-                    UzayBar(fraction: Double(mine) / Double(t), color: g.todayHit ? UzayPal.bright : UzayPal.amber)
+                    UzayProgressBar(fraction: Double(mine) / Double(t), color: g.todayHit ? UzayPal.bright : UzayPal.amber)
                         .padding(.horizontal, UzayM.box)
                         .padding(.top, 3)
                 } else {
@@ -345,7 +345,7 @@ struct UzayNextBadgeCard: View {
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
                         }
-                        UzayBar(fraction: b.fraction ?? 0, color: UzayPal.amber)
+                        UzayProgressBar(fraction: b.fraction ?? 0, color: UzayPal.amber)
                     }
                 }
                 .padding(.horizontal, UzayM.text)
@@ -685,7 +685,7 @@ struct UzayTeamGoalBlock: View {
                     Text("YAKIT")
                         .font(.pixel(6.67))
                         .foregroundColor(UzayPal.dim)
-                    UzayBar(fraction: Double(done) / Double(max(1, goal)), color: won ? UzayPal.bright : UzayPal.amber)
+                    UzayProgressBar(fraction: Double(done) / Double(max(1, goal)), color: won ? UzayPal.bright : UzayPal.amber)
                     Text(verbatim: "\(TimeText.hmShort(done)) / \(goal / 3600) SA")
                         .font(UzayPal.vt(12))
                         .foregroundColor(UzayPal.text)
