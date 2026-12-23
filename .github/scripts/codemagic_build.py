@@ -133,6 +133,22 @@ def legacy_failure(build):
     return errors
 
 
+def report_build_number(build_id):
+    """Başarılı derlemede fastlane'in yazdığı sürüm numarası satırını bulur."""
+    try:
+        actions = call("GET", f"/builds/{build_id}/actions?page_size=100").get("data") or []
+        for a in reversed(actions):
+            log = call("GET", f"/builds/{build_id}/actions/{a['id']}/log?max_bytes=65536").get("data") or {}
+            for line in (log.get("text") or "").splitlines():
+                if "CURRENT_PROJECT_VERSION=" in line and "Sürüm numarası" in line:
+                    number = line.split("CURRENT_PROJECT_VERSION=", 1)[1].strip().split()[0]
+                    if number.isdigit():
+                        return number
+    except Exception as e:
+        print(f"Sürüm numarası kayıttan okunamadı: {e}")
+    return None
+
+
 def report_failure(build_id, build):
     if build.get("failure_message"):
         print(f"Codemagic: {build['failure_message']}")
@@ -215,8 +231,10 @@ def main():
 
     minutes = round((time.time() - started) / 60)
     if status == "finished":
+        number = report_build_number(build_id)
         print(f"Codemagic derlemesi başarılı (~{minutes} dk). TestFlight'a yüklendi.")
-        summary(f"Sonuç: başarılı (~{minutes} dk)")
+        print(f"Sürüm numarası: CURRENT_PROJECT_VERSION={number or '?'}")
+        summary(f"Sonuç: başarılı (~{minutes} dk), sürüm numarası {number or '?'}")
         return
     report_failure(build_id, build)
     fail(f"Codemagic derlemesi bitmedi: {status} (~{minutes} dk). {url}")
