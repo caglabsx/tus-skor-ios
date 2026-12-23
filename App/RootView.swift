@@ -564,58 +564,66 @@ struct RootView: View {
     private var screen: some View {
         switch tab {
         case .saat:
-            if settingsOpen {
-                SettingsScreen(onBack: { settingsOpen = false }, onDialog: showDialog)
-                    .swipeBack { settingsOpen = false }
-            } else {
+            NavLayer(open: settingsOpen, onBack: { settingsOpen = false }) {
                 StopwatchScreen(onOpen: openShortcut, onSettings: { settingsOpen = true })
+            } top: {
+                SettingsScreen(onBack: { settingsOpen = false }, onDialog: showDialog)
             }
         case .takvim:
-            if let route = day {
-                DayScreen(route: route, onBack: closeDay, onDialog: showDialog)
-                    .swipeBack(closeDay)
-                    .id(route.key)
-            } else {
+            NavLayer(open: day != nil, onBack: closeDay) {
                 CalendarScreen(month: $month) { key in
                     day = DayRoute(key: key, from: .takvim)
                 }
+            } top: {
+                if let route = day {
+                    DayScreen(route: route, onBack: closeDay, onDialog: showDialog)
+                        .id(route.key)
+                }
             }
         case .analiz:
-            if let m = monthPage {
-                MonthSummaryScreen(month: m, onBack: { monthPage = nil })
-                    .swipeBack { monthPage = nil }
-            } else if let ws = weekPage {
-                WeeklyScreen(weekStart: ws, onBack: { weekPage = nil }, onDialog: showDialog)
-                    .swipeBack { weekPage = nil }
-            } else {
+            NavLayer(open: monthPage != nil || weekPage != nil,
+                     onBack: { monthPage = nil; weekPage = nil }) {
                 AnalysisScreen(onWeek: { weekPage = $0 }, onMonth: { monthPage = $0 })
+            } top: {
+                if let m = monthPage {
+                    MonthSummaryScreen(month: m, onBack: { monthPage = nil })
+                } else if let ws = weekPage {
+                    WeeklyScreen(weekStart: ws, onBack: { weekPage = nil }, onDialog: showDialog)
+                }
             }
         case .rekor:
-            if let route = day {
-                DayScreen(route: route, onBack: closeDay, onDialog: showDialog)
-                    .swipeBack(closeDay)
-                    .id(route.key)
-            } else if rekorPage == .badges {
-                BadgesScreen(onBack: { rekorPage = nil }, onBadge: { showDialog(.badge($0)) })
-                    .swipeBack { rekorPage = nil }
-            } else if rekorPage == .done {
-                DoneScreen(onBack: { rekorPage = nil }, onDialog: showDialog)
-                    .swipeBack { rekorPage = nil }
-            } else if rekorPage == .shop {
-                ShopScreen(onBack: { rekorPage = nil }, onThemes: { rekorPage = .shopThemes }, onCategory: openShopCategory,
-                           onDialog: showDialog)
-                    .swipeBack { rekorPage = nil }
-            } else if rekorPage == .shopThemes {
-                ShopThemesScreen(onBack: { rekorPage = .shop }, onDialog: showDialog)
-                    .swipeBack { rekorPage = .shop }
-            } else if rekorPage == .shopItems {
-                ShopItemsScreen(category: shopCategory, onBack: { rekorPage = .shop }, onDialog: showDialog)
-                    .swipeBack { rekorPage = .shop }
-                    .id(shopCategory)
-            } else {
+            let inShop = rekorPage == .shopThemes || rekorPage == .shopItems
+            NavLayer(open: day != nil || rekorPage != nil, swipe: day != nil || !inShop, onBack: {
+                if day != nil {
+                    closeDay()
+                } else {
+                    rekorPage = nil
+                }
+            }) {
                 RecordsScreen(onOpenDay: { key in
                     day = DayRoute(key: key, from: .rekor)
                 }, onPage: { rekorPage = $0 })
+            } top: {
+                if let route = day {
+                    DayScreen(route: route, onBack: closeDay, onDialog: showDialog)
+                        .id(route.key)
+                } else if rekorPage == .badges {
+                    BadgesScreen(onBack: { rekorPage = nil }, onBadge: { showDialog(.badge($0)) })
+                } else if rekorPage == .done {
+                    DoneScreen(onBack: { rekorPage = nil }, onDialog: showDialog)
+                } else if rekorPage != nil {
+                    NavLayer(open: inShop, onBack: { rekorPage = .shop }) {
+                        ShopScreen(onBack: { rekorPage = nil }, onThemes: { rekorPage = .shopThemes },
+                                   onCategory: openShopCategory, onDialog: showDialog)
+                    } top: {
+                        if rekorPage == .shopThemes {
+                            ShopThemesScreen(onBack: { rekorPage = .shop }, onDialog: showDialog)
+                        } else {
+                            ShopItemsScreen(category: shopCategory, onBack: { rekorPage = .shop }, onDialog: showDialog)
+                                .id(shopCategory)
+                        }
+                    }
+                }
             }
         case .grup:
             GroupTab(onDialog: showDialog)

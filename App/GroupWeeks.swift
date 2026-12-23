@@ -138,9 +138,13 @@ struct GroupWeekScreen: View {
             if let h = board.week.h {
                 let all = board.week.rows.reduce(0) { $0 + $1.s }
                 let won = all >= h
+                let boss = Boss.of(board.week.w)
                 HStack(spacing: 12) {
-                    BossArt(defeated: won, cell: 3)
+                    BossArt(boss: boss, defeated: won, cell: boss.big ? 2.5 : 3)
                     VStack(alignment: .leading, spacing: 8) {
+                        Text(verbatim: boss.name)
+                            .font(.pixel(7))
+                            .foregroundColor(Pal.grey)
                         Text(won ? "TAKIM HEDEFİ TAMAM!" : "TAKIM HEDEFİ KAÇTI")
                             .font(.pixel(9))
                             .foregroundColor(won ? Pal.green : Color(rgb: 0xff8c5a))

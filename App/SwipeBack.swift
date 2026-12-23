@@ -1,37 +1,104 @@
 import SwiftUI
 
-// KAYDIRARAK GERİ (1.4): alt sayfalarda ekranın sol kenarından sağa kaydırınca bir önceki sayfaya dönülür.
-// Kaydırılabilir sayfalar yana hareketi kendine aldığı için hareket, ekranın en solundaki boş kenarda
-// (sayfanın iç boşluğunun üstünde) duran ince, görünmez bir şeritle yakalanır.
+// KAYDIRARAK GERİ (1.4): alt sayfa açıkken önceki sayfa arkada çizili kalır (kaydırma konumu da korunur).
+// Ekranın sol kenarından sağa kaydırınca üstteki sayfa parmağı takip eder, arkadaki sayfa hafif karanlıktan
+// aydınlanarak yerine kayar. Yeterince kaydırıp bırakınca sayfa kapanır, az kaydırınca yerine döner.
+// Düğmelerle açılıp kapanırken animasyon yok.
 
-struct SwipeBack: ViewModifier {
-    let action: () -> Void
+struct NavLayer<Base: View, Top: View>: View {
+    let open: Bool
+    let onBack: () -> Void
+    /// Üstteki sayfanın kendi içinde başka bir alt sayfa açıksa kenar şeridi o sayfaya bırakılır
+    var swipe: Bool = true
     /// Sayfanın ekran kenarına uzaklığı (ARCADE'de yan boşluk 20)
     var inset: CGFloat = 20
+    let base: Base
+    let top: Top
+    @State private var drag: CGFloat = 0
+    @State private var closing = false
 
-    func body(content: Content) -> some View {
-        content.overlay(alignment: .leading) {
-            Color.clear
-                .frame(width: inset + 8)
-                .frame(maxHeight: .infinity)
-                .contentShape(Rectangle())
-                .offset(x: -inset)
-                .gesture(
-                    DragGesture(minimumDistance: 12, coordinateSpace: .global)
-                        .onEnded { v in
-                            guard v.translation.width > 60,
-                                  abs(v.translation.height) < max(60, v.translation.width) else { return }
-                            Feedback.shared.tap()
-                            action()
+    init(open: Bool, swipe: Bool = true, onBack: @escaping () -> Void,
+         @ViewBuilder base: () -> Base, @ViewBuilder top: () -> Top) {
+        self.open = open
+        self.swipe = swipe
+        self.onBack = onBack
+        self.base = base()
+        self.top = top()
+    }
+
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width + inset
+            let p = min(1, max(0, drag / w))
+            let peeking = open && drag > 0
+            ZStack {
+                base
+                    .offset(x: open ? -w * 0.3 * (1 - p) : 0)
+                    .overlay(
+                        Color.black
+                            .opacity(peeking ? 0.6 * (1 - p) : 0)
+                            .padding(.horizontal, -inset)
+                            .allowsHitTesting(false)
+                    )
+                    .opacity(open && !peeking ? 0 : 1)
+                    .allowsHitTesting(!open)
+                    .accessibilityHidden(open)
+                if open {
+                    top
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Color.black.padding(.horizontal, -inset))
+                        .overlay(alignment: .leading) {
+                            if swipe {
+                                edge(w)
+                            }
                         }
-                )
-                .accessibilityHidden(true)
+                        .offset(x: drag)
+                }
+            }
+            .frame(width: g.size.width, height: g.size.height)
+        }
+        .onChange(of: open) { _, _ in
+            drag = 0
+            closing = false
         }
     }
-}
 
-extension View {
-    func swipeBack(_ action: @escaping () -> Void) -> some View {
-        modifier(SwipeBack(action: action))
+    private func edge(_ w: CGFloat) -> some View {
+        Color.clear
+            .frame(width: inset + 10)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .offset(x: -inset)
+            .gesture(
+                DragGesture(minimumDistance: 6, coordinateSpace: .global)
+                    .onChanged { v in
+                        guard !closing else { return }
+                        drag = max(0, v.translation.width)
+                    }
+                    .onEnded { v in
+                        guard !closing else { return }
+                        let go = v.translation.width > w * 0.35 || v.predictedEndTranslation.width > w * 0.7
+                        if go {
+                            closing = true
+                            withAnimation(.easeOut(duration: 0.18)) {
+                                drag = w
+                            } completion: {
+                                var t = Transaction()
+                                t.disablesAnimations = true
+                                withTransaction(t) {
+                                    onBack()
+                                    drag = 0
+                                    closing = false
+                                }
+                                Feedback.shared.tap()
+                            }
+                        } else {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
+                                drag = 0
+                            }
+                        }
+                    }
+            )
+            .accessibilityHidden(true)
     }
 }

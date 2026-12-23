@@ -18,16 +18,8 @@ struct GroupTab: View {
             } else {
                 let index = list.firstIndex { $0.id == groups.selectedID } ?? 0
                 let current = list[index]
-                if settings {
-                    GroupSettingsScreen(membership: current, onBack: { settings = false }, onDialog: onDialog)
-                        .swipeBack { settings = false }
-                } else if let ws = historyWeek {
-                    GroupWeekScreen(ref: GroupWeekRef(gid: current.id, ws: ws), onBack: { historyWeek = nil })
-                        .swipeBack { historyWeek = nil }
-                } else if history {
-                    GroupHistoryScreen(membership: current, onBack: { history = false }, onWeek: { historyWeek = $0 })
-                        .swipeBack { history = false }
-                } else {
+                NavLayer(open: settings || history, swipe: historyWeek == nil,
+                         onBack: { settings = false; history = false }) {
                     GroupRankScreen(membership: current, index: index, count: list.count,
                                     onMove: { step in
                                         let i = min(max(0, index + step), list.count - 1)
@@ -36,6 +28,19 @@ struct GroupTab: View {
                                     onSettings: { settings = true },
                                     onHistory: { history = true },
                                     onGoal: { onDialog(.groupGoal(current.id)) })
+                } top: {
+                    if settings {
+                        GroupSettingsScreen(membership: current, onBack: { settings = false }, onDialog: onDialog)
+                    } else {
+                        NavLayer(open: historyWeek != nil, onBack: { historyWeek = nil }) {
+                            GroupHistoryScreen(membership: current, onBack: { history = false },
+                                               onWeek: { historyWeek = $0 })
+                        } top: {
+                            if let ws = historyWeek {
+                                GroupWeekScreen(ref: GroupWeekRef(gid: current.id, ws: ws), onBack: { historyWeek = nil })
+                            }
+                        }
+                    }
                 }
             }
         }

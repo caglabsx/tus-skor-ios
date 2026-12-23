@@ -92,10 +92,7 @@ struct AnalysisScreen: View {
     @State var editing = false
 
     var body: some View {
-        if editing {
-            AnalysisEditScreen(onBack: { editing = false })
-                .swipeBack { editing = false }
-        } else {
+        NavLayer(open: editing, onBack: { editing = false }) {
             TimelineView(.periodic(from: .now, by: engine.phase == .running ? 5 : 60)) { context in
                 let snap = engine.snapshot(at: context.date)
                 let a = AnalysisModel(snap)
@@ -110,6 +107,10 @@ struct AnalysisScreen: View {
                     .padding(.bottom, 16)
                 }
                 .scrollIndicators(.hidden)
+            }
+        } top: {
+            if editing {
+                AnalysisEditScreen(onBack: { editing = false })
             }
         }
     }

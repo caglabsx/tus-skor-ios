@@ -115,7 +115,7 @@ enum BadgeCatalog {
         "dortblok": .gumus, "yukselis": .altin, "haftaici": .altin, "haftasonu": .gumus,
         "kisamola": .gumus, "nefes": .gumus, "taze": .gumus,
         "koleksiyoncu": .gumus, "ucdunya": .altin,
-        "hseri14": .gumus, "hseri30": .altin, "takim5": .gumus, "takim20": .altin,
+        "hseri14": .gumus, "hseri30": .altin, "takim5": .gumus, "takim20": .altin, "bigboss": .altin,
     ]
 
     /// Puanı verilmiş rozetlerin toplam puanı: kademe puanları ve tamamlanan grupların bonusu
@@ -230,6 +230,7 @@ enum BadgeCatalog {
             b("takim1", "sword", "BOSS AVCILARI", "Grubunla haftalık takım hedefini tuttur (hedef kişi başı en az 10 saat)."),
             b("takim5", "5", "5 BOSS", "Grubunla 5 hafta takım hedefini tuttur (hedef kişi başı en az 10 saat)."),
             b("takim20", "20", "20 BOSS", "Grubunla 20 hafta takım hedefini tuttur (hedef kişi başı en az 10 saat)."),
+            b("bigboss", "crown", "BIG BOSS AVCISI", "Ayın son haftasındaki BIG BOSS'u grubunla yen (hedef %50 daha yüksek)."),
         ]),
         BadgeGroup(name: "BÜYÜK İŞLER", palette: .g, badges: [
             b("is1", "flag", "İLK İŞ", "BİTİRDİKLERİM listesine ilk büyük işini ekle."),
@@ -609,6 +610,9 @@ struct BadgeBook {
         for (id, n) in BadgeCatalog.teamBadges where teamWeeks.count >= n {
             earn(id, min(DayKey.add(teamWeeks[n - 1].w, 6), today))
         }
+        if let big = teamWeeks.first(where: { Boss.isBig($0.w) }) {
+            earn("bigboss", min(DayKey.add(big.w, 6), today))
+        }
 
         // Kazanılmamış rozetler için ilerleme
         var progress: [String: String] = [:]
@@ -716,6 +720,9 @@ extension BadgeCatalog {
         }
         if let n = monthBadges.first(where: { $0.0 == id })?.1 {
             return "Bir takvim ayında \(n) saat çalıştın. Böyle devam!"
+        }
+        if id == "bigboss" {
+            return "Grubunla BIG BOSS'u yendin. Efsane takım!"
         }
         if let n = teamBadges.first(where: { $0.0 == id })?.1 {
             return n == 1 ? "Grubunla haftalık takım hedefini tutturdun. BOSS yenildi!"
