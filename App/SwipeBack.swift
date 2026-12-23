@@ -23,6 +23,8 @@ struct NavLayer<Base: View, Top: View>: View {
     var inset: CGFloat = 20
     /// Kenar şeridinin sayfanın dışına taşan kısmı
     var edgeOut: CGFloat = 20
+    /// Kenar şeridinin sayfanın üstüne ve altına taşan kısmı (UZAY'da monitörün yanındaki çerçeve)
+    var edgeExtend: (top: CGFloat, bottom: CGFloat) = (0, 0)
     /// Üstteki sayfanın arka planı (arkadaki sayfa görünmesin diye)
     var backdrop: AnyView = AnyView(Color.black)
     var style: NavStyle = .slide
@@ -37,6 +39,7 @@ struct NavLayer<Base: View, Top: View>: View {
     @State private var zoom: CGFloat?
 
     init(open: Bool, swipe: Bool = true, inset: CGFloat = 20, edgeOut: CGFloat? = nil,
+         edgeExtend: (top: CGFloat, bottom: CGFloat) = (0, 0),
          backdrop: AnyView = AnyView(Color.black), style: NavStyle = .slide, onBack: @escaping () -> Void,
          @ViewBuilder base: () -> Base, @ViewBuilder top: () -> Top) {
         self.style = style
@@ -44,6 +47,7 @@ struct NavLayer<Base: View, Top: View>: View {
         self.swipe = swipe
         self.inset = inset
         self.edgeOut = edgeOut ?? inset
+        self.edgeExtend = edgeExtend
         self.backdrop = backdrop
         self.onBack = onBack
         self.base = base()
@@ -61,7 +65,8 @@ struct NavLayer<Base: View, Top: View>: View {
 
     var body: some View {
         GeometryReader { g in
-            let w = g.size.width + max(inset, edgeOut)
+            // Kapanma mesafesi sayfanın genişliğine göre; geniş kenar şeridi kaydırmayı zorlaştırmaz
+            let w = g.size.width + max(inset, min(edgeOut, 20))
             let p = min(1, max(0, drag / w))
             let peeking = open && drag > 0 && style != .window
             ZStack {
@@ -120,6 +125,8 @@ struct NavLayer<Base: View, Top: View>: View {
         Color.clear
             .frame(width: edgeOut + 12)
             .frame(maxHeight: .infinity)
+            .padding(.top, -edgeExtend.top)
+            .padding(.bottom, -edgeExtend.bottom)
             .contentShape(Rectangle())
             .offset(x: -edgeOut)
             .gesture(

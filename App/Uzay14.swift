@@ -17,11 +17,16 @@ struct UzayMonitorBackdrop: View {
 }
 
 extension NavLayer {
-    /// UZAY monitöründe: zemin monitörün görüntüsü, kenar şeridi çerçevenin üstünde
+    /// UZAY monitöründe: zemin monitörün görüntüsü. Kaydırma şeridi monitörün solundaki metal çerçevenin
+    /// tamamı: ekranın sol kenarından monitörün biraz içine, sekmelerin altından ekranın altına kadar
+    /// (o bölgede düğme yok).
     init(uzay open: Bool, swipe: Bool = true, onBack: @escaping () -> Void,
          @ViewBuilder base: () -> Base, @ViewBuilder top: () -> Top) {
-        self.init(open: open, swipe: swipe, inset: 0, edgeOut: 18, backdrop: AnyView(UzayMonitorBackdrop()),
-                  style: .crt, onBack: onBack, base: base, top: top)
+        let m = UzayLayout.monitor
+        let tabsBottom = (UzayLayout.tabLights.map(\.maxY).max() ?? 0) + 4
+        self.init(open: open, swipe: swipe, inset: 0, edgeOut: m.minX,
+                  edgeExtend: (top: max(0, m.minY - tabsBottom), bottom: max(0, UzayLayout.canvas.height - m.maxY)),
+                  backdrop: AnyView(UzayMonitorBackdrop()), style: .crt, onBack: onBack, base: base, top: top)
     }
 }
 
