@@ -99,21 +99,30 @@ struct UzayGroupTab: View {
             } else {
                 let index = list.firstIndex { $0.id == groups.selectedID } ?? 0
                 let current = list[index]
-                if settings {
-                    UzayGroupSettingsView(membership: current, onBack: { settings = false }, onDialog: onDialog)
-                } else if let ws = historyWeek {
-                    UzayGroupWeekView(ref: GroupWeekRef(gid: current.id, ws: ws), back: "GEÇMİŞ HAFTALAR",
-                                      onBack: { historyWeek = nil })
-                } else if history {
-                    UzayGroupHistoryView(membership: current, onBack: { history = false }, onWeek: { historyWeek = $0 })
-                } else {
+                NavLayer(uzay: settings || history, swipe: historyWeek == nil,
+                         onBack: { settings = false; history = false }) {
                     UzayGroupRankView(membership: current, index: index, count: list.count,
                                       onMove: { step in
                                           let i = min(max(0, index + step), list.count - 1)
                                           groups.selectedID = list[i].id
                                       },
                                       onSettings: { settings = true },
-                                      onHistory: { history = true })
+                                      onHistory: { history = true },
+                                      onGoal: { onDialog(.groupGoal(current.id)) })
+                } top: {
+                    if settings {
+                        UzayGroupSettingsView(membership: current, onBack: { settings = false }, onDialog: onDialog)
+                    } else {
+                        NavLayer(uzay: historyWeek != nil, onBack: { historyWeek = nil }) {
+                            UzayGroupHistoryView(membership: current, onBack: { history = false },
+                                                 onWeek: { historyWeek = $0 })
+                        } top: {
+                            if let ws = historyWeek {
+                                UzayGroupWeekView(ref: GroupWeekRef(gid: current.id, ws: ws), back: "GEÇMİŞ HAFTALAR",
+                                                  onBack: { historyWeek = nil })
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -228,6 +237,8 @@ struct UzayGroupRankView: View {
     let onSettings: () -> Void
     let onHistory: () -> Void
     @State var weekly = false
+    /// FİLO GÖREVİ'ni değiştir (kurucu)
+    var onGoal: () -> Void = {}
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -262,6 +273,10 @@ struct UzayGroupRankView: View {
             nameRow(name)
             segments
                 .padding(.top, 7.33)
+            if weekly, let snap {
+                UzayTeamGoalBlock(snap: snap, owner: membership.owner, now: now, onEdit: onGoal)
+                    .padding(.top, 8)
+            }
             statBoxes(board)
                 .padding(.top, 8.67)
             Rectangle()

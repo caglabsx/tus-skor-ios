@@ -219,24 +219,37 @@ struct RootView: View {
             }
         case .takvim:
             UzayMonitorScreen(tab: .takvim, onSelect: selectTab) {
-                if let route = day {
-                    UzayDayView(route: route, onBack: closeDay, onDialog: showDialog)
-                        .id(route.key)
-                } else {
+                NavLayer(uzay: day != nil, onBack: closeDay) {
                     UzayCalendarView(month: $month) { key in
                         day = DayRoute(key: key, from: .takvim)
+                    }
+                } top: {
+                    if let route = day {
+                        UzayDayView(route: route, onBack: closeDay, onDialog: showDialog)
+                            .id(route.key)
                     }
                 }
             }
         case .rekor:
-            if let route = day {
-                UzayMonitorScreen(tab: .rekor, onSelect: selectTab) {
-                    UzayDayView(route: route, onBack: closeDay, onDialog: showDialog)
-                        .id(route.key)
-                }
-            } else {
-                UzayMonitorScreen(tab: .rekor, onSelect: selectTab) {
-                    uzayRekorPage
+            UzayMonitorScreen(tab: .rekor, onSelect: selectTab) {
+                let inShop = rekorPage == .shopThemes || rekorPage == .shopItems
+                NavLayer(uzay: day != nil || rekorPage != nil, swipe: day != nil || !inShop, onBack: {
+                    if day != nil {
+                        closeDay()
+                    } else {
+                        rekorPage = nil
+                    }
+                }) {
+                    UzayRecordsView(onOpenDay: { key in
+                        day = DayRoute(key: key, from: .rekor)
+                    }, onPage: { rekorPage = $0 })
+                } top: {
+                    if let route = day {
+                        UzayDayView(route: route, onBack: closeDay, onDialog: showDialog)
+                            .id(route.key)
+                    } else {
+                        uzayRekorPage
+                    }
                 }
             }
         case .grup:
@@ -245,19 +258,22 @@ struct RootView: View {
             }
         case .analiz:
             UzayMonitorScreen(tab: .analiz, onSelect: selectTab) {
-                if let m = monthPage {
-                    UzayMonthView(month: m, back: "TELEMETRİ", onBack: { monthPage = nil })
-                        .id(m)
-                } else if let ws = weekPage {
-                    UzayWeeklyView(weekStart: ws, onBack: { weekPage = nil }, onDialog: showDialog)
-                        .id(ws)
-                } else {
+                NavLayer(uzay: monthPage != nil || weekPage != nil, onBack: { monthPage = nil; weekPage = nil }) {
                     UzayAnalysisView(onWeek: { weekPage = $0 }, onMonth: { monthPage = $0 })
+                } top: {
+                    if let m = monthPage {
+                        UzayMonthView(month: m, back: "TELEMETRİ", onBack: { monthPage = nil })
+                            .id(m)
+                    } else if let ws = weekPage {
+                        UzayWeeklyView(weekStart: ws, onBack: { weekPage = nil }, onDialog: showDialog)
+                            .id(ws)
+                    }
                 }
             }
         }
     }
 
+    /// UZAY: REKOR'un alt sayfaları (REKOR sayfası arkada)
     @ViewBuilder
     private var uzayRekorPage: some View {
         if rekorPage == .harita {
@@ -266,18 +282,18 @@ struct RootView: View {
             UzayBadgesView(onBack: { rekorPage = nil }, onBadge: { showDialog(.badge($0)) })
         } else if rekorPage == .done {
             UzayDoneView(onBack: { rekorPage = nil }, onDialog: showDialog)
-        } else if rekorPage == .shop {
-            UzayShopView(onBack: { rekorPage = nil }, onThemes: { rekorPage = .shopThemes }, onCategory: openShopCategory,
-                         onDialog: showDialog)
-        } else if rekorPage == .shopThemes {
-            UzayShopThemesView(onBack: { rekorPage = .shop }, onDialog: showDialog)
-        } else if rekorPage == .shopItems {
-            UzayShopItemsView(category: shopCategory, onBack: { rekorPage = .shop }, onDialog: showDialog)
-                .id(shopCategory)
-        } else {
-            UzayRecordsView(onOpenDay: { key in
-                day = DayRoute(key: key, from: .rekor)
-            }, onPage: { rekorPage = $0 })
+        } else if rekorPage != nil {
+            NavLayer(uzay: rekorPage == .shopThemes || rekorPage == .shopItems, onBack: { rekorPage = .shop }) {
+                UzayShopView(onBack: { rekorPage = nil }, onThemes: { rekorPage = .shopThemes },
+                             onCategory: openShopCategory, onDialog: showDialog)
+            } top: {
+                if rekorPage == .shopThemes {
+                    UzayShopThemesView(onBack: { rekorPage = .shop }, onDialog: showDialog)
+                } else {
+                    UzayShopItemsView(category: shopCategory, onBack: { rekorPage = .shop }, onDialog: showDialog)
+                        .id(shopCategory)
+                }
+            }
         }
     }
 
@@ -339,8 +355,12 @@ struct RootView: View {
             UzayReminderAskDialog(onClose: closeDialog)
         case .reminderBlocked:
             UzayReminderBlockedDialog(onClose: closeDialog)
-        case .course, .addCourse, .groupGoal:
-            UzayNoticeDialog(title: "YAKINDA", text: "Bu özellik UZAY temasına yakında geliyor.", onClose: closeDialog)
+        case .course(let id):
+            UzayCourseDialog(courseID: id, onClose: closeDialog, onDialog: showDialog)
+        case .addCourse:
+            UzayAddCourseDialog(onClose: closeDialog)
+        case .groupGoal(let g):
+            UzayGroupGoalDialog(groupID: g, onClose: closeDialog)
         }
     }
 

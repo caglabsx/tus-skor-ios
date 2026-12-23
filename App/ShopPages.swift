@@ -298,6 +298,9 @@ struct UzayShopItemsView: View {
                 UzayHelp(text: note, size: 10)
                     .padding(.horizontal, UzayM.text)
             }
+            if category == "unvan" {
+                UzayEarnedTitles(onChange: { refresh += 1 })
+            }
             Color.clear.frame(height: 10)
         }
         .frame(width: UzayM.w, alignment: .leading)

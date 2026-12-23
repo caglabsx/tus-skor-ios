@@ -257,57 +257,48 @@ struct UzayAnalysisView: View {
     @EnvironmentObject var engine: StopwatchEngine
     let onWeek: (String) -> Void
     var onMonth: (String) -> Void = { _ in }
+    @State var editing = false
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: engine.phase == .running ? 5 : 60)) { context in
-            ZStack(alignment: .topLeading) {
-                UzayTabTitle(text: "TELEMETRİ")
-                UzayScrollArea(top: UzayM.tabTop) {
-                    let snap = engine.snapshot(at: context.date)
-                    VStack(spacing: 0) {
-                        content(AnalysisModel(snap), today: DayKey.key(context.date))
-                        UzayHeatBlock(snap: snap)
-                            .padding(.top, 4)
-                        UzayMonthList(snap: snap, onMonth: onMonth)
-                            .padding(.top, 10.67)
-                        Color.clear.frame(height: 14)
+        NavLayer(uzay: editing, onBack: { editing = false }) {
+            TimelineView(.periodic(from: .now, by: engine.phase == .running ? 5 : 60)) { context in
+                ZStack(alignment: .topLeading) {
+                    UzayTabTitle(text: "TELEMETRİ")
+                    Button {
+                        Feedback.shared.tap()
+                        editing = true
+                    } label: {
+                        Text("DÜZENLE")
+                            .font(UzayPal.vt(11.33))
+                            .foregroundColor(UzayPal.dim)
+                            .underline()
+                            .frame(height: 20)
+                            .padding(.horizontal, UzayM.text)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .frame(width: UzayM.w, alignment: .trailing)
+                    .accessibilityLabel("Kartları düzenle")
+                    UzayScrollArea(top: UzayM.tabTop) {
+                        let snap = engine.snapshot(at: context.date)
+                        content(AnalysisModel(snap), snap: snap, today: DayKey.key(context.date))
                     }
                 }
+                .frame(width: UzayM.w, height: UzayM.h, alignment: .topLeading)
             }
-            .frame(width: UzayM.w, height: UzayM.h, alignment: .topLeading)
+        } top: {
+            if editing {
+                UzayAnalysisEditView(onBack: { editing = false })
+            }
         }
     }
 
-    private func content(_ a: AnalysisModel, today: String) -> some View {
-        let trend = Self.trend(a)
-        return VStack(spacing: 0) {
-            weekCard(a)
-                .padding(.top, 3.33)
-            UzaySection(title: "SON 8 HAFTA", right: "GÜNLÜK ORTALAMA")
-                .padding(.top, 10.33)
-            UzayBarChart(bars: weekBars(a, today: today), maxH: 50, labelHi: false,
-                         spoken: weekSpoken(a))
-                .padding(.top, 7.67)
-            UzayTrendRow(text: trend.text, color: trend.color, up: trend.up)
-            UzaySection(title: "HAFTANIN GÜNLERİ", right: "ORTALAMA")
-                .padding(.top, 10.67)
-            UzayBarChart(bars: weekdayBars(a), hiColor: UzayPal.amber, maxH: 46.67, spoken: weekdaySpoken(a))
-                .padding(.top, 7.67)
-            strongWeakRow(a)
-            UzaySection(title: "HAFTA İÇİ / HAFTA SONU", right: "SON 4 HAFTA")
-                .padding(.top, 10.67)
-            weekPartBoxes(a)
-                .padding(.top, 7.67)
-            UzayTrendRow(text: Self.partLine(a), color: a.weekendDiff == nil ? UzayPal.dim : UzayPal.text, up: nil)
-                .padding(.top, 5)
-            UzaySection(title: "GÜNÜN SAATLERİ", right: "SON 4 HAFTA")
-                .padding(.top, 10.67)
-            hoursBlock(a)
-                .padding(.top, 7.67)
-            UzaySection(title: "OTURUM KARNESİ")
-                .padding(.top, 10.67)
-            sessionCards(a)
-                .padding(.top, 7.67)
+    private func content(_ a: AnalysisModel, snap: StatsSnapshot, today: String) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(AnalysisLayout.visible.enumerated()), id: \.element) { i, card in
+                cardView(card, a, snap: snap, today: today)
+                    .padding(.top, i == 0 ? 3.33 : 10.67)
+            }
             if BuildKind.isTestFlight {
                 // Haritadaki TEST düğmesiyle eklenen süre bugüne sayılır; bu haftanın raporunda yolculuk görünür
                 Button {
@@ -327,6 +318,66 @@ struct UzayAnalysisView: View {
             Color.clear.frame(height: 12)
         }
         .frame(width: UzayM.w)
+    }
+
+    @ViewBuilder
+    private func cardView(_ card: AnalysisCard, _ a: AnalysisModel, snap: StatsSnapshot, today: String) -> some View {
+        switch card {
+        case .week:
+            weekCard(a)
+        case .goal:
+            UzayGoalCard(snap: snap)
+        case .weeks:
+            let trend = Self.trend(a)
+            VStack(spacing: 0) {
+                UzaySection(title: "SON 8 HAFTA", right: "GÜNLÜK ORTALAMA")
+                UzayBarChart(bars: weekBars(a, today: today), maxH: 50, labelHi: false,
+                             spoken: weekSpoken(a))
+                    .padding(.top, 7.67)
+                UzayTrendRow(text: trend.text, color: trend.color, up: trend.up)
+            }
+        case .weekdays:
+            VStack(spacing: 0) {
+                UzaySection(title: "HAFTANIN GÜNLERİ", right: "ORTALAMA")
+                UzayBarChart(bars: weekdayBars(a), hiColor: UzayPal.amber, maxH: 46.67, spoken: weekdaySpoken(a))
+                    .padding(.top, 7.67)
+                strongWeakRow(a)
+            }
+        case .weekPart:
+            VStack(spacing: 0) {
+                UzaySection(title: "HAFTA İÇİ / HAFTA SONU", right: "SON 4 HAFTA")
+                weekPartBoxes(a)
+                    .padding(.top, 7.67)
+                UzayTrendRow(text: Self.partLine(a), color: a.weekendDiff == nil ? UzayPal.dim : UzayPal.text, up: nil)
+                    .padding(.top, 5)
+            }
+        case .hours:
+            VStack(spacing: 0) {
+                UzaySection(title: "GÜNÜN SAATLERİ", right: "SON 4 HAFTA")
+                hoursBlock(a)
+                    .padding(.top, 7.67)
+            }
+        case .session:
+            VStack(spacing: 0) {
+                UzaySection(title: "OTURUM KARNESİ")
+                sessionCards(a)
+                    .padding(.top, 7.67)
+            }
+        case .heat:
+            UzayHeatBlock(snap: snap)
+        case .months:
+            UzayMonthList(snap: snap, onMonth: onMonth)
+        case .streaks:
+            UzayStreakCard(snap: snap)
+        case .breaks:
+            UzayBreakCard(snap: snap)
+        case .monthCompare:
+            UzayMonthCompareCard(snap: snap)
+        case .exam:
+            UzayExamCard(snap: snap)
+        case .nextBadge:
+            UzayNextBadgeCard(snap: snap)
+        }
     }
 
     /// GEÇEN HAFTA kartı: dokununca haftalık rapor açılır

@@ -484,6 +484,9 @@ struct UzayDoneView: View {
             }
             .padding(.leading, UzayM.text)
             .padding(.top, 6)
+            UzayCoursesBlock(onDialog: onDialog)
+                .padding(.top, 8)
+                .padding(.bottom, 8)
             if !items.isEmpty {
                 ZStack(alignment: .leading) {
                     Text("#")
