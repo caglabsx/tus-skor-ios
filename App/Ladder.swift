@@ -147,24 +147,33 @@ struct RivalLine: View {
         Group {
             if let b = banner, now < b.until {
                 Text(verbatim: b.text)
-                    .font(.pixel(b.big ? 11 : 9))
+                    .font(.pixel(b.big ? 14 : 12))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .foregroundColor(Int(now.timeIntervalSinceReferenceDate * 2) % 2 == 0 ? Pal.yellow : Pal.red)
                     .accessibilityLabel(b.text)
             } else if rivalOn, let r = Ladder.next(rungs, mine: mine) {
-                (Text(verbatim: "SIRADAKİ: ").foregroundColor(Pal.grey)
-                    + Text(verbatim: r.name).foregroundColor(.white)
-                    + Text(verbatim: " · " + Ladder.left(r.target - mine)).foregroundColor(Pal.yellow))
-                    .font(.pixel(8))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .accessibilityLabel(Ladder.spoken(r, mine: mine))
+                VStack(spacing: 8) {
+                    Text("SIRADAKİ")
+                        .font(.pixel(9))
+                        .foregroundColor(Pal.grey)
+                    (Text(verbatim: r.name).foregroundColor(.white)
+                        + Text(verbatim: "  " + Ladder.left(r.target - mine)).foregroundColor(Pal.yellow))
+                        .font(.pixel(13))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Ladder.spoken(r, mine: mine))
             } else if rivalOn, !rungs.isEmpty, mine > 0 {
                 Text("BUGÜN HEPSİNİ GEÇTİN!")
-                    .font(.pixel(8))
+                    .font(.pixel(12))
                     .foregroundColor(Pal.green)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
             }
         }
-        .frame(height: 22)
+        .frame(height: 44)
         .onChange(of: mine / 30) { _, _ in
             check(rungs: rungs, mine: mine, day: s.today)
         }
