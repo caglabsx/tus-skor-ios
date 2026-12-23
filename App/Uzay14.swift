@@ -10,6 +10,8 @@ struct UzayMonitorBackdrop: View {
             .offset(x: -UzayLayout.monitor.minX, y: -UzayLayout.monitor.minY)
             .frame(width: UzayLayout.monitor.width, height: UzayLayout.monitor.height, alignment: .topLeading)
             .clipped()
+            // clipped() yalnızca çizimi kırpar; dokunma alanı da monitörle sınırlı olsun (yoksa sekmeleri örter)
+            .contentShape(Rectangle())
             .accessibilityHidden(true)
     }
 }

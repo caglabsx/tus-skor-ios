@@ -1,13 +1,15 @@
 import SwiftUI
 
 // KAYDIRARAK GERİ (1.4): alt sayfa açıkken önceki sayfa arkada çizili kalır (kaydırma konumu da korunur).
-// Ekranın sol kenarından sağa kaydırınca üstteki sayfa parmağı takip eder, arkadaki sayfa hafif karanlıktan
-// aydınlanarak yerine kayar. Yeterince kaydırıp bırakınca sayfa kapanır, az kaydırınca yerine döner.
-// Düğmelerle açılıp kapanırken animasyon yok.
+// Ekranın sol kenarından sağa kaydırınca sayfa temaya göre geri gider. Yeterince kaydırıp bırakınca sayfa
+// kapanır, az kaydırınca yerine döner. Düğmelerle açılıp kapanırken animasyon yok.
 
-/// Temaya göre kaydırma: ARCADE iPhone gibi (arkadaki sayfa soldan kayar ve aydınlanır), CHRONIE OS'ta pencere
-/// elle kenara çekilir (arkadaki pencere kımıldamaz, başlığı gri), UZAY'da üstteki sayfa fosfor gibi söner,
-/// arkadaki ekran açılır gibi parlar ve bırakınca kısa bir CRT titremesi olur.
+/// Temaya göre kaydırma:
+/// - ARCADE: iPhone gibi; üstteki sayfa parmağı takip eder, arkadaki sayfa soldan kayar ve aydınlanır.
+/// - CHRONIE OS: klasik Mac gibi; pencere yerinde durur, parmağı noktalı bir "hayalet çerçeve" takip eder.
+///   Bırakınca pencere küçülen çizgilerle kapanır.
+/// - UZAY: üstteki sayfa monitörün içinde hafifçe kayıp fosfor gibi söner, arkadaki ekran parlar,
+///   kapanınca kısa bir CRT titremesi olur. Hiçbir şey monitörün dışına taşmaz.
 enum NavStyle {
     case slide, window, crt
 }
@@ -24,11 +26,15 @@ struct NavLayer<Base: View, Top: View>: View {
     /// Üstteki sayfanın arka planı (arkadaki sayfa görünmesin diye)
     var backdrop: AnyView = AnyView(Color.black)
     var style: NavStyle = .slide
-    @State private var flash = false
     let base: Base
     let top: Top
     @State private var drag: CGFloat = 0
     @State private var closing = false
+    /// Kapanma sırası: kapanma tamamlanınca (ya da güvenlik süresi dolunca) yalnızca bir kez onBack çağrılır
+    @State private var closeID = 0
+    @State private var flash = false
+    /// CHRONIE OS: pencere kapanırken küçülen çizgilerin başladığı kayma
+    @State private var zoom: CGFloat?
 
     init(open: Bool, swipe: Bool = true, inset: CGFloat = 20, edgeOut: CGFloat? = nil,
          backdrop: AnyView = AnyView(Color.black), style: NavStyle = .slide, onBack: @escaping () -> Void,
@@ -44,11 +50,20 @@ struct NavLayer<Base: View, Top: View>: View {
         self.top = top()
     }
 
+    /// Üstteki sayfanın parmakla kayması
+    private var topShift: CGFloat {
+        switch style {
+        case .slide: drag
+        case .window: 0
+        case .crt: drag * 0.25
+        }
+    }
+
     var body: some View {
         GeometryReader { g in
             let w = g.size.width + max(inset, edgeOut)
             let p = min(1, max(0, drag / w))
-            let peeking = open && drag > 0
+            let peeking = open && drag > 0 && style != .window
             ZStack {
                 base
                     .offset(x: open && style == .slide ? -w * 0.3 * (1 - p) : 0)
@@ -72,7 +87,18 @@ struct NavLayer<Base: View, Top: View>: View {
                                 edge(w)
                             }
                         }
+                        .offset(x: topShift)
+                }
+                if style == .window && open && drag > 0 {
+                    OSDragOutline()
                         .offset(x: drag)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+                if let z = zoom {
+                    OSZoomRects(shift: z)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
                 if flash {
                     UzayPal.bright
@@ -82,6 +108,7 @@ struct NavLayer<Base: View, Top: View>: View {
                 }
             }
             .frame(width: g.size.width, height: g.size.height)
+            .clippedIf(style == .crt)
         }
         .onChange(of: open) { _, _ in
             drag = 0
@@ -99,32 +126,13 @@ struct NavLayer<Base: View, Top: View>: View {
                 DragGesture(minimumDistance: 6, coordinateSpace: .global)
                     .onChanged { v in
                         guard !closing else { return }
-                        drag = max(0, v.translation.width)
+                        drag = min(w, max(0, v.translation.width))
                     }
                     .onEnded { v in
                         guard !closing else { return }
                         let go = v.translation.width > w * 0.35 || v.predictedEndTranslation.width > w * 0.7
                         if go {
-                            closing = true
-                            withAnimation(.easeOut(duration: 0.18)) {
-                                drag = w
-                            } completion: {
-                                var t = Transaction()
-                                t.disablesAnimations = true
-                                withTransaction(t) {
-                                    onBack()
-                                    drag = 0
-                                    closing = false
-                                    flash = style == .crt
-                                }
-                                if style == .crt {
-                                    // Kısa CRT titremesi
-                                    withAnimation(.easeOut(duration: 0.22).delay(0.05)) {
-                                        flash = false
-                                    }
-                                }
-                                Feedback.shared.tap()
-                            }
+                            close(w)
                         } else {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
                                 drag = 0
@@ -133,5 +141,102 @@ struct NavLayer<Base: View, Top: View>: View {
                     }
             )
             .accessibilityHidden(true)
+    }
+
+    private func close(_ w: CGFloat) {
+        closing = true
+        closeID += 1
+        let id = closeID
+        if style == .window {
+            // Pencere yerinde; çerçevenin bırakıldığı yerden küçülen çizgilerle kapanır
+            let at = drag
+            finish(id, zoomFrom: at)
+            return
+        }
+        withAnimation(.easeOut(duration: 0.18)) {
+            drag = w
+        } completion: {
+            finish(id)
+        }
+        // Güvenlik: animasyonun bitişi herhangi bir sebeple bildirilmezse sayfa yine kapanır
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            finish(id)
+        }
+    }
+
+    private func finish(_ id: Int, zoomFrom: CGFloat? = nil) {
+        guard closing, closeID == id else { return }
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) {
+            onBack()
+            drag = 0
+            closing = false
+            flash = style == .crt
+            zoom = zoomFrom
+        }
+        if style == .crt {
+            // Kısa CRT titremesi
+            withAnimation(.easeOut(duration: 0.22).delay(0.05)) {
+                flash = false
+            }
+        }
+        if zoomFrom != nil {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(320))
+                if zoom == zoomFrom {
+                    zoom = nil
+                }
+            }
+        }
+        Feedback.shared.tap()
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func clippedIf(_ on: Bool) -> some View {
+        if on {
+            clipped()
+        } else {
+            self
+        }
+    }
+}
+
+/// CHRONIE OS: sürüklenen pencerenin noktalı hayalet çerçevesi (klasik Mac'te pencere böyle sürüklenirdi)
+struct OSDragOutline: View {
+    var body: some View {
+        ZStack {
+            Rectangle()
+                .strokeBorder(Color.black, style: StrokeStyle(lineWidth: 2, dash: [2, 2]))
+            Rectangle()
+                .strokeBorder(Color.white, style: StrokeStyle(lineWidth: 2, dash: [2, 2], dashPhase: 2))
+        }
+    }
+}
+
+/// CHRONIE OS: pencere kapanırken çerçeveden ortaya doğru küçülen çizgiler
+struct OSZoomRects: View {
+    let shift: CGFloat
+    @State private var start = Date()
+    private let duration = 0.26
+
+    var body: some View {
+        TimelineView(.animation) { timeline in
+            let t = min(1, timeline.date.timeIntervalSince(start) / duration)
+            Canvas { ctx, size in
+                let r = CGRect(origin: .zero, size: size).offsetBy(dx: shift, dy: 0)
+                for i in 0..<4 {
+                    let s = 1 - CGFloat(t) - CGFloat(i) * 0.14
+                    guard s > 0.05, s <= 1 else { continue }
+                    let rect = CGRect(x: r.midX - r.width * s / 2, y: r.midY - r.height * s / 2,
+                                      width: r.width * s, height: r.height * s)
+                    ctx.stroke(Path(rect), with: .color(.black),
+                               style: StrokeStyle(lineWidth: 1.5, dash: [2, 2]))
+                }
+            }
+        }
     }
 }
