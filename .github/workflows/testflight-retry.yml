@@ -2,7 +2,9 @@ name: TestFlight yeniden dene
 
 # GitHub'ın Mac'leri yetmediğinde TestFlight işi bir Mac alamadan, tek adım çalışmadan iptal olur
 # ("The job was not acquired by Runner of type hosted even after multiple attempts").
-# Bu iş o durumda derlemeyi kendisi yeniden başlatır (en fazla 5 kez). Gerçek bir derleme hatasında denemez.
+# Bu iş o durumda derlemeyi bir kez daha GitHub'da dener; yine Mac bulunamazsa aynı dalı yedek
+# derleme yeri Codemagic'te derletir. Gerçek bir derleme hatasında hiçbir şey yapmaz.
+# CODEMAGIC_TOKEN secret'ı yoksa eskisi gibi GitHub'da 5 kez dener.
 # Mac değil, her zaman boşta olan Linux makinesinde çalışır.
 
 on:
@@ -12,6 +14,7 @@ on:
 
 permissions:
   actions: write
+  contents: read
 
 concurrency:
   group: testflight-retry
@@ -19,27 +22,35 @@ concurrency:
 
 jobs:
   retry:
-    # Yalnızca ilk denemenin sonunda; yeniden başlatılan denemeler bu döngünün içinde izlenir
+    # Yalnızca ilk denemenin sonunda; yeniden başlatılan deneme bu işin içinde izlenir
     if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt == 1
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 240
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       RUN_ID: ${{ github.event.workflow_run.id }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      CODEMAGIC_TOKEN: ${{ secrets.CODEMAGIC_TOKEN }}
+      CODEMAGIC_APP_ID: 6b2c2484e95f0262ca8c3d0c
     steps:
-      - name: Mac bulunamadıysa yeniden başlat
+      - uses: actions/checkout@v5
+
+      - name: Mac bulunamadıysa GitHub'da yeniden dene
+        id: github
         run: |
           unacquired() {
             gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?filter=latest" \
               --jq '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")] | (length > 0) and all(((.steps // []) | length) == 0)'
           }
-          for n in 1 2 3 4 5; do
+          tries=1
+          if [ -z "$CODEMAGIC_TOKEN" ]; then tries=5; fi
+          for n in $(seq 1 "$tries"); do
             if [ "$(unacquired)" != "true" ]; then
               echo "İptalin sebebi Mac bulunamaması değil; yeniden denenmiyor."
               exit 0
             fi
-            echo "Deneme $n: Mac bulunamadı, derleme yeniden başlatılıyor"
+            echo "Deneme $n: Mac bulunamadı, derleme GitHub'da yeniden başlatılıyor"
             gh run rerun "$RUN_ID"
             sleep 60
             while [ "$(gh run view "$RUN_ID" --json status -q .status)" != "completed" ]; do
@@ -51,4 +62,17 @@ jobs:
               exit 0
             fi
           done
-          echo "5 denemede de Mac bulunamadı."
+          if [ "$(unacquired)" != "true" ]; then
+            echo "İptalin sebebi Mac bulunamaması değil; yedeğe geçilmiyor."
+            exit 0
+          fi
+          if [ -n "$CODEMAGIC_TOKEN" ]; then
+            echo "GitHub yine Mac bulamadı; derleme Codemagic'te yapılacak."
+            echo "codemagic=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "5 denemede de Mac bulunamadı."
+          fi
+
+      - name: "Yedek: Codemagic'te derle"
+        if: steps.github.outputs.codemagic == 'true'
+        run: python3 .github/scripts/codemagic_build.py

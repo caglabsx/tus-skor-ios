@@ -13,6 +13,9 @@ on:
       - ".github/workflows/appstore-screenshots.yml"
       - ".github/workflows/appstore-check.yml"
       - ".github/workflows/testflight-retry.yml"
+      - ".github/workflows/codemagic.yml"
+      - ".github/scripts/codemagic_build.py"
+      - "codemagic.yaml"
   workflow_dispatch:
 
 permissions:
