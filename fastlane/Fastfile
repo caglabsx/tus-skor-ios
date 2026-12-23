@@ -46,8 +46,9 @@ platform :ios do
     )
 
     # Sürüm numarası: App Store Connect'teki en büyük numaranın bir fazlası. GitHub ve Codemagic
-    # aynı yöntemi kullandığı için çakışmaz. BUILD_NUMBER verilirse o kullanılır.
-    build_number = ENV["BUILD_NUMBER"].to_s.strip
+    # aynı yöntemi kullandığı için çakışmaz. Elle vermek için CHRONIE_BUILD_NUMBER kullanılır
+    # (BUILD_NUMBER değil: Codemagic o adı kendi derleme sayacı için kullanıyor).
+    build_number = ENV["CHRONIE_BUILD_NUMBER"].to_s.strip
     if build_number.empty?
       numbers = []
       begin
