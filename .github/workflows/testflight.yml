@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   testflight:
-    runs-on: macos-26   # Aralık 2026: Intel kuyruğu işi almıyordu; arm64 ile deneniyor
+    runs-on: macos-26-intel   # arm64 Mac kuyruğu dolu olduğunda iş hiç başlamıyordu
     timeout-minutes: 90
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
