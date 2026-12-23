@@ -9,7 +9,8 @@ struct OSAnalysisView: View {
     @State var editing = false
 
     var body: some View {
-        NavLayer(open: editing, inset: 0, edgeOut: 12, backdrop: AnyView(OSPal.face), onBack: { editing = false }) {
+        NavLayer(open: editing, inset: 0, edgeOut: 12, backdrop: AnyView(OSPal.face), style: .window,
+                 onBack: { editing = false }) {
             TimelineView(.periodic(from: .now, by: engine.phase == .running ? 5 : 60)) { context in
                 let snap = engine.snapshot(at: context.date)
                 let a = AnalysisModel(snap)

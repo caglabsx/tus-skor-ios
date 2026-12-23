@@ -5,6 +5,13 @@ import SwiftUI
 // aydınlanarak yerine kayar. Yeterince kaydırıp bırakınca sayfa kapanır, az kaydırınca yerine döner.
 // Düğmelerle açılıp kapanırken animasyon yok.
 
+/// Temaya göre kaydırma: ARCADE iPhone gibi (arkadaki sayfa soldan kayar ve aydınlanır), CHRONIE OS'ta pencere
+/// elle kenara çekilir (arkadaki pencere kımıldamaz, başlığı gri), UZAY'da üstteki sayfa fosfor gibi söner,
+/// arkadaki ekran açılır gibi parlar ve bırakınca kısa bir CRT titremesi olur.
+enum NavStyle {
+    case slide, window, crt
+}
+
 struct NavLayer<Base: View, Top: View>: View {
     let open: Bool
     let onBack: () -> Void
@@ -16,14 +23,17 @@ struct NavLayer<Base: View, Top: View>: View {
     var edgeOut: CGFloat = 20
     /// Üstteki sayfanın arka planı (arkadaki sayfa görünmesin diye)
     var backdrop: AnyView = AnyView(Color.black)
+    var style: NavStyle = .slide
+    @State private var flash = false
     let base: Base
     let top: Top
     @State private var drag: CGFloat = 0
     @State private var closing = false
 
     init(open: Bool, swipe: Bool = true, inset: CGFloat = 20, edgeOut: CGFloat? = nil,
-         backdrop: AnyView = AnyView(Color.black), onBack: @escaping () -> Void,
+         backdrop: AnyView = AnyView(Color.black), style: NavStyle = .slide, onBack: @escaping () -> Void,
          @ViewBuilder base: () -> Base, @ViewBuilder top: () -> Top) {
+        self.style = style
         self.open = open
         self.swipe = swipe
         self.inset = inset
@@ -41,26 +51,34 @@ struct NavLayer<Base: View, Top: View>: View {
             let peeking = open && drag > 0
             ZStack {
                 base
-                    .offset(x: open ? -w * 0.3 * (1 - p) : 0)
+                    .offset(x: open && style == .slide ? -w * 0.3 * (1 - p) : 0)
                     .overlay(
                         Color.black
-                            .opacity(peeking ? 0.6 * (1 - p) : 0)
+                            .opacity(peeking && style == .slide ? 0.6 * (1 - p) : 0)
                             .padding(.horizontal, -inset)
                             .allowsHitTesting(false)
                     )
-                    .opacity(open && !peeking ? 0 : 1)
+                    .opacity(open && !peeking ? 0 : (open && style == .crt ? 0.25 + 0.75 * p : 1))
+                    .environment(\.osWindowInactive, open && style == .window)
                     .allowsHitTesting(!open)
                     .accessibilityHidden(open)
                 if open {
                     top
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(backdrop.padding(.horizontal, -inset))
+                        .opacity(style == .crt ? 1 - 0.85 * p : 1)
                         .overlay(alignment: .leading) {
                             if swipe {
                                 edge(w)
                             }
                         }
                         .offset(x: drag)
+                }
+                if flash {
+                    UzayPal.bright
+                        .opacity(0.14)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
             }
             .frame(width: g.size.width, height: g.size.height)
@@ -97,6 +115,13 @@ struct NavLayer<Base: View, Top: View>: View {
                                     onBack()
                                     drag = 0
                                     closing = false
+                                    flash = style == .crt
+                                }
+                                if style == .crt {
+                                    // Kısa CRT titremesi
+                                    withAnimation(.easeOut(duration: 0.22).delay(0.05)) {
+                                        flash = false
+                                    }
                                 }
                                 Feedback.shared.tap()
                             }

@@ -21,7 +21,7 @@ struct OSGroupTab: View {
                 let index = list.firstIndex { $0.id == groups.selectedID } ?? 0
                 let current = list[index]
                 let face = AnyView(OSPal.face)
-                NavLayer(open: settings || history, swipe: historyWeek == nil, inset: 0, edgeOut: 12, backdrop: face,
+                NavLayer(open: settings || history, swipe: historyWeek == nil, inset: 0, edgeOut: 12, backdrop: face, style: .window,
                          onBack: { settings = false; history = false }) {
                     OSGroupRankView(membership: current, index: index, count: list.count,
                                     onMove: { step in
@@ -35,7 +35,7 @@ struct OSGroupTab: View {
                     if settings {
                         OSGroupSettingsView(membership: current, onDialog: onDialog)
                     } else {
-                        NavLayer(open: historyWeek != nil, inset: 0, edgeOut: 12, backdrop: face,
+                        NavLayer(open: historyWeek != nil, inset: 0, edgeOut: 12, backdrop: face, style: .window,
                                  onBack: { historyWeek = nil }) {
                             OSGroupHistoryView(membership: current, onWeek: { historyWeek = $0 })
                         } top: {

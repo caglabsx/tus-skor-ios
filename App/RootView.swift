@@ -784,7 +784,8 @@ struct RootView: View {
     /// CHRONIE OS: alt pencere üstte, ana pencere arkada (kaydırarak geri)
     private func osNav<B: View, T: View>(open: Bool, swipe: Bool = true, onBack: @escaping () -> Void,
                                          @ViewBuilder base: () -> B, @ViewBuilder top: () -> T) -> some View {
-        NavLayer(open: open, swipe: swipe, inset: 8, backdrop: AnyView(Color.clear), onBack: onBack, base: base, top: top)
+        NavLayer(open: open, swipe: swipe, inset: 8, backdrop: AnyView(Color.clear), style: .window, onBack: onBack,
+                 base: base, top: top)
     }
 
     /// HAFTANIN SONUÇLARI kapanınca bu hafta bu grup için bir daha gösterilmez

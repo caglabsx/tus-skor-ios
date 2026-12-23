@@ -226,10 +226,23 @@ struct OSWindow<Content: View>: View {
     }
 }
 
+/// Arkadaki (pasif) pencere: başlık çubuğu gri (kaydırarak geri giderken)
+private struct OSWindowInactiveKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var osWindowInactive: Bool {
+        get { self[OSWindowInactiveKey.self] }
+        set { self[OSWindowInactiveKey.self] = newValue }
+    }
+}
+
 struct OSTitleBar: View {
     let title: String
     let icon: Sprite?
     let onClose: (() -> Void)?
+    @Environment(\.osWindowInactive) private var inactive
 
     var body: some View {
         HStack(spacing: 6) {
@@ -258,7 +271,7 @@ struct OSTitleBar: View {
         .padding(.leading, 4)
         .padding(.trailing, 3)
         .frame(height: 28)
-        .background(OSPal.navy)
+        .background(inactive ? Color(rgb: 0x808080) : OSPal.navy)
     }
 }
 

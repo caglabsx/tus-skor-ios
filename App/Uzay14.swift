@@ -19,7 +19,7 @@ extension NavLayer {
     init(uzay open: Bool, swipe: Bool = true, onBack: @escaping () -> Void,
          @ViewBuilder base: () -> Base, @ViewBuilder top: () -> Top) {
         self.init(open: open, swipe: swipe, inset: 0, edgeOut: 18, backdrop: AnyView(UzayMonitorBackdrop()),
-                  onBack: onBack, base: base, top: top)
+                  style: .crt, onBack: onBack, base: base, top: top)
     }
 }
 
