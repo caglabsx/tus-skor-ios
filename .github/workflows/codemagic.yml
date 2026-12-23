@@ -1,0 +1,33 @@
+name: Codemagic
+
+# Yedek derleme yeri: uygulamayı GitHub yerine Codemagic'in Mac'inde derletip TestFlight'a yükletir.
+# Elle başlatılır (ya da "TestFlight yeniden dene" GitHub Mac bulamayınca kendisi başlatır).
+# Bu iş yalnızca Codemagic'i başlatıp bekler; her zaman boşta olan Linux makinesinde çalışır.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Derlenecek dal
+        required: true
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codemagic
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CODEMAGIC_TOKEN: ${{ secrets.CODEMAGIC_TOKEN }}
+      CODEMAGIC_APP_ID: 6b2c2484e95f0262ca8c3d0c
+      BRANCH: ${{ inputs.branch }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Codemagic'te derle ve bekle
+        run: python3 .github/scripts/codemagic_build.py
