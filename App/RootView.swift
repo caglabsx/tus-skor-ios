@@ -970,15 +970,32 @@ struct StarField: View {
         (74, 548, 3, 0xffffff), (262, 560, 2, 0x8c8ca8), (200, 128, 2, 0xffffff), (160, 500, 2, 0x23d5ff),
     ]
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+
     var body: some View {
         GeometryReader { geo in
-            ForEach(0..<Self.stars.count, id: \.self) { i in
-                let s = Self.stars[i]
-                Rectangle()
-                    .fill(Color(rgb: s.3))
-                    .frame(width: s.2, height: s.2)
-                    .position(x: s.0 / 393 * geo.size.width + s.2 / 2,
-                              y: s.1 / 852 * geo.size.height + s.2 / 2)
+            TimelineView(.animation(minimumInterval: 1.0 / 30.0,
+                                    paused: reduceMotion || scenePhase != .active)) { timeline in
+                let time = timeline.date.timeIntervalSinceReferenceDate
+                ZStack {
+                    ForEach(0..<Self.stars.count, id: \.self) { i in
+                        let s = Self.stars[i]
+                        let color = Color(rgb: s.3)
+                        // Her yıldız farklı sürede ve fazda parlar; konumu ve piksel boyutu sabit kalır.
+                        let period = 2.4 + Double(i % 5) * 0.45
+                        let phase = Double(i) * 2.39996
+                        let pulse = reduceMotion ? 1.0 : (sin(time * 2 * .pi / period + phase) + 1) / 2
+                        Rectangle()
+                            .fill(color)
+                            .frame(width: s.2, height: s.2)
+                            .opacity(0.4 + 0.6 * pulse)
+                            .shadow(color: color.opacity(reduceMotion ? 0 : 0.75 * pulse), radius: 2.5)
+                            .position(x: s.0 / 393 * geo.size.width + s.2 / 2,
+                                      y: s.1 / 852 * geo.size.height + s.2 / 2)
+                    }
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
             }
         }
         .ignoresSafeArea()
