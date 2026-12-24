@@ -25,6 +25,8 @@ jobs:
   screenshots:
     runs-on: macos-26-intel
     timeout-minutes: 40
+    # Yalnızca main ve guncelleme-… dallarında çalışır (gizli bilgiler "appstore" kasasında)
+    environment: appstore
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       SCREENSHOTS_OVERWRITE: ${{ github.event.inputs.overwrite || '1' }}

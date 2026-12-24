@@ -29,6 +29,9 @@ jobs:
   testflight:
     runs-on: macos-26-intel   # arm64 Mac kuyruğu dolu olduğunda iş hiç başlamıyordu
     timeout-minutes: 90
+    # Gizli bilgiler kasalarda: main ve guncelleme-… dalları "appstore" kasasını (onaysız),
+    # diğer dallar "appstore-test" kasasını kullanır; o kasa her derlemede Çağlar'ın onayını bekler.
+    environment: ${{ (github.ref_name == 'main' || startsWith(github.ref_name, 'guncelleme-')) && 'appstore' || 'appstore-test' }}
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"

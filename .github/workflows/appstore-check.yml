@@ -16,6 +16,8 @@ jobs:
   check:
     runs-on: macos-26-intel
     timeout-minutes: 15
+    # Yalnızca main ve guncelleme-… dallarında çalışır (gizli bilgiler "appstore" kasasında)
+    environment: appstore
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
     steps:
