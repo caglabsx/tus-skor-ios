@@ -4,7 +4,8 @@ name: TestFlight yeniden dene
 # ("The job was not acquired by Runner of type hosted even after multiple attempts").
 # Bu iş o durumda derlemeyi bir kez daha GitHub'da dener; yine Mac bulunamazsa aynı dalı yedek
 # derleme yeri Codemagic'te derletir. Gerçek bir derleme hatasında hiçbir şey yapmaz.
-# CODEMAGIC_TOKEN secret'ı yoksa eskisi gibi GitHub'da 5 kez dener.
+# Bu kural yalnızca main ve guncelleme-… dalları içindir; diğer dallar (arkadaşların dalları) kendiliğinden
+# yeniden denenmez. CODEMAGIC_TOKEN yoksa main ve guncelleme-… dalları GitHub'da 5 kez denenir.
 # Mac değil, her zaman boşta olan Linux makinesinde çalışır.
 
 on:
@@ -23,9 +24,12 @@ concurrency:
 jobs:
   retry:
     # Yalnızca ilk denemenin sonunda; yeniden başlatılan deneme bu işin içinde izlenir
-    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt == 1
+    if: >-
+      github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt == 1 &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    environment: appstore
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -43,6 +47,15 @@ jobs:
             gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?filter=latest" \
               --jq '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")] | (length > 0) and all(((.steps // []) | length) == 0)'
           }
+          case "$BRANCH" in
+            main|guncelleme-*) trusted=1 ;;
+            *) trusted=0 ;;
+          esac
+          if [ "$trusted" != 1 ]; then
+            # Arkadaşların dallarında her deneme Çağlar'ın onayını istediği için otomatik tekrar yok
+            echo "Bu dal ($BRANCH) kendiliğinden yeniden denenmez; derlemeyi daha sonra yeniden başlatın."
+            exit 0
+          fi
           tries=1
           if [ -z "$CODEMAGIC_TOKEN" ]; then tries=5; fi
           for n in $(seq 1 "$tries"); do

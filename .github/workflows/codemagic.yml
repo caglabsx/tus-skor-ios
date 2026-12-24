@@ -27,12 +27,19 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    environment: appstore
     env:
       CODEMAGIC_TOKEN: ${{ secrets.CODEMAGIC_TOKEN }}
       CODEMAGIC_APP_ID: 6b2c2484e95f0262ca8c3d0c
       BRANCH: ${{ inputs.branch }}
       CODEMAGIC_BUILD_ID: ${{ inputs.build_id }}
     steps:
+      - name: Dal kontrolü
+        run: |
+          case "$BRANCH" in
+            main|guncelleme-*) echo "Dal: $BRANCH" ;;
+            *) echo "::error::Codemagic yalnızca main ve guncelleme-… dallarını derler (istenen: $BRANCH)."; exit 1 ;;
+          esac
       - uses: actions/checkout@v5
       - name: Codemagic'te derle ve bekle
         run: python3 .github/scripts/codemagic_build.py

@@ -191,6 +191,8 @@ def main():
         fail("CODEMAGIC_TOKEN secret'ı yok ya da boş.")
     if not app_id or not branch:
         fail("CODEMAGIC_APP_ID ya da BRANCH eksik.")
+    if branch != "main" and not branch.startswith("guncelleme-"):
+        fail(f"Codemagic yalnızca main ve guncelleme-… dallarını derler (istenen: {branch}).")
 
     build_id = os.environ.get("CODEMAGIC_BUILD_ID", "").strip()
     if build_id:
