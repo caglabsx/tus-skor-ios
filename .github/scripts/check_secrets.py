@@ -111,7 +111,7 @@ def check_codemagic():
     if not token:
         bad("CODEMAGIC_TOKEN", "yok ya da boş")
         return
-    req = urllib.request.Request(f"https://codemagic.io/api/v3/apps/{CODEMAGIC_APP_ID}/builds?page_size=1",
+    req = urllib.request.Request("https://api.codemagic.io/apps",
                                  headers={"x-auth-token": token, "Accept": "application/json"})
     status, _ = http(req)
     if status == 200:
