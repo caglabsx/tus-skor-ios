@@ -126,6 +126,9 @@ struct LockScreenCard: View {
             }
             .frame(height: 16)
             TimerRow(state: state)
+            if let name = state.target, let left = state.remaining, left > 0 {
+                RivalLiveLine(state: state, name: name, left: left)
+            }
         }
         .padding(14)
         .background(alignment: .topLeading) {
@@ -136,6 +139,34 @@ struct LockScreenCard: View {
                 .fill(Color.white.opacity(0.035))
                 .allowsHitTesting(false)
         )
+    }
+}
+
+/// RAKİP SATIRI (1.4): sıradaki hedefe geri sayım. Çalışırken kendi kendine azalır.
+struct RivalLiveLine: View {
+    let state: ChronieAttributes.ContentState
+    let name: String
+    let left: Int
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(verbatim: "SIRADAKİ: \(name)")
+                .foregroundColor(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Spacer(minLength: 4)
+            if state.running {
+                let end = state.timerStart.addingTimeInterval(TimeInterval(state.elapsed + left))
+                Text(timerInterval: Date()...max(Date(), end), countsDown: true)
+                    .foregroundColor(Pal.yellow)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 92, alignment: .trailing)
+            } else {
+                Text(verbatim: TimeText.hmsShort(left))
+                    .foregroundColor(Pal.yellow)
+            }
+        }
+        .font(.pixel(8))
     }
 }
 
@@ -297,6 +328,28 @@ struct OSLockCard: View {
             OSLiveTitleBar(running: state.running)
             OSLiveTimerRow(state: state, height: 56)
                 .padding(7)
+            if let name = state.target, let left = state.remaining, left > 0 {
+                HStack(spacing: 6) {
+                    Text(verbatim: "Sıradaki: \(name)")
+                        .foregroundColor(OSPal.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Spacer(minLength: 4)
+                    if state.running {
+                        let end = state.timerStart.addingTimeInterval(TimeInterval(state.elapsed + left))
+                        Text(timerInterval: Date()...max(Date(), end), countsDown: true)
+                            .foregroundColor(OSPal.navy)
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 92, alignment: .trailing)
+                    } else {
+                        Text(verbatim: TimeText.hmsShort(left))
+                            .foregroundColor(OSPal.navy)
+                    }
+                }
+                .font(OSPal.text(22))
+                .padding(.horizontal, 10)
+                .padding(.bottom, 6)
+            }
         }
         .padding(3)
         .background(OSPal.face)

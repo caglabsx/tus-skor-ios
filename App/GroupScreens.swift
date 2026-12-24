@@ -18,20 +18,29 @@ struct GroupTab: View {
             } else {
                 let index = list.firstIndex { $0.id == groups.selectedID } ?? 0
                 let current = list[index]
-                if settings {
-                    GroupSettingsScreen(membership: current, onBack: { settings = false }, onDialog: onDialog)
-                } else if let ws = historyWeek {
-                    GroupWeekScreen(ref: GroupWeekRef(gid: current.id, ws: ws), onBack: { historyWeek = nil })
-                } else if history {
-                    GroupHistoryScreen(membership: current, onBack: { history = false }, onWeek: { historyWeek = $0 })
-                } else {
+                NavLayer(open: settings || history, swipe: historyWeek == nil,
+                         onBack: { settings = false; history = false }) {
                     GroupRankScreen(membership: current, index: index, count: list.count,
                                     onMove: { step in
                                         let i = min(max(0, index + step), list.count - 1)
                                         groups.selectedID = list[i].id
                                     },
                                     onSettings: { settings = true },
-                                    onHistory: { history = true })
+                                    onHistory: { history = true },
+                                    onGoal: { onDialog(.groupGoal(current.id)) })
+                } top: {
+                    if settings {
+                        GroupSettingsScreen(membership: current, onBack: { settings = false }, onDialog: onDialog)
+                    } else {
+                        NavLayer(open: historyWeek != nil, onBack: { historyWeek = nil }) {
+                            GroupHistoryScreen(membership: current, onBack: { history = false },
+                                               onWeek: { historyWeek = $0 })
+                        } top: {
+                            if let ws = historyWeek {
+                                GroupWeekScreen(ref: GroupWeekRef(gid: current.id, ws: ws), onBack: { historyWeek = nil })
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -257,6 +266,8 @@ struct GroupRankScreen: View {
     let onSettings: () -> Void
     let onHistory: () -> Void
     @State var weekly = false
+    /// TAKIM HEDEFİ'ni değiştir (kurucu)
+    var onGoal: () -> Void = {}
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -311,6 +322,9 @@ struct GroupRankScreen: View {
             Text(verbatim: subtitle)
                 .font(.pixel(8))
                 .foregroundColor(Pal.grey)
+            if weekly, let snap {
+                TeamGoalBox(snap: snap, owner: membership.owner, now: now, onEdit: onGoal)
+            }
             HStack(spacing: 10) {
                 statBox("SIRAN", "\(board.rank).", Pal.yellow)
                 if board.leader {

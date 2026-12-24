@@ -34,6 +34,11 @@ enum AppDialog: Identifiable {
     case reminderAsk
     /// Bildirimler iPhone ayarlarında kapalı
     case reminderBlocked
+    /// BİTİRDİKLERİM > DERSLER (1.4): bir ders (tur bitir, geri al, sil) ve DERS EKLE
+    case course(String)
+    case addCourse
+    /// TAKIM HEDEFİ (1.4): grubun haftalık hedefini değiştir (grup)
+    case groupGoal(String)
 
     var id: String {
         switch self {
@@ -61,6 +66,9 @@ enum AppDialog: Identifiable {
         case .themeLocked(let item): return "themeLocked-" + item
         case .reminderAsk: return "reminderAsk"
         case .reminderBlocked: return "reminderBlocked"
+        case .course(let id): return "course-" + id
+        case .addCourse: return "addCourse"
+        case .groupGoal(let g): return "groupGoal-" + g
         }
     }
 

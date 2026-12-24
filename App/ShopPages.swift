@@ -70,6 +70,9 @@ struct ShopItemsScreen: View {
                         ArcadeNote(text: note)
                             .padding(.horizontal, 4)
                     }
+                    if category == "unvan" {
+                        EarnedTitlesBox(onChange: { refresh += 1 })
+                    }
                 }
                 .padding(.top, 2)
                 .padding(.bottom, 16)
@@ -187,6 +190,9 @@ struct OSShopItemsView: View {
                         OSHelpText(text: note)
                             .padding(.horizontal, 4)
                     }
+                    if category == "unvan" {
+                        OSEarnedTitlesBox(onChange: { refresh += 1 })
+                    }
                 }
                 .padding(.horizontal, 4)
                 .padding(.bottom, 12)
@@ -291,6 +297,9 @@ struct UzayShopItemsView: View {
             if let note = ShopPage.note(category) {
                 UzayHelp(text: note, size: 10)
                     .padding(.horizontal, UzayM.text)
+            }
+            if category == "unvan" {
+                UzayEarnedTitles(onChange: { refresh += 1 })
             }
             Color.clear.frame(height: 10)
         }

@@ -88,6 +88,7 @@ struct UzaySettingsView: View {
                 .accessibilityLabel("Test bildirimi gönder. Yalnızca TestFlight'ta.")
             }
             UzayExamSettings(onDialog: onDialog)
+            UzayGoalSettings(onDialog: onDialog)
             UzaySection(title: "KİLİT EKRANI")
                 .padding(.top, 12)
             UzayCheck(label: "KİLİT EKRANINDA GÖSTER", on: lockOn) {

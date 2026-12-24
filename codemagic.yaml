@@ -1,0 +1,41 @@
+# Yedek derleme yeri: GitHub'ın Mac'leri dolu olduğunda uygulama burada derlenip TestFlight'a yüklenir.
+# Kendiliğinden çalışmaz (tetikleme tanımlı değil); yalnızca GitHub'daki "Codemagic" ya da
+# "TestFlight yeniden dene" iş akışları ya da Codemagic sitesindeki "Start new build" başlatır.
+# Gizli bilgiler Codemagic'teki "appstore" grubunda: ASC_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID.
+
+workflows:
+  testflight:
+    name: TestFlight (yedek)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      groups:
+        - appstore
+      xcode: latest
+      vars:
+        CI: "true"
+        MATCH_GIT_URL: https://github.com/caglabsx/tus-skor-ios.git
+        MATCH_READONLY: "1"
+        SKIP_PROCESSING_WAIT: "1"
+        XCODEBUILD_FORMATTER: xcbeautify
+        HOMEBREW_NO_AUTO_UPDATE: "1"
+        HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        FASTLANE_SKIP_UPDATE_CHECK: "1"
+        FASTLANE_HIDE_CHANGELOG: "1"
+        FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "120"
+    scripts:
+      - name: Araçlar
+        script: |
+          xcodebuild -version
+          brew install xcodegen xcbeautify
+          command -v fastlane >/dev/null || gem install fastlane --no-document
+          xcodegen --version
+          fastlane --version | tail -1
+      - name: Xcode projesini oluştur
+        script: xcodegen generate
+      - name: Anahtarı hazırla
+        script: python3 .github/scripts/prepare_secrets.py
+      - name: Derle, imzala, TestFlight'a yükle
+        script: |
+          set -o pipefail
+          fastlane beta 2>&1 | tee fastlane.log

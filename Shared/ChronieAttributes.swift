@@ -14,7 +14,7 @@ struct ChronieAttributes: ActivityAttributes {
         var theme: String? = nil
         /// UZAY: en iyi günün süresi (saniye), Dynamic Island'daki REKOR
         var record: Int? = nil
-        /// UZAY: sıradaki durak ("TİTAN'A"); Andromeda'ya varınca yok
+        /// UZAY: sıradaki durak ("TİTAN'A"); Andromeda'ya varınca yok. ARCADE (1.4): rakip satırındaki ad ("HEDEF")
         var target: String? = nil
         /// UZAY: güncellendiği anda sıradaki durağa kalan süre (saniye). Çalışırken kilit ekranı bununla geri sayar.
         var remaining: Int? = nil

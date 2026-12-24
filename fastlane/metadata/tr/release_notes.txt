@@ -1,12 +1,17 @@
-- Haftalık grup sonuçları: Her pazartesi grubunun geçen haftası kürsüyle gelir. Geçmiş haftaları GRUP sekmesinden açabilirsin.
+- Günlük hedef: Hafta içi ve hafta sonu için ayrı hedef koy. Hedef serileri ve yeni seri rozetleri. İstersen akşam 21:00'de hatırlatma.
+- Sıradaki: Kronometre ekranında geçeceğin bir sonraki hedefi gör (ortalaman, geçen haftanın aynı günü, günlük hedefin, grup arkadaşların, rekorun). Kilit ekranında geri sayım.
+- İstatistik kartları: ANALİZ'de DÜZENLE ile kartları seç ve sırala. 6 yeni kart.
+- Dersler ve turlar: BİTİRDİKLERİM'de derslerini tur tur takip et. TUS, YKS, KPSS ve ALES şablonları.
+- Grup ortak hedefi: Her hafta grubunla birlikte bir hedefe ulaşın. Her hafta farklı bir BOSS, ayın son haftasında BIG BOSS. Yeni takım rozetleri.
+- Yeni unvanlar: Dükkânda 5 yeni unvan, çalışarak kazanılan 6 özel unvan.
+- Kaydırarak geri: Sol kenardan kaydırıp önceki sayfaya dön; her temada kendine özgü.
+- Haftalık grup sonuçları: Her pazartesi grubunun geçen haftası kürsüyle gelir. Geçmiş haftalar GRUP sekmesinde.
 - Sınav geri sayımı: Ayarlar'dan sınav tarihini seç, ana ekranda kaç gün kaldığını gör.
 - Mola sayacı: Molada geçen süre ekranda görünür, günün sayfasında molaların yazar.
-- Aylık özet: Her ayın başında geçen ayın özeti gelir; eski aylar ANALİZ'de.
-- Yıllık harita: Yılın tamamı ANALİZ'de tek bir haritada.
+- Aylık özet ve yıllık harita ANALİZ'de.
 - Yeni puan kuralı: Bir günde ne kadar çok çalışırsan saat başı o kadar çok puan. 10 saati geçen güne +100 bonus.
-- Rozetler: Bronz, gümüş, altın ve elmas kademeleri; her rozet puan kazandırır. 14 yeni rozet ve yeni gizli rozetler.
-- Uygulama simgeleri artık temalarıyla gelir; Ayarlar'dan değiştirebilirsin.
-- Yeni profil simgeleri ve çerçeveler.
-- Chronie OS duvar kâğıtları ücretsiz; Görünüm menüsünde.
-- Dükkândan bazı ürünler kaldırıldı (ortam sesleri, ses paketleri, rakam stilleri, bayraklar, çıkartmalar, polaroid çerçeve). Bunlara harcadığın puanlar iade edildi.
+- Rozetler: Bronz, gümüş, altın ve elmas kademeleri; her rozet puan kazandırır. 14 yeni rozet.
+- Uygulama simgeleri temalarıyla gelir; Ayarlar'dan değiştirebilirsin. Yeni profil simgeleri ve çerçeveler.
+- Chronie OS duvar kâğıtları ücretsiz.
+- Dükkândan bazı ürünler kaldırıldı; bunlara harcadığın puanlar iade edildi.
 - Çok satırlı günlük notlar ve hata düzeltmeleri.

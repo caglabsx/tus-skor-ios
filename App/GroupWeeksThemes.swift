@@ -53,6 +53,9 @@ struct OSGroupWeekView: View {
                         .foregroundColor(OSPal.green)
                 }
             }
+            if let h = board.week.h {
+                OSTeamResult(week: board.week, goal: h)
+            }
             if board.rows.contains(where: { $0.s >= 60 }) {
                 OSGroupBox(title: "Kürsü") {
                     podium(board)
@@ -345,6 +348,10 @@ struct UzayGroupWeekView: View {
             if board.iWon {
                 UzayHelp(text: "TEBRİKLER, BU HAFTANIN BİRİNCİSİ SENSİN!", color: UzayPal.amber, size: 11.33, center: true)
                     .padding(.top, 2)
+            }
+            if let h = board.week.h {
+                UzayTeamResult(week: board.week, goal: h)
+                    .padding(.top, 6)
             }
             if board.rows.contains(where: { $0.s >= 60 }) {
                 podium(board)

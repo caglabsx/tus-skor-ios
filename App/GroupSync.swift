@@ -84,6 +84,8 @@ struct GroupInfoPayload: Codable {
     var n: String
     /// Kurucunun oyuncu adı
     var o: String
+    /// TAKIM HEDEFİ (1.4): kurucunun koyduğu haftalık hedefler, pazartesi → saniye
+    var h: [String: Int]? = nil
 }
 
 /// Şifreli oyuncu bilgisi
@@ -198,6 +200,8 @@ final class GroupSync: ObservableObject {
         let founderName: String
         let members: [Member]
         let fetched: Date
+        /// TAKIM HEDEFİ (1.4): kurucunun koyduğu haftalık hedefler
+        var goals: [String: Int] = [:]
     }
 
     struct Invite: Equatable {
@@ -468,7 +472,7 @@ final class GroupSync: ObservableObject {
             }
             let name = NameFilter.shown(info?.n ?? m.name)
             let snap = Snapshot(id: gid, name: name, founderName: NameFilter.shown(info?.o ?? ""), members: members,
-                                fetched: Date())
+                                fetched: Date(), goals: info?.h ?? [:])
             snapshots[gid] = snap
             if name != m.name {
                 engine.updateGroup(gid) { $0.name = name }
@@ -657,12 +661,34 @@ final class GroupSync: ObservableObject {
         guard let m = memberships.first(where: { $0.id == gid }), let key = GroupCrypto.key(m.key) else { return }
         do {
             let record = try await db.record(for: CKRecord.ID(recordName: gid))
-            record["box"] = try GroupCrypto.seal(GroupInfoPayload(n: name, o: m.player), key: key)
+            let old = (record["box"] as? Data).flatMap { try? GroupCrypto.open(GroupInfoPayload.self, from: $0, key: key) }
+            record["box"] = try GroupCrypto.seal(GroupInfoPayload(n: name, o: m.player, h: old?.h), key: key)
             _ = try await db.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys, atomically: false)
         } catch {
             throw GroupError.from(error)
         }
         engine.updateGroup(gid) { $0.name = name }
+        await refresh(gid)
+    }
+
+    /// TAKIM HEDEFİ (1.4): bu haftanın hedefini değiştir (kurucu). Sonraki haftalar da bu hedefle sürer.
+    func setTeamGoal(_ gid: String, seconds: Int) async throws {
+        guard let m = memberships.first(where: { $0.id == gid }), let key = GroupCrypto.key(m.key) else { return }
+        let ws = DayKey.weekStart(DayKey.key(Date()))
+        do {
+            let record = try await db.record(for: CKRecord.ID(recordName: gid))
+            var info = (record["box"] as? Data).flatMap { try? GroupCrypto.open(GroupInfoPayload.self, from: $0, key: key) }
+                ?? GroupInfoPayload(n: snapshots[gid]?.name ?? m.name, o: m.player)
+            var goals = info.h ?? [:]
+            goals[ws] = seconds
+            // Son 10 hafta yeter
+            let keep = goals.keys.sorted().suffix(10)
+            info.h = goals.filter { keep.contains($0.key) }
+            record["box"] = try GroupCrypto.seal(info, key: key)
+            _ = try await db.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys, atomically: false)
+        } catch {
+            throw GroupError.from(error)
+        }
         await refresh(gid)
     }
 
@@ -758,7 +784,8 @@ final class GroupSync: ObservableObject {
                                                  i: p.i, f: p.f, u: p.u))
                     }
                 }
-                engine.mergeGroupWeek(GroupWeek(g: snap.id, w: ws, n: snap.name, rows: rows))
+                engine.mergeGroupWeek(GroupWeek(g: snap.id, w: ws, n: snap.name, rows: rows,
+                                                h: TeamGoal.goal(ws, snap: snap, engine: engine)))
             }
             ws = DayKey.add(ws, 7)
         }

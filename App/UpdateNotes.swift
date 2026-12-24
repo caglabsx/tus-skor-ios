@@ -47,14 +47,16 @@ enum UpdateNotes {
         }
     }
 
+    // 1.4'te yapılanlar da 1.3 olarak çıktı (1.3 hiç yayınlanmadı); hepsi bu pencerede
     static let whatsNew13 = """
-        • Haftalık sonuçlar: her pazartesi grubunun geçen haftası; GRUP'ta GEÇMİŞ HAFTALAR.
-        • Sınav tarihini Ayarlar'dan seç; ana ekranda sınava kalan gün yazar.
-        • Mola sayacı: molada süre işler, günün sayfasında molaların görünür.
-        • Yeni puan kuralı: çok çalıştığın günler daha çok puan; 10 saate ulaşırsan +100.
-        • Rozetler bronz, gümüş, altın ve elmas; her rozet puan kazandırır. 14 yeni rozet.
-        • Aylık özet ve yıllık harita ANALİZ'de.
-        • Uygulama simgeleri temalarıyla gelir (Ayarlar). Yeni profil simgeleri ve çerçeveler.
+        • Günlük hedef ve hedef serileri; istersen akşam 21:00 hatırlatması.
+        • SIRADAKİ: geçeceğin bir sonraki hedef kronometrede ve kilit ekranında.
+        • Grup ortak hedefi: her hafta bir BOSS, ayın son haftası BIG BOSS.
+        • BİTİRDİKLERİM'de dersler ve turlar. ANALİZ kartlarını DÜZENLE ile seç.
+        • Yeni unvanlar. Sol kenardan kaydırarak geri dönebilirsin.
+        • Haftalık grup sonuçları, sınav geri sayımı ve mola sayacı.
+        • Aylık özet, yıllık harita; rozet kademeleri ve 14 yeni rozet.
+        • Yeni puan kuralı; temalı simgeler, profil simgeleri ve çerçeveler.
         """
 
     static func takePending() -> (title: String, text: String)? {

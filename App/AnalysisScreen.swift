@@ -84,69 +84,106 @@ struct TrendLine: View {
     }
 }
 
-/// ANALİZ sekmesi
+/// ANALİZ sekmesi: DÜZENLE ile seçilen kartlar (1.4)
 struct AnalysisScreen: View {
     @EnvironmentObject var engine: StopwatchEngine
     let onWeek: (String) -> Void
     var onMonth: (String) -> Void = { _ in }
+    @State var editing = false
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: engine.phase == .running ? 5 : 60)) { context in
-            let snap = engine.snapshot(at: context.date)
-            ScrollView {
-                VStack(spacing: 14) {
-                    page(AnalysisModel(snap))
-                    HeatMapBox(snap: snap)
-                    MonthListBox(snap: snap, onMonth: onMonth)
+        NavLayer(open: editing, onBack: { editing = false }) {
+            TimelineView(.periodic(from: .now, by: engine.phase == .running ? 5 : 60)) { context in
+                let snap = engine.snapshot(at: context.date)
+                let a = AnalysisModel(snap)
+                ScrollView {
+                    VStack(spacing: 14) {
+                        header
+                        ForEach(AnalysisLayout.visible) { card in
+                            cardView(card, a, snap)
+                        }
+                    }
+                    .padding(.top, 2)
+                    .padding(.bottom, 16)
                 }
-                .padding(.bottom, 16)
+                .scrollIndicators(.hidden)
             }
-            .scrollIndicators(.hidden)
+        } top: {
+            if editing {
+                AnalysisEditScreen(onBack: { editing = false })
+            }
         }
     }
 
-    private func page(_ a: AnalysisModel) -> some View {
-        VStack(spacing: 14) {
-            VStack(spacing: 10) {
-                ShadowText(text: "ANALİZ", size: 18, color: Pal.yellow, shadow: Pal.red, offset: 3)
-                Text("SON 8 HAFTA")
-                    .font(.pixel(8))
-                    .foregroundColor(Pal.grey)
-            }
+    private var header: some View {
+        VStack(spacing: 6) {
+            ShadowText(text: "ANALİZ", size: 18, color: Pal.yellow, shadow: Pal.red, offset: 3)
             Button {
-                onWeek(a.weekStart)
+                editing = true
             } label: {
-                VStack(spacing: 10) {
-                    BoxTitle(text: "\(a.weekLabel) · \(DayFormat.weekRange(a.weekStart))")
-                    HStack(alignment: .bottom, spacing: 14) {
-                        ShadowText(text: TimeText.hmShort(a.weekTotal), size: 24, color: Pal.yellow, shadow: Pal.red, offset: 3)
-                        Text(verbatim: "ORT \(DayFormat.avg(a.weekAvg))")
-                            .font(.pixel(9))
-                            .foregroundColor(Pal.grey)
-                            .fixedSize()
-                        Spacer(minLength: 4)
-                        HStack(spacing: 8) {
-                            Text("ÖZET")
-                                .font(.pixel(8))
-                                .foregroundColor(Pal.grey)
-                            PixelArt(sprite: .playS, unit: 2, tint: Pal.grey)
-                        }
-                    }
+                HStack(spacing: 6) {
+                    Text("DÜZENLE")
+                        .font(.pixel(8))
+                        .foregroundColor(Pal.grey)
+                        .underline()
                 }
-                .frame(maxWidth: .infinity)
-                .pixelBox(EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14))
+                .frame(height: 32)
+                .padding(.horizontal, 12)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(a.weekLabel): \(TimeText.hmShort(a.weekTotal)). Haftalık özeti aç")
-
-            weeksBox(a)
-            weekdaysBox(a)
-            weekPartBox(a)
-            hoursBox(a)
-            sessionBox(a)
+            .accessibilityLabel("Kartları düzenle")
         }
-        .padding(.top, 2)
+    }
+
+    @ViewBuilder
+    private func cardView(_ card: AnalysisCard, _ a: AnalysisModel, _ snap: StatsSnapshot) -> some View {
+        switch card {
+        case .week: weekBox(a)
+        case .goal: GoalCard(snap: snap)
+        case .weeks: weeksBox(a)
+        case .weekdays: weekdaysBox(a)
+        case .weekPart: weekPartBox(a)
+        case .hours: hoursBox(a)
+        case .session: sessionBox(a)
+        case .heat: HeatMapBox(snap: snap)
+        case .months: MonthListBox(snap: snap, onMonth: onMonth)
+        case .streaks: StreakCard(snap: snap)
+        case .breaks: BreakCard(snap: snap)
+        case .monthCompare: MonthCompareCard(snap: snap)
+        case .exam: ExamCard(snap: snap)
+        case .nextBadge: NextBadgeCard(snap: snap)
+        }
+    }
+
+    /// GEÇEN HAFTA: dokununca haftalık özet
+    private func weekBox(_ a: AnalysisModel) -> some View {
+        Button {
+            onWeek(a.weekStart)
+        } label: {
+            VStack(spacing: 10) {
+                BoxTitle(text: "\(a.weekLabel) · \(DayFormat.weekRange(a.weekStart))")
+                HStack(alignment: .bottom, spacing: 14) {
+                    ShadowText(text: TimeText.hmShort(a.weekTotal), size: 24, color: Pal.yellow, shadow: Pal.red, offset: 3)
+                    Text(verbatim: "ORT \(DayFormat.avg(a.weekAvg))")
+                        .font(.pixel(9))
+                        .foregroundColor(Pal.grey)
+                        .fixedSize()
+                    Spacer(minLength: 4)
+                    HStack(spacing: 8) {
+                        Text("ÖZET")
+                            .font(.pixel(8))
+                            .foregroundColor(Pal.grey)
+                        PixelArt(sprite: .playS, unit: 2, tint: Pal.grey)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .pixelBox(EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(a.weekLabel): \(TimeText.hmShort(a.weekTotal)). Haftalık özeti aç")
     }
 
     /// HAFTA İÇİ / HAFTA SONU: son 4 haftanın günlük ortalamaları ve toplamları

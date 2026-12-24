@@ -17,6 +17,8 @@ struct ChronieApp: App {
         UpdateNotes.prepare(engine: StopwatchEngine.shared, shopStarted: started)
         // 1.3: fiyatı düşen ürünlerin farkı iade edilir
         StopwatchEngine.shared.reprice { ShopItems.item($0)?.price }
+        StopwatchEngine.shared.liveRung = { Ladder.live(at: $0) }
+        EarnedTitles.refresh()
         // Kilit ekranı hangi temada çizilsin (uygulama arkada açıldığında da geçerli)
         LiveTheme.set(AppTheme.current.rawValue)
     }

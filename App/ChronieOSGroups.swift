@@ -20,20 +20,30 @@ struct OSGroupTab: View {
             } else {
                 let index = list.firstIndex { $0.id == groups.selectedID } ?? 0
                 let current = list[index]
-                if settings {
-                    OSGroupSettingsView(membership: current, onDialog: onDialog)
-                } else if let ws = historyWeek {
-                    OSGroupWeekView(ref: GroupWeekRef(gid: current.id, ws: ws))
-                } else if history {
-                    OSGroupHistoryView(membership: current, onWeek: { historyWeek = $0 })
-                } else {
+                let face = AnyView(OSPal.face)
+                NavLayer(open: settings || history, swipe: historyWeek == nil, inset: 0, edgeOut: 12, backdrop: face, style: .window,
+                         onBack: { settings = false; history = false }) {
                     OSGroupRankView(membership: current, index: index, count: list.count,
                                     onMove: { step in
                                         let i = min(max(0, index + step), list.count - 1)
                                         groups.selectedID = list[i].id
                                     },
                                     onSettings: { settings = true },
-                                    onHistory: { history = true })
+                                    onHistory: { history = true },
+                                    onGoal: { onDialog(.groupGoal(current.id)) })
+                } top: {
+                    if settings {
+                        OSGroupSettingsView(membership: current, onDialog: onDialog)
+                    } else {
+                        NavLayer(open: historyWeek != nil, inset: 0, edgeOut: 12, backdrop: face, style: .window,
+                                 onBack: { historyWeek = nil }) {
+                            OSGroupHistoryView(membership: current, onWeek: { historyWeek = $0 })
+                        } top: {
+                            if let ws = historyWeek {
+                                OSGroupWeekView(ref: GroupWeekRef(gid: current.id, ws: ws))
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -108,6 +118,8 @@ struct OSGroupRankView: View {
     let onSettings: () -> Void
     let onHistory: () -> Void
     @State var weekly = false
+    /// TAKIM HEDEFİ'ni değiştir (kurucu)
+    var onGoal: () -> Void = {}
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -174,6 +186,9 @@ struct OSGroupRankView: View {
                         Text(verbatim: subtitle)
                             .font(OSPal.text(22))
                             .foregroundColor(OSPal.label)
+                    }
+                    if weekly, let snap {
+                        OSTeamGoalBox(snap: snap, owner: membership.owner, now: now, onEdit: onGoal)
                     }
                     HStack(spacing: 10) {
                         OSGroupBox(title: "Sıran") {

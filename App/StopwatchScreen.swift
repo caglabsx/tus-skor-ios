@@ -55,6 +55,10 @@ struct StopwatchScreen: View {
                 ShadowText(text: TimeText.hms(engine.activeSeconds(at: now)), size: 38,
                            color: Pal.yellow, shadow: Pal.red, offset: 4)
                 StatusLine(phase: phase, breakSeconds: engine.breakSeconds(at: now))
+                    .overlay(alignment: .top) {
+                        RivalLine(now: now)
+                            .offset(y: 30)
+                    }
             }
             .frame(maxHeight: .infinity)
             ControlButtons(phase: phase, engine: engine)

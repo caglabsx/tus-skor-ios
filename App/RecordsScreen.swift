@@ -291,7 +291,14 @@ struct DoneScreen: View {
                             .foregroundColor(Pal.green)
                     }
                 }
+                CoursesBox(onDialog: onDialog)
                 VStack(spacing: 0) {
+                    Text("BİTİRDİĞİM İŞLER")
+                        .font(.pixel(8))
+                        .foregroundColor(Pal.red)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 8)
+                        .padding(.bottom, 2)
                     if items.isEmpty {
                         Text(verbatim: "İLK BÜYÜK İŞİNİ\nAŞAĞIDAN EKLE")
                             .font(.pixel(8))

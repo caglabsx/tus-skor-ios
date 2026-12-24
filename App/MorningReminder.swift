@@ -103,11 +103,18 @@ final class MorningReminder: ObservableObject {
         let center = UNUserNotificationCenter.current()
         let today = DayKey.key(Date())
         center.removePendingNotificationRequests(withIdentifiers: (-1...5).map { Self.prefix + DayKey.add(today, $0) })
-        guard enabled, allowed else { return }
+        center.removePendingNotificationRequests(withIdentifiers: (-1...1).map { Self.eveningPrefix + DayKey.add(today, $0) })
+        guard allowed else { return }
         let engine = StopwatchEngine.shared
-        let items = Self.plan(engine.snapshot(at: Date()), running: engine.phase == .running, theme: AppTheme.current)
-        for item in items {
-            center.add(Self.request(item), withCompletionHandler: nil)
+        let snap = engine.snapshot(at: Date())
+        if enabled {
+            let items = Self.plan(snap, running: engine.phase == .running, theme: AppTheme.current)
+            for item in items {
+                center.add(Self.request(item), withCompletionHandler: nil)
+            }
+        }
+        if eveningEnabled, let r = Self.eveningRequest(snap, running: engine.phase == .running, theme: AppTheme.current) {
+            center.add(r, withCompletionHandler: nil)
         }
     }
 
@@ -303,5 +310,82 @@ final class NotificationPresenter: NSObject, UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async
         -> UNNotificationPresentationOptions {
         [.banner, .list, .sound]
+    }
+}
+
+
+// MARK: AKŞAM HATIRLATMASI (1.4)
+
+/// Günlük hedefe ulaşılmadıysa akşam 21:00'de kalan süre. Başta kapalı; GÜNLÜK HEDEF kutusundan açılır.
+extension MorningReminder {
+    static let eveningHour = 21
+    fileprivate static let eveningPrefix = "hedef-"
+
+    var eveningEnabled: Bool {
+        get { UserDefaults.standard.object(forKey: GoalKeys.evening) as? Bool ?? false }
+        set {
+            objectWillChange.send()
+            UserDefaults.standard.set(newValue, forKey: GoalKeys.evening)
+        }
+    }
+
+    /// Ayarlar'daki anahtar açık görünsün mü
+    var eveningOn: Bool {
+        eveningEnabled && status != .denied
+    }
+
+    /// Anahtara dokununca. iPhone'da bildirimler kapalıysa true döner (iPhone Ayarları penceresi).
+    func toggleEvening() async -> Bool {
+        if eveningOn {
+            eveningEnabled = false
+            submit()
+            return false
+        }
+        switch status {
+        case .denied:
+            eveningEnabled = true
+            return true
+        case .notDetermined:
+            eveningEnabled = true
+            _ = await Self.askSystem()
+            await refresh()
+            return false
+        default:
+            eveningEnabled = true
+            await refresh()
+            return false
+        }
+    }
+
+    /// Bugün 21:00'de gelecek hatırlatma; hedef yoksa, izin günüyse, saat geçtiyse ya da o saate kadar
+    /// hedefe ulaşılacaksa yok
+    static func eveningRequest(_ s: StatsSnapshot, running: Bool, theme: AppTheme) -> UNNotificationRequest? {
+        guard let goal = DailyGoal.target(s.data, for: s.today) else { return nil }
+        let p = DayKey.parts(s.today)
+        var c = DateComponents()
+        c.year = p.y
+        c.month = p.m
+        c.day = p.d
+        c.hour = eveningHour
+        c.minute = 0
+        guard let fire = DayKey.calendar.date(from: c), fire > s.now else { return nil }
+        let mine = s.total(s.today) + (running ? Int(fire.timeIntervalSince(s.now)) : 0)
+        guard mine < goal else { return nil }
+        let left = OSDuration.text(goal - mine)
+        let content = UNMutableNotificationContent()
+        switch theme {
+        case .uzay:
+            content.title = "KOKPİTTEN MESAJ"
+            content.body = "Günlük hedefe \(left) kaldı. Son bir sefer?"
+        case .os:
+            content.title = "Akşam hatırlatması"
+            content.body = "Günlük hedefine \(left) kaldı. Son bir oturum?"
+        case .arcade:
+            content.title = "HEDEF SENİ BEKLİYOR"
+            content.body = "Günlük hedefine \(left) kaldı. Son bir oturum?"
+        }
+        content.sound = .default
+        let trigger = UNCalendarNotificationTrigger(dateMatching: c, repeats: false)
+        return UNNotificationRequest(identifier: eveningPrefix + s.today, content: content, trigger: trigger)
     }
 }

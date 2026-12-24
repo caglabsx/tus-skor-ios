@@ -21,6 +21,9 @@ final class StopwatchEngine: ObservableObject {
     /// Kilit ekranı düğmesi bunu bekler ki iPhone uygulamayı uyutmadan haber gitsin (widget'ta boş kalır).
     var onStateChange: (() async -> Void)?
 
+    /// RAKİP SATIRI (1.4): kilit ekranındaki sıradaki hedef (uygulama kurar; widget'ta boş kalır)
+    var liveRung: (@MainActor (Date) -> (name: String, left: Int)?)?
+
     /// Puan eksiye düştüğü için geri kilitlenenler: uygulama bir pencereyle söyler (takeRelocked)
     private(set) var relocked: [ShopPurchase] = []
 
@@ -161,6 +164,12 @@ final class StopwatchEngine: ObservableObject {
         persist()
     }
 
+    /// 1.4 özellikleri (günlük hedef, dersler) için kayıtları değiştirir ve saklar
+    func update(_ change: (inout StudyData) -> Void) {
+        change(&data)
+        persist()
+    }
+
     func deleteDone(id: String) {
         data.done = (data.done ?? []).filter { $0.id != id }
         persist()
@@ -242,6 +251,7 @@ final class StopwatchEngine: ObservableObject {
                 }
             }
             merged.rows = rows.sorted { $0.id < $1.id }
+            merged.h = w.h ?? old.h
             guard merged != old else { return }
             list[i] = merged
         } else {
@@ -291,6 +301,8 @@ final class StopwatchEngine: ObservableObject {
         fresh.groups = old.groups
         fresh.groupWeeks = old.groupWeeks
         fresh.lastBackup = old.lastBackup
+        // Günlük hedef bir ayar: silinmez
+        fresh.goals = old.goals
         fresh.shop = ShopMath.afterReset(old, now: now)
         return fresh
     }
@@ -688,6 +700,11 @@ final class StopwatchEngine: ObservableObject {
                                                    timerStart: date.addingTimeInterval(-active),
                                                    elapsed: Int(active),
                                                    theme: theme)
+        if theme != "uzay", let r = liveRung?(date) {
+            // ARCADE ve CHRONIE OS: rakip satırı (kilit ekranı bununla kendi kendine geri sayar)
+            state.target = r.name
+            state.remaining = r.left
+        }
         if theme == "uzay" {
             // UZAY: REKOR ve sıradaki durağa kalan süre (kilit ekranı bununla kendi kendine geri sayar)
             state.record = hiScore(at: date)

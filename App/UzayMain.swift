@@ -15,6 +15,8 @@ struct UzayMainScreen: View {
     @State private var introStart: Date? = nil
     @State private var arrival: Int? = nil
     @State private var coverWarning: Date? = nil
+    /// RAKİP SATIRI kutlaması: monitörün başlığında birkaç saniye
+    @State private var rivalBanner: (text: String, until: Date)? = nil
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -53,6 +55,7 @@ struct UzayMainScreen: View {
             }
             while !Task.isCancelled {
                 checkArrival()
+                checkRival()
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
         }
@@ -82,14 +85,37 @@ struct UzayMainScreen: View {
         let look = crtTitle(phase: phase, warn: warn)
         let seconds = phase == .idle ? 0 : engine.activeSeconds(at: now)
         let exam = ExamDate.line(ExamDate.current, now: now)
+        // RAKİP SATIRI: sınav satırıyla dörder saniye sırayla
+        var sub = exam
+        if GoalKeys.rivalOn {
+            let s = engine.snapshot(at: now)
+            let mine = s.total(s.today)
+            if let r = Ladder.next(Ladder.rungs(s, now: now), mine: mine) {
+                let rival = "SIRADAKİ: \(r.name) \(Ladder.left(r.target - mine))"
+                sub = exam == nil || Int(now.timeIntervalSinceReferenceDate) / 4 % 2 == 0 ? rival : exam
+            }
+        }
         return UzayCRT(title: look.title, color: look.color, glow: look.glow, time: TimeText.hms(seconds),
-                       digit: digitColor(phase), sub: exam)
+                       digit: digitColor(phase), sub: sub)
+    }
+
+    /// Yeni geçilen basamak varsa monitörün başlığında kutla
+    private func checkRival() {
+        let now = Date()
+        let s = engine.snapshot(at: now)
+        let mine = s.total(s.today)
+        guard let r = Ladder.celebrate(rungs: Ladder.rungs(s, now: now), mine: mine, day: s.today,
+                                       rivalOn: GoalKeys.rivalOn) else { return }
+        rivalBanner = (Ladder.passed(r), now.addingTimeInterval(r.kind == .goal ? 6 : 4))
     }
 
     /// Monitörün başlığı: motor durumu (moladayken sarı); kapak kapalıyken BİTİR'e basılınca ÖNCE MOLA VER
     private func crtTitle(phase: TimerPhase, warn: Bool) -> (title: String, color: Color, glow: Color) {
         if warn {
             return ("ÖNCE MOLA VER", UzayPal.amber, UzayPal.amberGlow)
+        }
+        if let b = rivalBanner, Date() < b.until {
+            return (b.text, UzayPal.amber, UzayPal.amberGlow)
         }
         switch phase {
         case .running:

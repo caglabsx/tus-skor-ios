@@ -259,6 +259,9 @@ struct OSDoneView: View {
                 }
                 .padding(.leading, 6)
                 .padding(.top, 10)
+                OSCoursesBox(onDialog: onDialog)
+                    .padding(.top, 10)
+                    .padding(.bottom, 10)
                 VStack(spacing: 0) {
                     HStack(spacing: 0) {
                         OSHeaderCell(title: "")

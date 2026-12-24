@@ -219,24 +219,37 @@ struct RootView: View {
             }
         case .takvim:
             UzayMonitorScreen(tab: .takvim, onSelect: selectTab) {
-                if let route = day {
-                    UzayDayView(route: route, onBack: closeDay, onDialog: showDialog)
-                        .id(route.key)
-                } else {
+                NavLayer(uzay: day != nil, onBack: closeDay) {
                     UzayCalendarView(month: $month) { key in
                         day = DayRoute(key: key, from: .takvim)
+                    }
+                } top: {
+                    if let route = day {
+                        UzayDayView(route: route, onBack: closeDay, onDialog: showDialog)
+                            .id(route.key)
                     }
                 }
             }
         case .rekor:
-            if let route = day {
-                UzayMonitorScreen(tab: .rekor, onSelect: selectTab) {
-                    UzayDayView(route: route, onBack: closeDay, onDialog: showDialog)
-                        .id(route.key)
-                }
-            } else {
-                UzayMonitorScreen(tab: .rekor, onSelect: selectTab) {
-                    uzayRekorPage
+            UzayMonitorScreen(tab: .rekor, onSelect: selectTab) {
+                let inShop = rekorPage == .shopThemes || rekorPage == .shopItems
+                NavLayer(uzay: day != nil || rekorPage != nil, swipe: day != nil || !inShop, onBack: {
+                    if day != nil {
+                        closeDay()
+                    } else {
+                        rekorPage = nil
+                    }
+                }) {
+                    UzayRecordsView(onOpenDay: { key in
+                        day = DayRoute(key: key, from: .rekor)
+                    }, onPage: { rekorPage = $0 })
+                } top: {
+                    if let route = day {
+                        UzayDayView(route: route, onBack: closeDay, onDialog: showDialog)
+                            .id(route.key)
+                    } else {
+                        uzayRekorPage
+                    }
                 }
             }
         case .grup:
@@ -245,19 +258,22 @@ struct RootView: View {
             }
         case .analiz:
             UzayMonitorScreen(tab: .analiz, onSelect: selectTab) {
-                if let m = monthPage {
-                    UzayMonthView(month: m, back: "TELEMETRİ", onBack: { monthPage = nil })
-                        .id(m)
-                } else if let ws = weekPage {
-                    UzayWeeklyView(weekStart: ws, onBack: { weekPage = nil }, onDialog: showDialog)
-                        .id(ws)
-                } else {
+                NavLayer(uzay: monthPage != nil || weekPage != nil, onBack: { monthPage = nil; weekPage = nil }) {
                     UzayAnalysisView(onWeek: { weekPage = $0 }, onMonth: { monthPage = $0 })
+                } top: {
+                    if let m = monthPage {
+                        UzayMonthView(month: m, back: "TELEMETRİ", onBack: { monthPage = nil })
+                            .id(m)
+                    } else if let ws = weekPage {
+                        UzayWeeklyView(weekStart: ws, onBack: { weekPage = nil }, onDialog: showDialog)
+                            .id(ws)
+                    }
                 }
             }
         }
     }
 
+    /// UZAY: REKOR'un alt sayfaları (REKOR sayfası arkada)
     @ViewBuilder
     private var uzayRekorPage: some View {
         if rekorPage == .harita {
@@ -266,18 +282,18 @@ struct RootView: View {
             UzayBadgesView(onBack: { rekorPage = nil }, onBadge: { showDialog(.badge($0)) })
         } else if rekorPage == .done {
             UzayDoneView(onBack: { rekorPage = nil }, onDialog: showDialog)
-        } else if rekorPage == .shop {
-            UzayShopView(onBack: { rekorPage = nil }, onThemes: { rekorPage = .shopThemes }, onCategory: openShopCategory,
-                         onDialog: showDialog)
-        } else if rekorPage == .shopThemes {
-            UzayShopThemesView(onBack: { rekorPage = .shop }, onDialog: showDialog)
-        } else if rekorPage == .shopItems {
-            UzayShopItemsView(category: shopCategory, onBack: { rekorPage = .shop }, onDialog: showDialog)
-                .id(shopCategory)
-        } else {
-            UzayRecordsView(onOpenDay: { key in
-                day = DayRoute(key: key, from: .rekor)
-            }, onPage: { rekorPage = $0 })
+        } else if rekorPage != nil {
+            NavLayer(uzay: rekorPage == .shopThemes || rekorPage == .shopItems, onBack: { rekorPage = .shop }) {
+                UzayShopView(onBack: { rekorPage = nil }, onThemes: { rekorPage = .shopThemes },
+                             onCategory: openShopCategory, onDialog: showDialog)
+            } top: {
+                if rekorPage == .shopThemes {
+                    UzayShopThemesView(onBack: { rekorPage = .shop }, onDialog: showDialog)
+                } else {
+                    UzayShopItemsView(category: shopCategory, onBack: { rekorPage = .shop }, onDialog: showDialog)
+                        .id(shopCategory)
+                }
+            }
         }
     }
 
@@ -339,6 +355,12 @@ struct RootView: View {
             UzayReminderAskDialog(onClose: closeDialog)
         case .reminderBlocked:
             UzayReminderBlockedDialog(onClose: closeDialog)
+        case .course(let id):
+            UzayCourseDialog(courseID: id, onClose: closeDialog, onDialog: showDialog)
+        case .addCourse:
+            UzayAddCourseDialog(onClose: closeDialog)
+        case .groupGoal(let g):
+            UzayGroupGoalDialog(groupID: g, onClose: closeDialog)
         }
     }
 
@@ -390,74 +412,92 @@ struct RootView: View {
     private var osScreen: some View {
         switch tab {
         case .saat:
-            if settingsOpen {
+            osNav(open: settingsOpen, onBack: { settingsOpen = false }) {
+                OSStopwatchWindow(onOpen: openShortcut, onDialog: showDialog)
+            } top: {
                 OSWindow(title: "AYARLAR", icon: .osLogo, onClose: { settingsOpen = false }) {
                     OSSettingsView(onDialog: showDialog)
                 }
-            } else {
-                OSStopwatchWindow(onOpen: openShortcut, onDialog: showDialog)
             }
         case .takvim:
-            if let route = day {
-                OSWindow(title: DayFormat.long(route.key), icon: .osCal, onClose: closeDay) {
-                    OSDayView(route: route, onDialog: showDialog)
-                        .id(route.key)
-                }
-            } else {
+            osNav(open: day != nil, onBack: closeDay) {
                 OSWindow(title: "TAKVİM", icon: .osCal, onClose: { selectTab(.saat) }) {
                     OSCalendarView(month: $month) { key in
                         day = DayRoute(key: key, from: .takvim)
                     }
                 }
+            } top: {
+                if let route = day {
+                    OSWindow(title: DayFormat.long(route.key), icon: .osCal, onClose: closeDay) {
+                        OSDayView(route: route, onDialog: showDialog)
+                            .id(route.key)
+                    }
+                }
             }
         case .analiz:
-            if let m = monthPage {
-                OSWindow(title: MonthSummary.title(m), icon: .osChart, onClose: { monthPage = nil }) {
-                    OSMonthSummaryView(month: m)
-                        .id(m)
-                }
-            } else if let ws = weekPage {
-                OSWindow(title: DayFormat.weekRange(ws), icon: .osChart, onClose: { weekPage = nil }) {
-                    OSWeekView(weekStart: ws, onDialog: showDialog)
-                }
-            } else {
+            osNav(open: monthPage != nil || weekPage != nil, onBack: { monthPage = nil; weekPage = nil }) {
                 OSWindow(title: "ANALİZ", icon: .osChart, onClose: { selectTab(.saat) }) {
                     OSAnalysisView(onWeek: { weekPage = $0 }, onMonth: { monthPage = $0 })
                 }
+            } top: {
+                if let m = monthPage {
+                    OSWindow(title: MonthSummary.title(m), icon: .osChart, onClose: { monthPage = nil }) {
+                        OSMonthSummaryView(month: m)
+                            .id(m)
+                    }
+                } else if let ws = weekPage {
+                    OSWindow(title: DayFormat.weekRange(ws), icon: .osChart, onClose: { weekPage = nil }) {
+                        OSWeekView(weekStart: ws, onDialog: showDialog)
+                    }
+                }
             }
         case .rekor:
-            if let route = day {
-                OSWindow(title: DayFormat.long(route.key), icon: .osCal, onClose: closeDay) {
-                    OSDayView(route: route, onDialog: showDialog)
-                        .id(route.key)
+            let inShop = rekorPage == .shopThemes || rekorPage == .shopItems
+            osNav(open: day != nil || rekorPage != nil, swipe: day != nil || !inShop, onBack: {
+                if day != nil {
+                    closeDay()
+                } else {
+                    rekorPage = nil
                 }
-            } else if rekorPage == .badges {
-                OSWindow(title: "ROZETLER", icon: .osTrophy, onClose: { rekorPage = nil }) {
-                    OSBadgesView(onBadge: { showDialog(.badge($0)) })
-                }
-            } else if rekorPage == .done {
-                OSWindow(title: "BİTİRDİKLERİM", icon: .osTrophy, onClose: { rekorPage = nil }) {
-                    OSDoneView(onDialog: showDialog)
-                }
-            } else if rekorPage == .shop {
-                OSWindow(title: "DÜKKAN", icon: .osBag, onClose: { rekorPage = nil }) {
-                    OSShopView(onThemes: { rekorPage = .shopThemes }, onCategory: openShopCategory, onDialog: showDialog)
-                }
-            } else if rekorPage == .shopThemes {
-                OSWindow(title: "TEMALAR", icon: .osBag, onClose: { rekorPage = .shop }) {
-                    OSShopThemesView(onDialog: showDialog)
-                }
-            } else if rekorPage == .shopItems {
-                OSWindow(title: ShopCatalog.category(shopCategory)?.name ?? "DÜKKAN", icon: .osBag,
-                         onClose: { rekorPage = .shop }) {
-                    OSShopItemsView(category: shopCategory, onDialog: showDialog)
-                        .id(shopCategory)
-                }
-            } else {
+            }) {
                 OSWindow(title: "REKOR", icon: .osTrophy, onClose: { selectTab(.saat) }) {
                     OSRecordsView(onOpenDay: { key in
                         day = DayRoute(key: key, from: .rekor)
                     }, onPage: { rekorPage = $0 })
+                }
+            } top: {
+                if let route = day {
+                    OSWindow(title: DayFormat.long(route.key), icon: .osCal, onClose: closeDay) {
+                        OSDayView(route: route, onDialog: showDialog)
+                            .id(route.key)
+                    }
+                } else if rekorPage == .badges {
+                    OSWindow(title: "ROZETLER", icon: .osTrophy, onClose: { rekorPage = nil }) {
+                        OSBadgesView(onBadge: { showDialog(.badge($0)) })
+                    }
+                } else if rekorPage == .done {
+                    OSWindow(title: "BİTİRDİKLERİM", icon: .osTrophy, onClose: { rekorPage = nil }) {
+                        OSDoneView(onDialog: showDialog)
+                    }
+                } else if rekorPage != nil {
+                    osNav(open: inShop, onBack: { rekorPage = .shop }) {
+                        OSWindow(title: "DÜKKAN", icon: .osBag, onClose: { rekorPage = nil }) {
+                            OSShopView(onThemes: { rekorPage = .shopThemes }, onCategory: openShopCategory,
+                                       onDialog: showDialog)
+                        }
+                    } top: {
+                        if rekorPage == .shopThemes {
+                            OSWindow(title: "TEMALAR", icon: .osBag, onClose: { rekorPage = .shop }) {
+                                OSShopThemesView(onDialog: showDialog)
+                            }
+                        } else {
+                            OSWindow(title: ShopCatalog.category(shopCategory)?.name ?? "DÜKKAN", icon: .osBag,
+                                     onClose: { rekorPage = .shop }) {
+                                OSShopItemsView(category: shopCategory, onDialog: showDialog)
+                                    .id(shopCategory)
+                            }
+                        }
+                    }
                 }
             }
         case .grup:
@@ -543,6 +583,12 @@ struct RootView: View {
             OSReminderAskDialog(onClose: closeDialog)
         case .reminderBlocked:
             OSReminderBlockedDialog(onClose: closeDialog)
+        case .course(let id):
+            OSCourseDialog(courseID: id, onClose: closeDialog, onDialog: showDialog)
+        case .addCourse:
+            OSAddCourseDialog(onClose: closeDialog)
+        case .groupGoal(let g):
+            OSGroupGoalDialog(groupID: g, onClose: closeDialog)
         }
     }
 
@@ -560,48 +606,66 @@ struct RootView: View {
     private var screen: some View {
         switch tab {
         case .saat:
-            if settingsOpen {
-                SettingsScreen(onBack: { settingsOpen = false }, onDialog: showDialog)
-            } else {
+            NavLayer(open: settingsOpen, onBack: { settingsOpen = false }) {
                 StopwatchScreen(onOpen: openShortcut, onSettings: { settingsOpen = true })
+            } top: {
+                SettingsScreen(onBack: { settingsOpen = false }, onDialog: showDialog)
             }
         case .takvim:
-            if let route = day {
-                DayScreen(route: route, onBack: closeDay, onDialog: showDialog)
-                    .id(route.key)
-            } else {
+            NavLayer(open: day != nil, onBack: closeDay) {
                 CalendarScreen(month: $month) { key in
                     day = DayRoute(key: key, from: .takvim)
                 }
+            } top: {
+                if let route = day {
+                    DayScreen(route: route, onBack: closeDay, onDialog: showDialog)
+                        .id(route.key)
+                }
             }
         case .analiz:
-            if let m = monthPage {
-                MonthSummaryScreen(month: m, onBack: { monthPage = nil })
-            } else if let ws = weekPage {
-                WeeklyScreen(weekStart: ws, onBack: { weekPage = nil }, onDialog: showDialog)
-            } else {
+            NavLayer(open: monthPage != nil || weekPage != nil,
+                     onBack: { monthPage = nil; weekPage = nil }) {
                 AnalysisScreen(onWeek: { weekPage = $0 }, onMonth: { monthPage = $0 })
+            } top: {
+                if let m = monthPage {
+                    MonthSummaryScreen(month: m, onBack: { monthPage = nil })
+                } else if let ws = weekPage {
+                    WeeklyScreen(weekStart: ws, onBack: { weekPage = nil }, onDialog: showDialog)
+                }
             }
         case .rekor:
-            if let route = day {
-                DayScreen(route: route, onBack: closeDay, onDialog: showDialog)
-                    .id(route.key)
-            } else if rekorPage == .badges {
-                BadgesScreen(onBack: { rekorPage = nil }, onBadge: { showDialog(.badge($0)) })
-            } else if rekorPage == .done {
-                DoneScreen(onBack: { rekorPage = nil }, onDialog: showDialog)
-            } else if rekorPage == .shop {
-                ShopScreen(onBack: { rekorPage = nil }, onThemes: { rekorPage = .shopThemes }, onCategory: openShopCategory,
-                           onDialog: showDialog)
-            } else if rekorPage == .shopThemes {
-                ShopThemesScreen(onBack: { rekorPage = .shop }, onDialog: showDialog)
-            } else if rekorPage == .shopItems {
-                ShopItemsScreen(category: shopCategory, onBack: { rekorPage = .shop }, onDialog: showDialog)
-                    .id(shopCategory)
-            } else {
+            let inShop = rekorPage == .shopThemes || rekorPage == .shopItems
+            NavLayer(open: day != nil || rekorPage != nil, swipe: day != nil || !inShop, onBack: {
+                if day != nil {
+                    closeDay()
+                } else {
+                    rekorPage = nil
+                }
+            }) {
                 RecordsScreen(onOpenDay: { key in
                     day = DayRoute(key: key, from: .rekor)
                 }, onPage: { rekorPage = $0 })
+            } top: {
+                if let route = day {
+                    DayScreen(route: route, onBack: closeDay, onDialog: showDialog)
+                        .id(route.key)
+                } else if rekorPage == .badges {
+                    BadgesScreen(onBack: { rekorPage = nil }, onBadge: { showDialog(.badge($0)) })
+                } else if rekorPage == .done {
+                    DoneScreen(onBack: { rekorPage = nil }, onDialog: showDialog)
+                } else if rekorPage != nil {
+                    NavLayer(open: inShop, onBack: { rekorPage = .shop }) {
+                        ShopScreen(onBack: { rekorPage = nil }, onThemes: { rekorPage = .shopThemes },
+                                   onCategory: openShopCategory, onDialog: showDialog)
+                    } top: {
+                        if rekorPage == .shopThemes {
+                            ShopThemesScreen(onBack: { rekorPage = .shop }, onDialog: showDialog)
+                        } else {
+                            ShopItemsScreen(category: shopCategory, onBack: { rekorPage = .shop }, onDialog: showDialog)
+                                .id(shopCategory)
+                        }
+                    }
+                }
             }
         case .grup:
             GroupTab(onDialog: showDialog)
@@ -659,6 +723,12 @@ struct RootView: View {
             ReminderAskDialog(onClose: closeDialog)
         case .reminderBlocked:
             ReminderBlockedDialog(onClose: closeDialog)
+        case .course(let id):
+            CourseDialog(courseID: id, onClose: closeDialog, onDialog: showDialog)
+        case .addCourse:
+            AddCourseDialog(onClose: closeDialog)
+        case .groupGoal(let g):
+            GroupGoalDialog(groupID: g, onClose: closeDialog)
         }
     }
 
@@ -709,6 +779,13 @@ struct RootView: View {
             MonthResults.markShown(m)
         }
         monthResult = nil
+    }
+
+    /// CHRONIE OS: alt pencere üstte, ana pencere arkada (kaydırarak geri)
+    private func osNav<B: View, T: View>(open: Bool, swipe: Bool = true, onBack: @escaping () -> Void,
+                                         @ViewBuilder base: () -> B, @ViewBuilder top: () -> T) -> some View {
+        NavLayer(open: open, swipe: swipe, inset: 8, backdrop: AnyView(Color.clear), style: .window, onBack: onBack,
+                 base: base, top: top)
     }
 
     /// HAFTANIN SONUÇLARI kapanınca bu hafta bu grup için bir daha gösterilmez

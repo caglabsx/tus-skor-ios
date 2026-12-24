@@ -115,6 +115,7 @@ enum BadgeCatalog {
         "dortblok": .gumus, "yukselis": .altin, "haftaici": .altin, "haftasonu": .gumus,
         "kisamola": .gumus, "nefes": .gumus, "taze": .gumus,
         "koleksiyoncu": .gumus, "ucdunya": .altin,
+        "hseri14": .gumus, "hseri30": .altin, "takim5": .gumus, "takim20": .altin, "bigboss": .altin,
     ]
 
     /// Puanı verilmiş rozetlerin toplam puanı: kademe puanları ve tamamlanan grupların bonusu
@@ -150,6 +151,10 @@ enum BadgeCatalog {
                                                 ("seri60", 60), ("seri100", 100), ("seri200", 200)]
     static let recordBadges: [(String, Int)] = [("rekor1", 1), ("rekor5", 5), ("rekor10", 10)]
     static let doneBadges: [(String, Int)] = [("is1", 1), ("is5", 5), ("is10", 10), ("is25", 25), ("is50", 50)]
+    /// HEDEF SERİSİ (1.4): günlük hedefi üst üste tutturmak (hedef en az 2 saat)
+    static let goalBadges: [(String, Int)] = [("hseri3", 3), ("hseri7", 7), ("hseri14", 14), ("hseri30", 30)]
+    /// TAKIM HEDEFİ (1.4): grupça tutturulan haftalar (hedef kişi başı en az 10 saat)
+    static let teamBadges: [(String, Int)] = [("takim1", 1), ("takim5", 5), ("takim20", 20)]
     static let groupBadges = ["grupkatil", "gunbirinci", "haftasampiyon", "sampiyon4", "birlikte"]
 
     static let groups: [BadgeGroup] = [
@@ -193,6 +198,12 @@ enum BadgeCatalog {
             b("seri100", "100", "100 GÜN SERİ", "Üst üste 100 gün, her gün en az 1 saat çalış. İzin günleri seriyi bozmaz."),
             b("seri200", "200", "200 GÜN SERİ", "Üst üste 200 gün, her gün en az 1 saat çalış. İzin günleri seriyi bozmaz."),
         ]),
+        BadgeGroup(name: "HEDEF SERİSİ", palette: .o, badges: [
+            b("hseri3", "3", "3 GÜN HEDEF", "Günlük hedefini üst üste 3 gün tuttur (hedef en az 2 saat). İzin günleri seriyi bozmaz."),
+            b("hseri7", "7", "7 GÜN HEDEF", "Günlük hedefini üst üste 7 gün tuttur (hedef en az 2 saat). İzin günleri seriyi bozmaz."),
+            b("hseri14", "14", "14 GÜN HEDEF", "Günlük hedefini üst üste 14 gün tuttur (hedef en az 2 saat). İzin günleri seriyi bozmaz."),
+            b("hseri30", "30", "30 GÜN HEDEF", "Günlük hedefini üst üste 30 gün tuttur (hedef en az 2 saat). İzin günleri seriyi bozmaz."),
+        ]),
         BadgeGroup(name: "ALIŞKANLIK", palette: .v, badges: [
             b("erkenci", "sun", "ERKENCİ KUŞ", "Sabah 5 ile 7 arasında kronometreyi başlat."),
             b("maraton", "glass", "MARATON", "STOP'a basmadan, tek oturumda 3 saat çalış."),
@@ -214,6 +225,12 @@ enum BadgeCatalog {
             b("haftasampiyon", "crown", "HAFTANIN ŞAMPİYONU", "Grubunda haftayı birinci bitir."),
             b("sampiyon4", "4", "4 HAFTA ŞAMPİYON", "Grubunda 4 hafta birinci ol."),
             b("birlikte", "rings", "BİRLİKTE ÇALIŞ", "Grubundan biriyle aynı anda çalış."),
+        ]),
+        BadgeGroup(name: "TAKIM", palette: .w, badges: [
+            b("takim1", "sword", "BOSS AVCILARI", "Grubunla haftalık takım hedefini tuttur (hedef kişi başı en az 10 saat)."),
+            b("takim5", "5", "5 BOSS", "Grubunla 5 hafta takım hedefini tuttur (hedef kişi başı en az 10 saat)."),
+            b("takim20", "20", "20 BOSS", "Grubunla 20 hafta takım hedefini tuttur (hedef kişi başı en az 10 saat)."),
+            b("bigboss", "crown", "BIG BOSS AVCISI", "Ayın son haftasındaki BIG BOSS'u grubunla yen (hedef %50 daha yüksek)."),
         ]),
         BadgeGroup(name: "BÜYÜK İŞLER", palette: .g, badges: [
             b("is1", "flag", "İLK İŞ", "BİTİRDİKLERİM listesine ilk büyük işini ekle."),
@@ -580,8 +597,32 @@ struct BadgeBook {
             earn(id, DayKey.key(ms: done[c - 1].at))
         }
 
+        // HEDEF SERİSİ
+        let goal = DailyGoal.summary(s)
+        for (id, n) in BadgeCatalog.goalBadges {
+            if let d = goal?.badgeStreakDays[n] {
+                earn(id, d)
+            }
+        }
+
+        // TAKIM: tutturulan takım hedefleri (haftanın son günü kazanılır)
+        let teamWeeks = TeamGoal.achievedWeeks(s.data)
+        for (id, n) in BadgeCatalog.teamBadges where teamWeeks.count >= n {
+            earn(id, min(DayKey.add(teamWeeks[n - 1].w, 6), today))
+        }
+        if let big = teamWeeks.first(where: { Boss.isBig($0.w) }) {
+            earn("bigboss", min(DayKey.add(big.w, 6), today))
+        }
+
         // Kazanılmamış rozetler için ilerleme
         var progress: [String: String] = [:]
+        for (id, _) in BadgeCatalog.teamBadges {
+            progress[id] = "\(teamWeeks.count) BOSS YENDİNİZ"
+        }
+        let goalBest = (goal?.badgeStreakDays.keys.max()) ?? 0
+        for (id, _) in BadgeCatalog.goalBadges {
+            progress[id] = goal == nil ? "AYARLAR'DAN HEDEF KOY" : "EN UZUN HEDEF SERİN \(goalBest) GÜN"
+        }
         for (id, _) in BadgeCatalog.hourBadges {
             progress[id] = "TOPLAMIN " + TimeText.hmShort(cum)
         }
@@ -635,6 +676,12 @@ struct BadgeBook {
         for (id, n) in BadgeCatalog.doneBadges {
             fraction[id] = part(Double(done.count), Double(n))
         }
+        for (id, n) in BadgeCatalog.goalBadges {
+            fraction[id] = part(Double(goalBest), Double(n))
+        }
+        for (id, n) in BadgeCatalog.teamBadges {
+            fraction[id] = part(Double(teamWeeks.count), Double(n))
+        }
         fraction["sampiyon4"] = part(Double(s.data.groupWins?.count ?? 0), 4)
         fraction["kisamola"] = part(Double(short), 10)
         fraction["koleksiyoncu"] = part(Double(bought.count), 10)
@@ -673,6 +720,16 @@ extension BadgeCatalog {
         }
         if let n = monthBadges.first(where: { $0.0 == id })?.1 {
             return "Bir takvim ayında \(n) saat çalıştın. Böyle devam!"
+        }
+        if id == "bigboss" {
+            return "Grubunla BIG BOSS'u yendin. Efsane takım!"
+        }
+        if let n = teamBadges.first(where: { $0.0 == id })?.1 {
+            return n == 1 ? "Grubunla haftalık takım hedefini tutturdun. BOSS yenildi!"
+                          : "Grubunla \(n) hafta takım hedefini tutturdun. Harika takım!"
+        }
+        if let n = goalBadges.first(where: { $0.0 == id })?.1 {
+            return "Günlük hedefini üst üste \(n) gün tutturdun. Seriyi bozma!"
         }
         if let n = streakBadges.first(where: { $0.0 == id })?.1 {
             return "Üst üste \(n) gün, her gün en az 1 saat çalıştın. Seriyi bozma!"
