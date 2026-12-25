@@ -23,6 +23,10 @@ platform :ios do
 
     # GRUP davet bağlantıları için "Associated Domains" yeteneği; yeni açıldıysa profiller yenilenir
     refresh_profiles = ensure_capability(APP_ID, "ASSOCIATED_DOMAINS")
+    # Ana ekran widget'ı (1.4): uygulama ile eklenti ortak veri alanını (App Group) kullanır.
+    # Grubun kendisi Apple Developer sitesinde iki kimliğe de bağlanır; burada yalnızca açık mı diye bakılır.
+    refresh_profiles = ensure_capability(APP_ID, "APP_GROUPS") || refresh_profiles
+    refresh_profiles = ensure_capability(EXT_ID, "APP_GROUPS") || refresh_profiles
 
     # Geçici anahtarlık; sertifika ve profiller şifreli olarak deponun "certs" dalında durur
     # Codemagic'te (MATCH_READONLY=1) sertifikalar yalnızca okunur; yenileme gerekirse GitHub'da yapılır

@@ -7,6 +7,7 @@ import WidgetKit
 struct ChronieLiveBundle: WidgetBundle {
     var body: some Widget {
         ChronieLiveActivity()
+        ChronieTodayWidget()
     }
 }
 

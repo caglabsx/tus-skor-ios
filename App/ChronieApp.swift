@@ -18,9 +18,12 @@ struct ChronieApp: App {
         // 1.3: fiyatı düşen ürünlerin farkı iade edilir
         StopwatchEngine.shared.reprice { ShopItems.item($0)?.price }
         StopwatchEngine.shared.liveRung = { Ladder.live(at: $0) }
+        // Ana ekran widget'ı: kayıtlar her değişince özet yeniden yazılır
+        StopwatchEngine.shared.widgetFeed = { WidgetPublisher.feed(at: $0) }
         EarnedTitles.refresh()
         // Kilit ekranı hangi temada çizilsin (uygulama arkada açıldığında da geçerli)
         LiveTheme.set(AppTheme.current.rawValue)
+        WidgetPublisher.publish()
     }
 
     var body: some Scene {
@@ -39,6 +42,7 @@ struct ChronieApp: App {
                 .onChange(of: scenePhase) { _, newPhase in
                     if newPhase == .active {
                         engine.appBecameActive()
+                        WidgetPublisher.publish()
                         Task { @MainActor in
                             await groups.pushMine()
                             await groups.refreshAll()
@@ -50,6 +54,8 @@ struct ChronieApp: App {
                         // Geri kilitlenen uygulama simgesi klasiğe döner
                         ShopEffects.check()
                     } else if newPhase == .background {
+                        // Hedef, sınav tarihi ya da tema değiştiyse widget da güncellensin
+                        WidgetPublisher.publish()
                         Task { @MainActor in
                             await groups.pushMine()
                         }

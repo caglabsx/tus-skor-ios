@@ -103,6 +103,7 @@ struct RootView: View {
         .onChange(of: themeRaw) { _, _ in
             // Kilit ekranı ve Dynamic Island da hemen yeni temaya geçsin
             LiveTheme.set(theme.rawValue)
+            WidgetPublisher.publish()
             StopwatchEngine.shared.refreshLiveActivity()
             // Sabah hatırlatmasının yazısı temaya göre
             Task { @MainActor in

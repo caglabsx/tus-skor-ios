@@ -24,6 +24,10 @@ final class StopwatchEngine: ObservableObject {
     /// RAKİP SATIRI (1.4): kilit ekranındaki sıradaki hedef (uygulama kurar; widget'ta boş kalır)
     var liveRung: (@MainActor (Date) -> (name: String, left: Int)?)?
 
+    /// ANA EKRAN WİDGET'I (1.4): widget'a bırakılan özet (uygulama kurar; widget'ta boş kalır).
+    /// Kayıtlar her değiştiğinde yeniden yazılır.
+    var widgetFeed: (@MainActor (Date) -> WidgetFeed?)?
+
     /// Puan eksiye düştüğü için geri kilitlenenler: uygulama bir pencereyle söyler (takeRelocked)
     private(set) var relocked: [ShopPurchase] = []
 
@@ -58,6 +62,19 @@ final class StopwatchEngine: ObservableObject {
 
     func todayTotal(at date: Date) -> Int {
         dayTotals(at: date)[DayKey.key(date)] ?? 0
+    }
+
+    /// Widget özeti için: günün anahtarı, biten süre, süren bölümün o güne düşen başlangıcı, molada mı
+    func widgetBasics(at date: Date) -> (day: String, done: Int, since: Date?, paused: Bool) {
+        let day = DayKey.key(date)
+        let total = todayTotal(at: date)
+        guard let run = data.run, run.isRunning, let last = run.segs.last, let begin = last.first ?? nil else {
+            return (day, total, nil, phase == .paused)
+        }
+        let startMs = max(begin, WidgetFeed.dayStart(day).ms)
+        let since = Date(timeIntervalSince1970: startMs / 1000)
+        let live = max(0, Int(date.timeIntervalSince(since)))
+        return (day, max(0, total - live), since, false)
     }
 
     func hiScore(at date: Date) -> Int {
@@ -557,9 +574,11 @@ final class StopwatchEngine: ObservableObject {
         endLiveActivities()
     }
 
-    /// Kilit ekranı / Dynamic Island düğmesi: istenen duruma geç (true: çalış, false: mola).
+    /// Kilit ekranı / Dynamic Island / ana ekran widget'ı düğmesi: istenen duruma geç (true: çalış, false: mola).
+    /// Widget'tan kronometre hiç başlamamışken de başlatılabilir; o zaman kilit ekranı da gelir.
     func setRunningFromIntent(_ running: Bool) async {
-        if running, phase == .paused {
+        let wasIdle = phase == .idle
+        if running, phase != .running {
             startCore()
         } else if !running, phase == .running {
             pauseCore()
@@ -570,9 +589,13 @@ final class StopwatchEngine: ObservableObject {
             }
             return
         }
-        let content = makeContent(at: Date())
-        for activity in Activity<ChronieAttributes>.activities {
-            await activity.update(content)
+        if wasIdle {
+            syncLiveActivity(startIfNeeded: true)
+        } else {
+            let content = makeContent(at: Date())
+            for activity in Activity<ChronieAttributes>.activities {
+                await activity.update(content)
+            }
         }
         await onStateChange?()
     }
@@ -682,6 +705,9 @@ final class StopwatchEngine: ObservableObject {
     private func persist() {
         StudyStore.save(data)
         ShopMirror.store(data.shop)
+        if let feed = widgetFeed?(Date()) {
+            WidgetFeed.save(feed)
+        }
     }
 
     private static func uid() -> String {
