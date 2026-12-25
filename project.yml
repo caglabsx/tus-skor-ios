@@ -74,6 +74,8 @@ targets:
     sources:
       - path: Widget
       - path: Shared
+      # Uzay widget'ının durak simgeleri ve gemisi (1.4)
+      - path: App/UzayIcons.swift
       - path: Resources/Fonts
       - path: Resources/AppFonts
       - path: Resources/PrivacyInfo.xcprivacy

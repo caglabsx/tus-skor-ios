@@ -35,6 +35,11 @@ struct WidgetFeed: Codable, Equatable {
     var exam: String?
     /// Özetin gününe ait RAKİP SATIRI basamakları (satır kapalıysa boş)
     var rungs: [Rung]
+    /// HI-SCORE: özetin günü dışındaki en iyi gün (saniye). Eski özetlerde yok.
+    var best: Int?
+    /// UZAY yolculuğu: şu an süren bölüm hariç yolculuğa sayılan süre (saniye, dakikaya yuvarlı).
+    /// Uzay teması alınmadıysa yok.
+    var journey: Int?
 
     static let appGroup = "group.com.caglartezcan.chronie"
     static let storeKey = "widget.feed"
@@ -85,6 +90,14 @@ struct WidgetFeed: Codable, Equatable {
         let done = sameDay ? self.done : 0
         let live = since.map { max(0, Int(date.timeIntervalSince($0))) } ?? 0
         let total = done + live
+        // Gün değiştiyse özetin günü de geçmiş günlere katılır
+        var prior = best ?? 0
+        if !sameDay {
+            let carried = self.since.map { max(0, Int(Self.dayStart(today).timeIntervalSince($0))) } ?? 0
+            prior = max(prior, self.done + carried)
+        }
+        // Yolculuk: süren bölüm gün değişse de bütünüyle sayılır
+        let journeyNow = journey.map { $0 + (self.since.map { max(0, Int(date.timeIntervalSince($0))) } ?? 0) }
         let weekly = DayKey.weekdayIndex(today) >= 5 ? goalWe : goalWd
         let goal = (sameDay && izin) || weekly <= 0 ? nil : weekly
         var next: Rung?
@@ -97,28 +110,43 @@ struct WidgetFeed: Codable, Equatable {
             examDays = n >= 0 ? n : nil
         }
         return WidgetDay(date: date, total: total, running: since != nil, paused: since == nil && paused,
-                         goal: goal, next: next, streak: streak, examDays: examDays, theme: theme)
+                         goal: goal, next: next, streak: streak, examDays: examDays, theme: theme,
+                         prior: prior, journey: journeyNow)
     }
 
-    /// Kronometre çalışırken widget'ın kendini yenilemesi gereken anlar: sıradaki basamağa ve hedefe
-    /// ulaşıldığında. Her durumda bir de yeni günün başlangıcı.
+    /// Kronometre çalışırken widget'ın kendini yenilemesi gereken anlar: sıradaki basamağa, hedefe ve rekora
+    /// ulaşıldığında, bir de beş dakikada bir (hedef çubuğu, yüzde, gemi ilerlesin diye). Bunlar en çok üç saat
+    /// ileriye yazılır; sonunda widget yeniden sorar. Kronometre durmuşsa yalnızca yeni günün başlangıcı.
     func changes(after date: Date) -> [Date] {
         var out: [Date] = []
         let now = at(date)
+        let next = Self.nextDayStart(after: date)
+        var horizon = next
         if now.running {
+            horizon = min(next, date.addingTimeInterval(3 * 3600))
             var targets = rungs.map(\.target)
             if let g = now.goal {
                 targets.append(g)
             }
+            if now.prior > 0 {
+                targets.append(now.prior + 1)
+            }
             for t in Set(targets) where t > now.total {
                 out.append(date.addingTimeInterval(TimeInterval(t - now.total)))
             }
+            var tick = date.addingTimeInterval(Self.tick)
+            while tick < horizon {
+                out.append(tick)
+                tick = tick.addingTimeInterval(Self.tick)
+            }
         }
-        let next = Self.nextDayStart(after: date)
-        out = out.filter { $0 < next }
-        out.append(next)
+        out = out.filter { $0 > date && $0 < horizon }
+        out.append(horizon)
         return out.sorted()
     }
+
+    /// Çalışırken widget'ın kendini tazeleme aralığı
+    static let tick: TimeInterval = 5 * 60
 }
 
 /// Widget'ın bir andaki hâli
@@ -133,6 +161,25 @@ struct WidgetDay {
     let streak: Int
     let examDays: Int?
     let theme: String
+    /// Bugün dışındaki en iyi gün (saniye)
+    var prior: Int = 0
+    /// UZAY yolculuğu (saniye); tema alınmadıysa yok
+    var journey: Int? = nil
+
+    /// HI-SCORE: bugün rekoru geçtiyse bugünkü toplam
+    var best: Int {
+        max(prior, total)
+    }
+
+    /// Bugün rekor günü ve süre hâlâ işliyor (HI-SCORE da canlı sayar)
+    var bestLive: Bool {
+        running && total > prior
+    }
+
+    /// Hedefin dolan oranı (0...1); hedef yoksa yok
+    var goalFraction: Double? {
+        goal.map { min(1, Double(total) / Double(max(1, $0))) }
+    }
 
     /// Çalışırken sayacın sıfır noktası: şimdi - günlük toplam
     var anchor: Date {
@@ -151,5 +198,6 @@ struct WidgetDay {
 
     static let sample = WidgetDay(date: Date(), total: 3 * 3600 + 20 * 60, running: false, paused: false,
                                   goal: 6 * 3600, next: WidgetFeed.Rung(name: "HEDEF", title: "Hedef", target: 6 * 3600),
-                                  streak: 5, examDays: 87, theme: "arcade")
+                                  streak: 5, examDays: 87, theme: "arcade", prior: 8 * 3600 + 10 * 60,
+                                  journey: 13 * 3600 + 20 * 60)
 }
