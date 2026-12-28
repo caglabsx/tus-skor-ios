@@ -31,11 +31,10 @@ struct CalendarScreen: View {
         let gap = Self.gap
         let cellW = max(30, (size.width - gap * 6) / 7)
         // Ekrana sığacak hücre boyu (tasarımda 74); küçük ekranlarda sayfa kayar.
-        let room = size.height - 280 - gap * CGFloat(rows - 1)
+        // 1.4: TOPLAM / ORTALAMA kutuları kalktı, takvim o kadar büyüyebilir.
+        let room = size.height - 202 - gap * CGFloat(rows - 1)
         let cellH = min(74, max(50, (room / CGFloat(rows)).rounded(.down)))
         let minIndex = min(MonthRef.of(first).index, current.index - 12)
-        let monthTotal = keys.reduce(0) { $0 + (totals[$1] ?? 0) }
-        let avg = engine.average(of: keys, totals: totals, firstDay: first, today: today)
         let todayCol = month == current ? DayKey.weekdayIndex(today) : -1
 
         return VStack(spacing: 14) {
@@ -49,10 +48,6 @@ struct CalendarScreen: View {
                 ArrowButton(forward: true, enabled: month.index < current.index) {
                     month = month.adding(1)
                 }
-            }
-            HStack(spacing: 10) {
-                StatBox(label: "TOPLAM", value: TimeText.hmShort(monthTotal))
-                StatBox(label: "ORTALAMA", value: avg.map { TimeText.hmShort(Int(($0 / 60).rounded()) * 60) } ?? "-:--")
             }
             VStack(spacing: 8) {
                 HStack(spacing: gap) {

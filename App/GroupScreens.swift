@@ -5,10 +5,18 @@ struct GroupTab: View {
     @EnvironmentObject var engine: StopwatchEngine
     @EnvironmentObject var groups: GroupSync
     let onDialog: (AppDialog) -> Void
+    /// DÜELLO ekranındaki KRONOMETREYE GİT
+    var onStopwatch: () -> Void = {}
     @State var settings = false
     /// GEÇMİŞ HAFTALAR açık mı; açıksa seçili hafta (pazartesi)
     @State var history = false
     @State var historyWeek: String? = nil
+    /// PROFİL (1.4): açık profilin üyelik kaydı; VİTRİNİ DÜZENLE açık mı
+    @State var profile: String? = nil
+    @State var showcaseEdit = false
+    /// DÜELLO (1.4): sayfa açık mı; içinde açık alt sayfa
+    @State var duelOpen = false
+    @State var duelPage: DuelPage? = nil
 
     var body: some View {
         let list = engine.groups
@@ -18,8 +26,9 @@ struct GroupTab: View {
             } else {
                 let index = list.firstIndex { $0.id == groups.selectedID } ?? 0
                 let current = list[index]
-                NavLayer(open: settings || history, swipe: historyWeek == nil,
-                         onBack: { settings = false; history = false }) {
+                NavLayer(open: settings || history || profile != nil || duelOpen,
+                         swipe: historyWeek == nil && !showcaseEdit && duelPage == nil,
+                         onBack: { settings = false; history = false; profile = nil; duelOpen = false; duelPage = nil }) {
                     GroupRankScreen(membership: current, index: index, count: list.count,
                                     onMove: { step in
                                         let i = min(max(0, index + step), list.count - 1)
@@ -27,9 +36,23 @@ struct GroupTab: View {
                                     },
                                     onSettings: { settings = true },
                                     onHistory: { history = true },
-                                    onGoal: { onDialog(.groupGoal(current.id)) })
+                                    onGoal: { onDialog(.groupGoal(current.id)) },
+                                    onProfile: { profile = $0 },
+                                    onDuel: { duelOpen = true })
                 } top: {
-                    if settings {
+                    if duelOpen {
+                        DuelHubScreen(membership: current, page: $duelPage,
+                                      onBack: { duelOpen = false; duelPage = nil }, onStopwatch: onStopwatch)
+                    } else if let who = profile {
+                        NavLayer(open: showcaseEdit, onBack: { showcaseEdit = false }) {
+                            ProfileScreen(membership: current, memberID: who, onBack: { profile = nil },
+                                          onEdit: { showcaseEdit = true })
+                        } top: {
+                            if showcaseEdit {
+                                ShowcaseEditScreen(onBack: { showcaseEdit = false })
+                            }
+                        }
+                    } else if settings {
                         GroupSettingsScreen(membership: current, onBack: { settings = false }, onDialog: onDialog)
                     } else {
                         NavLayer(open: historyWeek != nil, onBack: { historyWeek = nil }) {
@@ -49,6 +72,10 @@ struct GroupTab: View {
             settings = false
             history = false
             historyWeek = nil
+            profile = nil
+            showcaseEdit = false
+            duelOpen = false
+            duelPage = nil
         }
     }
 }
@@ -268,6 +295,10 @@ struct GroupRankScreen: View {
     @State var weekly = false
     /// TAKIM HEDEFİ'ni değiştir (kurucu)
     var onGoal: () -> Void = {}
+    /// PROFİL (1.4): birinin profilini aç (üyelik kaydı)
+    var onProfile: (String) -> Void = { _ in }
+    /// DÜELLO (1.4)
+    var onDuel: () -> Void = {}
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -325,14 +356,6 @@ struct GroupRankScreen: View {
             if weekly, let snap {
                 TeamGoalBox(snap: snap, owner: membership.owner, now: now, onEdit: onGoal)
             }
-            HStack(spacing: 10) {
-                statBox("SIRAN", "\(board.rank).", Pal.yellow)
-                if board.leader {
-                    statBox("2.'YE FARK", board.gap.map { "+" + TimeText.hmShort($0) } ?? "-", Pal.green)
-                } else {
-                    statBox("LİDERE", board.gap.map { TimeText.hmShort($0) } ?? "-", .white)
-                }
-            }
             VStack(spacing: 2) {
                 HStack(spacing: 8) {
                     Text("SIRA").frame(width: 52, alignment: .leading)
@@ -345,9 +368,21 @@ struct GroupRankScreen: View {
                 .padding(.bottom, 6)
                 .accessibilityHidden(true)
                 ForEach(Array(board.rows.enumerated()), id: \.element.id) { i, row in
-                    rankRow(i, row)
+                    Button {
+                        onProfile(row.id)
+                    } label: {
+                        rankRow(i, row)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Profili açar")
                 }
             }
+            Text("Bir oyuncuya dokun: profili açılır.")
+                .font(.pixel(7))
+                .foregroundColor(Pal.cyan)
+                .multilineTextAlignment(.center)
+                .accessibilityHidden(true)
             HStack(spacing: 10) {
                 LiveDot()
                 Text("ŞU AN ÇALIŞIYOR")
@@ -357,6 +392,32 @@ struct GroupRankScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
             .accessibilityHidden(true)
+            Button {
+                onProfile(membership.member)
+            } label: {
+                HStack(spacing: 10) {
+                    AvatarView(icon: ShopChoice.currentKey("profil"), frame: ShopChoice.currentKey("cerceve"), unit: 1)
+                    Text("PROFİLİM")
+                }
+            }
+            .buttonStyle(PillButtonStyle(kind: .primary))
+            .accessibilityLabel("Profilim: rekorun, haftan, vitrinin ve şampiyonlukların")
+            let duelCount = DuelCenter.inbox(gid: membership.id, engine: engine, now: now)
+            Button(action: onDuel) {
+                HStack(spacing: 10) {
+                    Text("DÜELLO")
+                    if duelCount > 0 {
+                        Text(verbatim: "\(duelCount)")
+                            .font(.pixel(8))
+                            .foregroundColor(Color(rgb: 0x2a1f00))
+                            .padding(.horizontal, 5)
+                            .frame(minWidth: 22, minHeight: 22)
+                            .background(Pal.yellow)
+                    }
+                }
+            }
+            .buttonStyle(PillButtonStyle(kind: .danger))
+            .accessibilityLabel(duelCount > 0 ? "Düello, \(duelCount) yeni" : "Düello")
             Button(action: onHistory) {
                 HStack(spacing: 10) {
                     PixelArt(sprite: .icCal, unit: 2, tint: Pal.yellow)
@@ -368,11 +429,11 @@ struct GroupRankScreen: View {
             ShareLink(item: GroupSync.inviteURL(membership),
                       message: Text(verbatim: "Chronie'de \(snap?.name ?? membership.name) grubuma katıl:")) {
                 HStack(spacing: 10) {
-                    PixelArt(sprite: .share, unit: 2, tint: Color(rgb: 0x2a1f00))
+                    PixelArt(sprite: .share, unit: 2, tint: Color(rgb: 0xd8d8f0))
                     Text("DAVET ET")
                 }
             }
-            .buttonStyle(PillButtonStyle(kind: .primary))
+            .buttonStyle(PillButtonStyle(kind: .secondary))
             Button(action: onSettings) {
                 HStack(spacing: 8) {
                     PixelArt(sprite: .gear, unit: 2, tint: Pal.grey)
@@ -387,22 +448,6 @@ struct GroupRankScreen: View {
         }
         .padding(.top, 2)
         .padding(.bottom, 16)
-    }
-
-    private func statBox(_ label: String, _ value: String, _ color: Color) -> some View {
-        VStack(spacing: 8) {
-            Text(verbatim: label)
-                .font(.pixel(8))
-                .foregroundColor(Pal.red)
-            Text(verbatim: value)
-                .font(.pixel(14))
-                .foregroundColor(color)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-        }
-        .frame(maxWidth: .infinity)
-        .pixelBox(EdgeInsets(top: 10, leading: 4, bottom: 10, trailing: 4))
-        .accessibilityElement(children: .combine)
     }
 
     private func rankRow(_ i: Int, _ row: GroupBoard.Row) -> some View {

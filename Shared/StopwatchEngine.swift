@@ -24,14 +24,45 @@ final class StopwatchEngine: ObservableObject {
     /// RAKİP SATIRI (1.4): kilit ekranındaki sıradaki hedef (uygulama kurar; widget'ta boş kalır)
     var liveRung: (@MainActor (Date) -> (name: String, left: Int)?)?
 
+    /// ANA EKRAN WİDGET'I (1.4): widget'a bırakılan özet (uygulama kurar; widget'ta boş kalır).
+    /// Kayıtlar her değiştiğinde yeniden yazılır.
+    var widgetFeed: (@MainActor (Date) -> WidgetFeed?)?
+
     /// Puan eksiye düştüğü için geri kilitlenenler: uygulama bir pencereyle söyler (takeRelocked)
     private(set) var relocked: [ShopPurchase] = []
 
     /// Dükkândan kalktığı için puanı iade edilenler: uygulama bir pencereyle söyler (takeRefunded)
     private(set) var refunded: [ShopPurchase] = []
 
+    /// ÇIKIŞ ÖNCESİ KAYITLAR silindi; rozet puanları uygulama rozetleri hesaplayınca düzeltilecek (settleCut)
+    private(set) var cutPending = false
+
+    /// Kayıt dosyasını en son okuduğumuz ya da yazdığımız an: başka bir süreç yazdıysa farklı olur
+    private var diskStamp: Date?
+
+    /// Uygulama açıkken kilit ekranını dakikada bir uygulamadaki duruma eşitleyen iş
+    private var liveWatch: Task<Void, Never>?
+
     private init() {
-        data = StudyStore.load()
+        var loaded = StudyStore.load()
+        if ReleaseCut.cut(&loaded) {
+            StudyStore.save(loaded)
+            cutPending = true
+        }
+        data = loaded
+        diskStamp = StudyStore.stamp()
+    }
+
+    /// Kayıt başka bir süreçte (widget ya da kilit ekranı düğmesi) değiştiyse yeniden okunur.
+    @discardableResult
+    func reloadIfChangedOnDisk() -> Bool {
+        guard let stamp = StudyStore.stamp(), stamp != diskStamp else { return false }
+        var fresh = StudyStore.load()
+        _ = ReleaseCut.cut(&fresh)
+        diskStamp = stamp
+        guard fresh != data else { return false }
+        data = fresh
+        return true
     }
 
     // MARK: Durum
@@ -58,6 +89,19 @@ final class StopwatchEngine: ObservableObject {
 
     func todayTotal(at date: Date) -> Int {
         dayTotals(at: date)[DayKey.key(date)] ?? 0
+    }
+
+    /// Widget özeti için: günün anahtarı, biten süre, süren bölümün o güne düşen başlangıcı, molada mı
+    func widgetBasics(at date: Date) -> (day: String, done: Int, since: Date?, paused: Bool) {
+        let day = DayKey.key(date)
+        let total = todayTotal(at: date)
+        guard let run = data.run, run.isRunning, let last = run.segs.last, let begin = last.first ?? nil else {
+            return (day, total, nil, phase == .paused)
+        }
+        let startMs = max(begin, WidgetFeed.dayStart(day).ms)
+        let since = Date(timeIntervalSince1970: startMs / 1000)
+        let live = max(0, Int(date.timeIntervalSince(since)))
+        return (day, max(0, total - live), since, false)
     }
 
     func hiScore(at date: Date) -> Int {
@@ -117,12 +161,14 @@ final class StopwatchEngine: ObservableObject {
     }
 
     func setIzin(_ key: String, _ on: Bool) {
+        guard ReleaseCut.allows(key) else { return }
         var info = data.days[key] ?? DayInfo()
         info.izin = on ? true : nil
         storeDay(key, info)
     }
 
     func setNote(_ key: String, _ text: String) {
+        guard ReleaseCut.allows(key) else { return }
         var info = data.days[key] ?? DayInfo()
         let t = String(text.prefix(2000))
         info.note = t.isEmpty ? nil : t
@@ -130,7 +176,7 @@ final class StopwatchEngine: ObservableObject {
     }
 
     func addManual(day: String, seconds: Int) {
-        guard seconds > 0 else { return }
+        guard seconds > 0, ReleaseCut.allows(day) else { return }
         data.sessions.append(StudySession(id: Self.uid(), day: day, s: nil, e: nil, dur: seconds, k: "man", at: Date().ms))
         persist()
     }
@@ -224,11 +270,130 @@ final class StopwatchEngine: ObservableObject {
         return wins.count
     }
 
+    // MARK: PROFİL (1.4)
+
+    /// PROFİL VİTRİNİ: seçilen rozetler
+    func setShowcase(_ ids: [String]) {
+        let list = Array(ids.prefix(3))
+        guard data.showcase != list else { return }
+        data.showcase = list
+        persist()
+    }
+
+    /// GÜNÜN ŞAMPİYONU: bir grubun günlerinin birincileri (nil: o gün birinci yok)
+    func mergeGroupDays(_ gid: String, _ days: [String: String?]) {
+        var all = data.groupDays ?? [:]
+        let before = all
+        for (k, v) in days {
+            let key = "\(gid)|\(k)"
+            if let v {
+                all[key] = v
+            } else {
+                all.removeValue(forKey: key)
+            }
+        }
+        guard all != before else { return }
+        data.groupDays = all.isEmpty ? nil : all
+        persist()
+    }
+
+    // MARK: DÜELLO (1.4)
+
+    /// Yalnızca kronometreyle çalışılan süreler gün gün (elle eklenenler hariç), süren bölüm dahil
+    func stopwatchTotals(at date: Date) -> [String: Int] {
+        var totals: [String: Int] = [:]
+        for s in data.sessions where s.k != "man" {
+            totals[s.day, default: 0] += s.dur
+        }
+        for (k, p) in DayMath.split(data.run, now: date.ms) {
+            totals[k, default: 0] += Int(p.ms / 1000)
+        }
+        return totals
+    }
+
+    /// DÜELLO (1.4): kronometreyle çalışılan süre ve günü bitmeden (ertesi sabah 04:00'ten önce) elle eklenen süre.
+    /// Gün bittikten sonra o güne eklenen süre takvimde görünür ama düelloyu değiştirmez.
+    func duelTotals(at date: Date) -> [String: Int] {
+        var totals = stopwatchTotals(at: date)
+        for s in data.sessions where s.k == "man" && Self.inTime(s) {
+            totals[s.day, default: 0] += s.dur
+        }
+        return totals
+    }
+
+    /// Elle eklenen kayıt, gününün bitişinden önce mi eklendi
+    static func inTime(_ s: StudySession) -> Bool {
+        s.at < DayKey.nextDayStartMs(s.day)
+    }
+
+    func addDuel(_ d: Duel) {
+        var list = data.duels ?? []
+        guard !list.contains(where: { $0.id == d.id }) else { return }
+        list.append(d)
+        data.duels = list
+        persist()
+    }
+
+    func cancelDuel(_ id: String) {
+        guard var list = data.duels, let i = list.firstIndex(where: { $0.id == id }) else { return }
+        list[i].x = true
+        data.duels = list
+        persist()
+    }
+
+    /// Davete cevap: true kabul, false ret, nil cevap yok
+    func answerDuel(_ gid: String, _ id: String, _ yes: Bool?) {
+        var all = data.duelAnswers ?? [:]
+        let key = "\(gid)|\(id)"
+        if let yes {
+            all[key] = yes ? "y" : "n"
+        } else {
+            all.removeValue(forKey: key)
+        }
+        guard all != (data.duelAnswers ?? [:]) else { return }
+        data.duelAnswers = all.isEmpty ? nil : all
+        persist()
+    }
+
+    func duelAnswer(_ gid: String, _ id: String) -> String? {
+        data.duelAnswers?["\(gid)|\(id)"]
+    }
+
+    /// Biten düelloyu arşive yazar (bir kez); yazıldıysa true
+    @discardableResult
+    func logDuel(_ log: DuelLog) -> Bool {
+        var list = data.duelLog ?? []
+        guard !list.contains(where: { $0.id == log.id }) else { return false }
+        list.append(log)
+        data.duelLog = list
+        persist()
+        return true
+    }
+
+    func markDuelSeen(_ id: String) {
+        var seen = data.duelSeen ?? []
+        guard !seen.contains(id) else { return }
+        seen.append(id)
+        data.duelSeen = seen
+        persist()
+    }
+
+    /// Eski düellolar silinir (arşivdeki sonuçlar kalır)
+    func pruneDuels(today: String) {
+        let oldest = DayKey.add(today, -(DuelRules.keepDays + 5))
+        let keep = (data.duels ?? []).filter { $0.day >= oldest }
+        guard keep.count != (data.duels ?? []).count else { return }
+        data.duels = keep.isEmpty ? nil : keep
+        persist()
+    }
+
     // MARK: GRUP TAKVİMİ
 
     /// Grubun arşivdeki haftaları, yeniden eskiye
+    /// Biten haftalar, yeniden eskiye. Çıkıştan (12 Aralık 2026) önceki günleri içeren hafta hiç gösterilmez.
     func groupWeeks(_ gid: String) -> [GroupWeek] {
-        (data.groupWeeks ?? []).filter { $0.g == gid }.sorted { $0.w > $1.w }
+        let first = ReleaseCut.firstWeek
+        return (data.groupWeeks ?? []).filter { $0.g == gid && $0.w >= first }.sorted { $0.w > $1.w }
     }
 
     func groupWeek(_ gid: String, _ ws: String) -> GroupWeek? {
@@ -274,6 +439,10 @@ final class StopwatchEngine: ObservableObject {
     func replaceData(_ new: StudyData) {
         StudyStore.saveCopy(data, name: "chronie-data-before-restore.json")
         data = Self.restored(new, current: data)
+        // Yedekte çıkıştan önceki kayıtlar varsa alınmaz
+        if ReleaseCut.cut(&data) {
+            cutPending = true
+        }
         persist()
         checkShop()
         autoCommitIfNeeded()
@@ -510,6 +679,35 @@ final class StopwatchEngine: ObservableObject {
         return first ? (shop.b ?? 0) : nil
     }
 
+    /// ÇIKIŞ ÖNCESİ KAYITLAR silindiyse (bir kez): o kayıtlarla kazanılıp artık kazanılmamış rozetlerin puanı geri
+    /// alınır; YENİ ROZET penceresi de unutulur (yeniden kazanılırsa yine söylenir). Puan eksiye düştüyse en son
+    /// alınanlar kilitlenir.
+    func settleCut(earned ids: Set<String>, total: ([String]) -> Int) {
+        guard cutPending else { return }
+        cutPending = false
+        var changed = false
+        if var shop = data.shop, let bd = shop.bd {
+            let keep = bd.filter { ids.contains($0) }
+            if keep.count != bd.count {
+                shop.bd = keep
+                shop.b = total(keep)
+                data.shop = shop
+                changed = true
+            }
+        }
+        if let seen = data.badgesSeen {
+            let keep = seen.filter { ids.contains($0) }
+            if keep.count != seen.count {
+                data.badgesSeen = keep
+                changed = true
+            }
+        }
+        if changed {
+            persist()
+        }
+        checkShop()
+    }
+
     /// Rozet puanı toplamı
     var badgePoints: Int {
         data.shop?.b ?? 0
@@ -557,9 +755,13 @@ final class StopwatchEngine: ObservableObject {
         endLiveActivities()
     }
 
-    /// Kilit ekranı / Dynamic Island düğmesi: istenen duruma geç (true: çalış, false: mola).
+    /// Kilit ekranı / Dynamic Island / ana ekran widget'ı düğmesi: istenen duruma geç (true: çalış, false: mola).
+    /// Widget'tan kronometre hiç başlamamışken de başlatılabilir; o zaman kilit ekranı da gelir.
     func setRunningFromIntent(_ running: Bool) async {
-        if running, phase == .paused {
+        // Önce en güncel kayıt: düğme uygulamadan ayrı bir süreçte çalışıyor olabilir
+        reloadIfChangedOnDisk()
+        let wasIdle = phase == .idle
+        if running, phase != .running {
             startCore()
         } else if !running, phase == .running {
             pauseCore()
@@ -570,9 +772,13 @@ final class StopwatchEngine: ObservableObject {
             }
             return
         }
-        let content = makeContent(at: Date())
-        for activity in Activity<ChronieAttributes>.activities {
-            await activity.update(content)
+        if wasIdle {
+            syncLiveActivity(startIfNeeded: true)
+        } else {
+            let content = makeContent(at: Date())
+            for activity in Activity<ChronieAttributes>.activities {
+                await activity.update(content)
+            }
         }
         await onStateChange?()
     }
@@ -587,11 +793,58 @@ final class StopwatchEngine: ObservableObject {
         syncLiveActivity(startIfNeeded: true)
     }
 
-    /// Uygulama öne geldiğinde: dünden kalan molayı kaydet, kilit ekranını tazele.
+    /// Uygulama öne geldiğinde: kayıt başka yerde değiştiyse yeniden oku, dünden kalan molayı kaydet,
+    /// kilit ekranını uygulamadaki duruma eşitle (esas olan uygulamadaki süre). Açık kaldıkça dakikada bir yeniden bakılır.
     func appBecameActive() {
+        reloadIfChangedOnDisk()
         autoCommitIfNeeded()
         checkShop()
         syncLiveActivity(startIfNeeded: true)
+        startLiveWatch()
+    }
+
+    /// Uygulama arka plana geçince dakikalık bakış durur
+    func appWentToBackground() {
+        liveWatch?.cancel()
+        liveWatch = nil
+    }
+
+    private func startLiveWatch() {
+        guard liveWatch == nil else { return }
+        liveWatch = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 60_000_000_000)
+                guard !Task.isCancelled, let self else { return }
+                self.reloadIfChangedOnDisk()
+                self.reconcileLiveActivity()
+            }
+        }
+    }
+
+    /// Kilit ekranındaki durum uygulamadakinden farklıysa (çalışıyor / mola, süre) düzeltilir; fazladan kalan kopya kapanır.
+    private func reconcileLiveActivity() {
+        if phase == .idle || !LiveActivitySetting.enabled {
+            endLiveActivities()
+            return
+        }
+        let list = Activity<ChronieAttributes>.activities
+        guard let first = list.first else {
+            syncLiveActivity(startIfNeeded: true)
+            return
+        }
+        for extra in list.dropFirst() {
+            Task { await extra.end(nil, dismissalPolicy: .immediate) }
+        }
+        let want = contentState(at: Date())
+        let have = first.content.state
+        let wrong = have.running != want.running
+            || (want.running && abs(have.timerStart.timeIntervalSince(want.timerStart)) > 2)
+            || (!want.running && abs(have.elapsed - want.elapsed) > 2)
+            || have.theme != want.theme
+        if wrong {
+            let content = makeContent(at: Date())
+            Task { await first.update(content) }
+        }
     }
 
     // MARK: İç işler
@@ -681,7 +934,11 @@ final class StopwatchEngine: ObservableObject {
 
     private func persist() {
         StudyStore.save(data)
+        diskStamp = StudyStore.stamp()
         ShopMirror.store(data.shop)
+        if let feed = widgetFeed?(Date()) {
+            WidgetFeed.save(feed)
+        }
     }
 
     private static func uid() -> String {
@@ -746,8 +1003,12 @@ final class StopwatchEngine: ObservableObject {
                 print("Chronie: canlı etkinlik başlatılamadı: \(error)")
             }
         } else {
-            for activity in current {
+            for activity in current.prefix(1) {
                 Task { await activity.update(content) }
+            }
+            // Birden fazla kalmışsa yalnızca biri kalsın
+            for extra in current.dropFirst() {
+                Task { await extra.end(nil, dismissalPolicy: .immediate) }
             }
         }
     }

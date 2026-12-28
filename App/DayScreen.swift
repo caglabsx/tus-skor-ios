@@ -39,8 +39,10 @@ struct DayScreen: View {
             HStack {
                 BackLink(label: route.from == .saat ? "SAAT" : "TAKVİM", action: onBack)
                 Spacer(minLength: 8)
-                IzinToggle(on: izin) {
-                    engine.setIzin(key, !izin)
+                if ReleaseCut.allows(key) {
+                    IzinToggle(on: izin) {
+                        engine.setIzin(key, !izin)
+                    }
                 }
             }
             ShadowText(text: DayFormat.long(key), size: 16, color: Pal.yellow, shadow: Pal.red, offset: 2)
@@ -96,9 +98,15 @@ struct DayScreen: View {
             }
             .frame(maxWidth: .infinity)
             .pixelBox(EdgeInsets(top: 12, leading: 12, bottom: 10, trailing: 4))
-            NoteField(dayKey: key)
-            AddTimeButton {
-                onDialog(.add(key))
+            if ReleaseCut.allows(key) {
+                NoteField(dayKey: key)
+                AddTimeButton {
+                    onDialog(.add(key))
+                }
+            } else {
+                // Çıkıştan (12 Aralık 2026) önceki günlere kayıt girilmez
+                ArcadeNote(text: ReleaseCut.notice)
+                    .padding(.horizontal, 4)
             }
             if count > 0 && total > 0 {
                 SaveToPhotosButton(seconds: total, week: false, onDialog: onDialog)

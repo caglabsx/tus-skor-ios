@@ -89,7 +89,7 @@ private struct UzayStep: View {
 
 struct UzayGoalSettings: View {
     @EnvironmentObject var engine: StopwatchEngine
-    @AppStorage(GoalKeys.rival) private var rivalOn = true
+    @AppStorage(GoalKeys.rival) private var rivalOn = false
     @ObservedObject var reminder = MorningReminder.shared
     let onDialog: (AppDialog) -> Void
 

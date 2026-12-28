@@ -162,6 +162,17 @@ struct StudyData: Codable, Equatable {
     var goals: [GoalEntry]? = nil
     /// BİTİRDİKLERİM > DERSLER (1.4)
     var courses: [Course]? = nil
+    /// PROFİL VİTRİNİ (1.4): kişinin seçtiği rozetler (en çok 3)
+    var showcase: [String]? = nil
+    /// GÜNÜN ŞAMPİYONU (1.4): grupların biten günlerinin birincisi ("grup|gün" → kişinin ENGELLE kimliği).
+    /// Grup verisinde yalnızca son 35 gün durduğu için telefonda saklanır; yedeğe de girer.
+    var groupDays: [String: String]? = nil
+    /// DÜELLO (1.4): açtığın düellolar, davetlere cevapların ("grup|düello" → "y"/"n"), biten düellolar ve
+    /// sonuç ekranı gösterilenler
+    var duels: [Duel]? = nil
+    var duelAnswers: [String: String]? = nil
+    var duelLog: [DuelLog]? = nil
+    var duelSeen: [String]? = nil
 
     init() {}
 
@@ -183,6 +194,12 @@ struct StudyData: Codable, Equatable {
         groupWeeks = try c.decodeIfPresent([GroupWeek].self, forKey: .groupWeeks)
         goals = try c.decodeIfPresent([GoalEntry].self, forKey: .goals)
         courses = try c.decodeIfPresent([Course].self, forKey: .courses)
+        showcase = try c.decodeIfPresent([String].self, forKey: .showcase)
+        groupDays = try c.decodeIfPresent([String: String].self, forKey: .groupDays)
+        duels = try c.decodeIfPresent([Duel].self, forKey: .duels)
+        duelAnswers = try c.decodeIfPresent([String: String].self, forKey: .duelAnswers)
+        duelLog = try c.decodeIfPresent([DuelLog].self, forKey: .duelLog)
+        duelSeen = try c.decodeIfPresent([String].self, forKey: .duelSeen)
     }
 }
 
@@ -320,18 +337,65 @@ enum DayMath {
     }
 }
 
+/// Kayıt dosyası. 1.4 (68)'den beri uygulama ile widget / kilit ekranı düğmesinin ortak klasöründe (App Group) durur:
+/// düğme hangi süreçte çalışırsa çalışsın aynı kaydı okuyup yazar. Eski yerdeki dosya ilk açılışta oraya kopyalanır
+/// (eskisi silinmez).
 enum StudyStore {
-    static var fileURL: URL {
+    private static let name = "chronie-data.json"
+
+    /// 1.4 (67)'ye kadar: uygulamanın kendi klasörü
+    static var legacyURL: URL {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return dir.appendingPathComponent("chronie-data.json")
+        return dir.appendingPathComponent(name)
+    }
+
+    /// Ortak klasör (App Group); izin yoksa nil
+    static var sharedURL: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: WidgetFeed.appGroup)?
+            .appendingPathComponent("Library/Application Support", isDirectory: true)
+            .appendingPathComponent(name)
+    }
+
+    /// Widget eklentisinde mi çalışıyoruz (kilit ekranı / widget düğmesi oraya düşerse)
+    static var inExtension: Bool {
+        Bundle.main.bundleURL.pathExtension == "appex"
+    }
+
+    /// Okunup yazılan dosya: ortak klasör; taşıma olmadıysa (kopyalanamadıysa) eski yer
+    static var fileURL: URL {
+        let fm = FileManager.default
+        if let shared = sharedURL,
+           inExtension || fm.fileExists(atPath: shared.path) || !fm.fileExists(atPath: legacyURL.path) {
+            return shared
+        }
+        return legacyURL
+    }
+
+    /// Eski yerdeki kaydı ortak klasöre kopyalar (yalnızca uygulamada, bir kez)
+    private static func migrateIfNeeded() {
+        guard !inExtension, let shared = sharedURL else { return }
+        let fm = FileManager.default
+        guard !fm.fileExists(atPath: shared.path), fm.fileExists(atPath: legacyURL.path) else { return }
+        do {
+            try fm.createDirectory(at: shared.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try fm.copyItem(at: legacyURL, to: shared)
+        } catch {
+            print("Chronie: kayıt ortak klasöre taşınamadı: \(error)")
+        }
     }
 
     static func load() -> StudyData {
+        migrateIfNeeded()
         guard let raw = try? Data(contentsOf: fileURL),
               let data = try? JSONDecoder().decode(StudyData.self, from: raw) else {
             return StudyData()
         }
         return data
+    }
+
+    /// Dosyanın son yazıldığı an (başka bir süreç yazdıysa değişir)
+    static func stamp() -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: fileURL.path))?[.modificationDate] as? Date
     }
 
     /// Ayrı bir dosyaya kopya (yedekten yüklemeden önceki kayıtlar)
@@ -341,6 +405,10 @@ enum StudyStore {
     }
 
     static func save(_ data: StudyData) {
+        // Widget eklentisi, uygulama kaydı hiç taşımadan boş bir kayıtla üstüne yazmasın
+        if inExtension && !FileManager.default.fileExists(atPath: fileURL.path) {
+            return
+        }
         do {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(),
                                                     withIntermediateDirectories: true)

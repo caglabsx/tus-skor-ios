@@ -12,6 +12,19 @@ enum UpdateNotes {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
 
+    /// 1.4: SABAH HATIRLATMASI yeni kurulumlarda kapalı başlar. Daha önce kurulmuş ve bu ayara hiç dokunulmamışsa
+    /// eskisi gibi açık kalsın diye "açık" olarak yazılır. Uygulama açılırken her şeyden önce çağrılır.
+    static func keepReminderForExisting(engine: StopwatchEngine) {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: SettingsKey.reminder) == nil else { return }
+        let d = engine.data
+        let installedBefore = defaults.string(forKey: seenKey) != nil || defaults.bool(forKey: "tanitim.goruldu")
+            || !d.sessions.isEmpty || d.run != nil || !(d.groups ?? []).isEmpty
+        if installedBefore {
+            defaults.set(true, forKey: SettingsKey.reminder)
+        }
+    }
+
     /// Uygulama açılırken. `shopStarted`: puanlar bu açılışta başladı (1.2'ye geçiş ya da yeni kurulum).
     static func prepare(engine: StopwatchEngine, shopStarted: Bool) {
         let defaults = UserDefaults.standard
@@ -23,6 +36,12 @@ enum UpdateNotes {
         if hadData, previous != currentVersion, (previous ?? "0").compare("1.3", options: .numeric) == .orderedAscending,
            currentVersion.compare("1.3", options: .numeric) != .orderedAscending {
             pending = ("1.3'TE NELER YENİ", whatsNew13)
+            return
+        }
+        // 1.4'e geçenlere bir kez
+        if hadData, previous != currentVersion, (previous ?? "0").compare("1.4", options: .numeric) == .orderedAscending,
+           currentVersion.compare("1.4", options: .numeric) != .orderedAscending {
+            pending = ("1.4'TE NELER YENİ", whatsNew14)
             return
         }
         guard shopStarted else { return }
@@ -48,6 +67,18 @@ enum UpdateNotes {
     }
 
     // 1.4'te yapılanlar da 1.3 olarak çıktı (1.3 hiç yayınlanmadı); hepsi bu pencerede
+    // 1.4'ün yenilikleri (App Store'daki "Bu sürümdeki yenilikler" yazısıyla aynı: fastlane/metadata/tr/release_notes.txt)
+    static let whatsNew14 = """
+- Apple Watch: Saatten tek dokunuşla kronometreyi başlat ve molaya al. Süren saatte görünür.
+- Widget'lar: Ana ekrana ve kilit ekranına Chronie widget'ı ekle, süren canlı saysın. Her temada kendi görünüşü.
+- Düello (Arcade): Grubundan birini bir gün için düelloya çağır. O gün en çok çalışan kazanır. Yeni düellocu rozetleri.
+- Profil (Arcade): Gruptaki birinin adına dokun: rekoru, haftası, vitrini ve şampiyonlukları.
+- 16 yeni kazanılan unvan.
+- Kilit ekranındaki süre ile uygulamadaki sürenin farklı görünmesi düzeltildi.
+- Takvim ve grup sayfası sadeleşti.
+- Chronie'nin yayına çıktığı 12 Aralık 2026'dan önceki deneme kayıtları silindi.
+"""
+
     static let whatsNew13 = """
         • Günlük hedef ve hedef serileri; istersen akşam 21:00 hatırlatması.
         • SIRADAKİ: geçeceğin bir sonraki hedef kronometrede ve kilit ekranında.

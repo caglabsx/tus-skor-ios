@@ -275,11 +275,13 @@ struct OSDayView: View {
         let running = engine.phase == .running
 
         return VStack(alignment: .leading, spacing: 0) {
-            OSCheckbox(label: "İzin günü", on: izin) {
-                engine.setIzin(key, !izin)
+            if ReleaseCut.allows(key) {
+                OSCheckbox(label: "İzin günü", on: izin) {
+                    engine.setIzin(key, !izin)
+                }
+                .padding(.leading, 4)
+                .padding(.top, 6)
             }
-            .padding(.leading, 4)
-            .padding(.top, 6)
             OSSectionLabel(title: "Günün skoru")
                 .padding(.top, 8)
             score(total: total, count: count, izin: izin, rank: rank)
@@ -325,13 +327,25 @@ struct OSDayView: View {
             .padding(2)
             .osField()
             .padding(.top, 4)
-            OSSectionLabel(title: "Notlar")
-                .padding(.top, 16)
-            OSNoteField(dayKey: key)
-                .padding(.top, 4)
+            if ReleaseCut.allows(key) {
+                OSSectionLabel(title: "Notlar")
+                    .padding(.top, 16)
+                OSNoteField(dayKey: key)
+                    .padding(.top, 4)
+            } else {
+                // Çıkıştan (12 Aralık 2026) önceki günlere kayıt girilmez
+                Text(verbatim: ReleaseCut.notice)
+                    .font(OSPal.text(20))
+                    .foregroundColor(OSPal.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
+                    .padding(.top, 16)
+            }
             VStack(spacing: 10) {
-                OSWideButton(icon: .osPlus, title: "Süre ekle…") {
-                    onDialog(.add(key))
+                if ReleaseCut.allows(key) {
+                    OSWideButton(icon: .osPlus, title: "Süre ekle…") {
+                        onDialog(.add(key))
+                    }
                 }
                 if count > 0 && total > 0 {
                     OSSaveToPhotosButton(onDialog: onDialog) {

@@ -45,7 +45,7 @@ final class MorningReminder: ObservableObject {
 
     /// Ayarlar'daki anahtar (iPhone'un izni ayrı)
     var enabled: Bool {
-        get { UserDefaults.standard.object(forKey: SettingsKey.reminder) as? Bool ?? true }
+        get { UserDefaults.standard.object(forKey: SettingsKey.reminder) as? Bool ?? false }
         set {
             objectWillChange.send()
             UserDefaults.standard.set(newValue, forKey: SettingsKey.reminder)
@@ -102,13 +102,25 @@ final class MorningReminder: ObservableObject {
     private func submit() {
         let center = UNUserNotificationCenter.current()
         let today = DayKey.key(Date())
-        center.removePendingNotificationRequests(withIdentifiers: (-1...5).map { Self.prefix + DayKey.add(today, $0) })
+        center.removePendingNotificationRequests(withIdentifiers: (-1...9).map { Self.prefix + DayKey.add(today, $0) })
         center.removePendingNotificationRequests(withIdentifiers: (-1...1).map { Self.eveningPrefix + DayKey.add(today, $0) })
         guard allowed else { return }
         let engine = StopwatchEngine.shared
         let snap = engine.snapshot(at: Date())
         if enabled {
-            let items = Self.plan(snap, running: engine.phase == .running, theme: AppTheme.current)
+            var items = Self.plan(snap, running: engine.phase == .running, theme: AppTheme.current)
+            // DÜELLO (1.4): düello sabahları aynı anahtarla gelir; o sabah hatırlatma varsa ona eklenir
+            let now = Date()
+            let early = Calendar.current.component(.hour, from: now) < Self.hour
+            for (day, rivals) in DuelCenter.reminderDays(engine: engine, now: now) {
+                guard day > today || early else { continue }
+                let line = "Bugün düellon var: \(rivals). Kronometreyi başlat, geride kalma!"
+                if let i = items.firstIndex(where: { $0.day == day }) {
+                    items[i] = Item(day: day, title: items[i].title, body: items[i].body + "\n" + line)
+                } else {
+                    items.append(Item(day: day, title: "BUGÜN DÜELLO VAR!", body: line))
+                }
+            }
             for item in items {
                 center.add(Self.request(item), withCompletionHandler: nil)
             }

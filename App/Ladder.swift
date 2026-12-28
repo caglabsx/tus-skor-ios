@@ -46,10 +46,18 @@ enum Ladder {
         if let goal = DailyGoal.target(s.data, for: today) {
             list.append(Rung(id: "hedef", kind: .goal, name: "HEDEF", title: "Hedef", target: goal))
         }
+        // DÜELLO (1.4): bugünkü düello rakipleri. Bugün elle eklenen süre de düelloda sayıldığı için hedef
+        // doğrudan rakibin düello süresi (satır, düelloda öne geçtiğin anı gösterir).
+        let engine = StopwatchEngine.shared
+        var seen = Set<String>()
+        for r in DuelCenter.liveRivals(engine: engine, now: now) {
+            seen.insert(r.key)
+            list.append(Rung(id: "d:" + r.key, kind: .rival, name: "DÜELLO: " + r.name.uppercased(with: tr),
+                             title: "Düello: " + r.name, target: r.seconds))
+        }
         // Gruptaki rakipler (bugünkü toplamları)
         let sync = GroupSync.shared
         let dayStart = DayKey.nextDayStartMs(DayKey.add(today, -1))
-        var seen = Set<String>()
         for m in s.data.groups ?? [] {
             guard let snap = sync.snapshots[m.id] else { continue }
             for member in snap.members where !member.me && !sync.blocked.contains(member.blockKey) {
@@ -168,7 +176,7 @@ enum Ladder {
 /// ARCADE: kronometrenin altındaki rakip satırı ve geçince kutlama
 struct RivalLine: View {
     @EnvironmentObject var engine: StopwatchEngine
-    @AppStorage(GoalKeys.rival) private var rivalOn = true
+    @AppStorage(GoalKeys.rival) private var rivalOn = false
     let now: Date
     @State private var banner: (text: String, big: Bool, until: Date)? = nil
 

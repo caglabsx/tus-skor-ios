@@ -17,7 +17,7 @@ on:
         default: ""
 
 permissions:
-  contents: read
+  contents: write   # imza profilleri adımı yeni profili "certs" dalına yazar
 
 concurrency:
   group: codemagic
@@ -41,5 +41,35 @@ jobs:
             *) echo "::error::Codemagic yalnızca main ve guncelleme-… dallarını derler (istenen: $BRANCH)."; exit 1 ;;
           esac
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.branch }}
+      # Codemagic sertifikaları yalnızca okur. Yeni bir paket kimliği (Apple Watch, 1.4) varsa kimlik ve profili
+      # burada (Mac gerekmeden) açılıp "certs" dalına yazılır. Başarısız olursa derleme yine de denenir.
+      - name: Ruby
+        id: ruby
+        continue-on-error: true
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - name: İmza anahtarı
+        id: keys
+        if: steps.ruby.outcome == 'success'
+        continue-on-error: true
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gem install fastlane --no-document
+          python3 .github/scripts/prepare_secrets.py
+      - name: İmza profilleri
+        if: steps.keys.outcome == 'success'
+        continue-on-error: true
+        env:
+          MATCH_GIT_URL: https://github.com/${{ github.repository }}.git
+          FASTLANE_SKIP_UPDATE_CHECK: "1"
+          FASTLANE_HIDE_CHANGELOG: "1"
+        run: fastlane ios imza_profilleri
       - name: Codemagic'te derle ve bekle
         run: python3 .github/scripts/codemagic_build.py

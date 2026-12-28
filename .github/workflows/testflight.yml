@@ -17,6 +17,11 @@ on:
       - ".github/scripts/codemagic_build.py"
       - "codemagic.yaml"
   workflow_dispatch:
+    inputs:
+      force_profiles:
+        description: "İmza profillerini yeniden oluştur (yeni bir yetenek, örneğin App Group eklendiyse)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write   # match, şifreli sertifikaları "certs" dalına yazar
@@ -61,6 +66,7 @@ jobs:
       - name: Derle, imzala, TestFlight'a yükle
         env:
           MATCH_GIT_URL: https://github.com/${{ github.repository }}.git
+          FORCE_PROFILES: ${{ inputs.force_profiles && '1' || '' }}
         run: |
           set -o pipefail
           fastlane beta 2>&1 | tee fastlane.log
