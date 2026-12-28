@@ -46,15 +46,14 @@ enum Ladder {
         if let goal = DailyGoal.target(s.data, for: today) {
             list.append(Rung(id: "hedef", kind: .goal, name: "HEDEF", title: "Hedef", target: goal))
         }
-        // DÜELLO (1.4): bugünkü düello rakipleri. Düelloda yalnızca kronometre sayıldığı için bugün elle
-        // eklediğin süre hedefe eklenir (satır, düelloda öne geçtiğin anı gösterir).
+        // DÜELLO (1.4): bugünkü düello rakipleri. Bugün elle eklenen süre de düelloda sayıldığı için hedef
+        // doğrudan rakibin düello süresi (satır, düelloda öne geçtiğin anı gösterir).
         let engine = StopwatchEngine.shared
-        let manual = max(0, s.total(today) - (engine.stopwatchTotals(at: now)[today] ?? 0))
         var seen = Set<String>()
         for r in DuelCenter.liveRivals(engine: engine, now: now) {
             seen.insert(r.key)
             list.append(Rung(id: "d:" + r.key, kind: .rival, name: "DÜELLO: " + r.name.uppercased(with: tr),
-                             title: "Düello: " + r.name, target: r.seconds + manual))
+                             title: "Düello: " + r.name, target: r.seconds))
         }
         // Gruptaki rakipler (bugünkü toplamları)
         let sync = GroupSync.shared

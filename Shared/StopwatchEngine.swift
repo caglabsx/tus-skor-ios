@@ -311,6 +311,21 @@ final class StopwatchEngine: ObservableObject {
         return totals
     }
 
+    /// DÜELLO (1.4): kronometreyle çalışılan süre ve günü bitmeden (ertesi sabah 04:00'ten önce) elle eklenen süre.
+    /// Gün bittikten sonra o güne eklenen süre takvimde görünür ama düelloyu değiştirmez.
+    func duelTotals(at date: Date) -> [String: Int] {
+        var totals = stopwatchTotals(at: date)
+        for s in data.sessions where s.k == "man" && Self.inTime(s) {
+            totals[s.day, default: 0] += s.dur
+        }
+        return totals
+    }
+
+    /// Elle eklenen kayıt, gününün bitişinden önce mi eklendi
+    static func inTime(_ s: StudySession) -> Bool {
+        s.at < DayKey.nextDayStartMs(s.day)
+    }
+
     func addDuel(_ d: Duel) {
         var list = data.duels ?? []
         guard !list.contains(where: { $0.id == d.id }) else { return }

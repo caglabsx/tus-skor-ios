@@ -133,7 +133,7 @@ struct DuelHomeScreen: View {
             .buttonStyle(PillButtonStyle(kind: .danger))
             if items.isEmpty && logs.isEmpty {
                 ArcadeNote(text: "Henüz düellon yok. DÜELLO İSTE ile grubundan birini bir gün için düelloya çağır: "
-                           + "o gün kronometreyle en çok çalışan kazanır.")
+                           + "o gün en çok çalışan kazanır.")
                     .padding(.horizontal, 4)
             }
             ForEach(invites) { item in
@@ -469,8 +469,9 @@ struct DuelCreateScreen: View {
                         .foregroundColor(.white)
                         .lineSpacing(5)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("Sabah 04:00'ten ertesi sabah 04:00'e kadar kronometreyle çalışılan süre sayılır. "
-                         + "Elle eklenen süre sayılmaz. Gün başlayana kadar en az biri kabul etmezse düello iptal olur.")
+                    Text("Sabah 04:00'ten ertesi sabah 04:00'e kadar çalışılan süre sayılır. Elle eklenen süre de "
+                         + "sayılır, ama gün bittikten sonra eklenen sayılmaz. Gün başlayana kadar en az biri kabul "
+                         + "etmezse düello iptal olur.")
                         .font(.pixel(6))
                         .foregroundColor(Pal.grey)
                         .lineSpacing(5)
@@ -625,7 +626,7 @@ struct DuelLiveScreen: View {
                 } else {
                     group(item, now: now)
                 }
-                Text("Sadece kronometreyle çalışılan süre sayılır.")
+                Text("Elle eklenen süre de sayılır; gün bitmeden ekle.")
                     .font(.pixel(7))
                     .foregroundColor(Pal.grey)
                     .multilineTextAlignment(.center)

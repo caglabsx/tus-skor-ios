@@ -34,7 +34,7 @@ enum DuelCenter {
         let frame: String?
         let me: Bool
         let answer: Answer
-        /// O günkü kronometre süresi (saniye)
+        /// O günkü düello süresi (saniye): kronometre ve günü bitmeden elle eklenen
         let seconds: Int
         /// Şu an çalışıyor
         let live: Bool
@@ -94,7 +94,7 @@ enum DuelCenter {
         for member in snap.members where !member.me {
             byKey[member.blockKey] = member
         }
-        let mine = engine.stopwatchTotals(at: now)
+        let mine = engine.duelTotals(at: now)
         let myLive = engine.phase == .running
 
         // Düellolar: kendi açtıkların telefondan, başkalarınınki onların kaydından
@@ -218,7 +218,7 @@ enum DuelCenter {
         (engine.data.duelLog ?? []).filter { $0.r == "w" }.count
     }
 
-    /// Bugün süren düellolardaki rakipler (SIRADAKİ satırı için): ENGELLE kimliği, ad, kronometre süresi
+    /// Bugün süren düellolardaki rakipler (SIRADAKİ satırı için): ENGELLE kimliği, ad, düello süresi
     static func liveRivals(engine: StopwatchEngine, now: Date) -> [(key: String, name: String, seconds: Int)] {
         var out: [(key: String, name: String, seconds: Int)] = []
         var seen = Set<String>()

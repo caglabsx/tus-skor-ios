@@ -106,8 +106,9 @@ struct PlayerPayload: Codable, Equatable {
     var b: Int? = nil
     var r: String? = nil
     var v: [String]? = nil
-    /// DÜELLO (1.4): açtığı düellolar, davetlere cevapları (düello → "y"/"n"), son 35 günün yalnızca
-    /// kronometreyle çalışılan süreleri (süren bölüm hariç) ve düello sonuçları [kazandı, kaybetti, berabere].
+    /// DÜELLO (1.4): açtığı düellolar, davetlere cevapları (düello → "y"/"n"), son 35 günün düello süreleri
+    /// (süren bölüm hariç) ve düello sonuçları [kazandı, kaybetti, berabere]. Düello süresi: kronometre ve günü
+    /// bitmeden elle eklenen süre (68. derlemeye kadar yalnızca kronometre).
     /// Eski sürümlerde yok: düelloya çağrılamaz.
     var du: [Duel]? = nil
     var da: [String: String]? = nil
@@ -357,9 +358,9 @@ final class GroupSync: ObservableObject {
         for s in engine.data.sessions {
             totals[s.day, default: 0] += s.dur
         }
-        // DÜELLO: yalnızca kronometre (elle eklenenler hariç)
+        // DÜELLO: kronometre ve günü bitmeden elle eklenen süre (sonradan eklenen düelloyu değiştirmez)
         var watch: [String: Int] = [:]
-        for s in engine.data.sessions where s.k != "man" && s.day >= from {
+        for s in engine.data.sessions where s.day >= from && (s.k != "man" || StopwatchEngine.inTime(s)) {
             watch[s.day, default: 0] += s.dur
         }
         var start: Double? = nil
