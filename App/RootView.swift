@@ -40,6 +40,8 @@ struct RootView: View {
     @State private var dialog: AppDialog?
     /// HAFTANIN SONUÇLARI (her grup için geçen hafta bir kez, ekranı kaplar)
     @State private var weekResult: GroupWeekRef?
+    /// DÜELLO sonucu (ARCADE)
+    @State private var duelResult: String?
     /// AYLIK ÖZET: ayın ilk açılışında geçen ay (bir kez, ekranı kaplar); ANALİZ'den açılan ay
     @State private var monthResult: String?
     @State private var monthPage: String?
@@ -80,6 +82,14 @@ struct RootView: View {
                 GroupWeekResultOverlay(ref: ref, onClose: closeWeekResult)
                     .transition(.opacity)
                     .id(ref.id)
+            }
+        }
+        .overlay {
+            // DÜELLO (1.4, ARCADE): ertesi gün açılışta sonuç
+            if let id = duelResult, theme == .arcade {
+                DuelResultOverlay(logID: id, onClose: closeDuelResult)
+                    .transition(.opacity)
+                    .id(id)
             }
         }
         .overlay {
@@ -669,7 +679,7 @@ struct RootView: View {
                 }
             }
         case .grup:
-            GroupTab(onDialog: showDialog)
+            GroupTab(onDialog: showDialog, onStopwatch: { selectTab(.saat) })
         }
     }
 
@@ -789,6 +799,13 @@ struct RootView: View {
                  base: base, top: top)
     }
 
+    private func closeDuelResult() {
+        if let id = duelResult {
+            StopwatchEngine.shared.markDuelSeen(id)
+        }
+        duelResult = nil
+    }
+
     /// HAFTANIN SONUÇLARI kapanınca bu hafta bu grup için bir daha gösterilmez
     private func closeWeekResult() {
         if let ref = weekResult {
@@ -837,7 +854,7 @@ struct RootView: View {
         if let current = AppTheme(rawValue: themeRaw), !current.unlocked {
             themeRaw = AppTheme.arcade.rawValue
         }
-        guard dialog == nil, weekResult == nil, monthResult == nil, !onboarding else { return }
+        guard dialog == nil, weekResult == nil, monthResult == nil, duelResult == nil, !onboarding else { return }
         let engine = StopwatchEngine.shared
         let now = Date()
         if let due = engine.continueDue(at: now) {
@@ -886,6 +903,17 @@ struct RootView: View {
             }
             return
         }
+        // DÜELLO (1.4, ARCADE): biten düellonun sonucu (bir kez)
+        if theme == .arcade, let id = DuelCenter.pendingResult(engine: engine, now: now) {
+            hideKeyboard()
+            duelResult = id
+            if engine.data.duelLog?.first(where: { $0.id == id })?.r == "w" {
+                Feedback.shared.fire(.highScore)
+            } else {
+                Feedback.shared.fire(.badge)
+            }
+            return
+        }
         // AYLIK ÖZET: ayın ilk açılışında geçen ay
         if let m = MonthResults.pending(engine, now: now) {
             hideKeyboard()
@@ -912,8 +940,12 @@ struct RootView: View {
 struct NavBar: View {
     let tab: AppTab
     let onSelect: (AppTab) -> Void
+    /// DÜELLO (1.4): cevap bekleyen davet ya da görülmemiş sonuç varsa GRUP'ta kırmızı nokta
+    @ObservedObject private var groups = GroupSync.shared
+    @ObservedObject private var engine = StopwatchEngine.shared
 
     var body: some View {
+        let dot = DuelCenter.inbox(gid: nil, engine: engine, now: Date()) > 0
         VStack(spacing: 0) {
             Rectangle()
                 .fill(Pal.red)
@@ -925,6 +957,14 @@ struct NavBar: View {
                     } label: {
                         VStack(spacing: 9) {
                             PixelArt(sprite: item.icon, unit: 3, tint: item == tab ? Pal.yellow : Pal.grey)
+                                .overlay(alignment: .topTrailing) {
+                                    if item == .grup && dot {
+                                        Rectangle()
+                                            .fill(Pal.red)
+                                            .frame(width: 8, height: 8)
+                                            .offset(x: 8, y: -5)
+                                    }
+                                }
                             Text(item.label)
                                 .font(.pixel(8))
                                 .foregroundColor(item == tab ? Pal.yellow : Pal.grey)
@@ -935,7 +975,7 @@ struct NavBar: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(item.label)
+                    .accessibilityLabel(item == .grup && dot ? "GRUP, yeni düello" : item.label)
                     .accessibilityAddTraits(item == tab ? AccessibilityTraits.isSelected : [])
                 }
             }

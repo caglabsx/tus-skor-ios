@@ -278,6 +278,81 @@ final class StopwatchEngine: ObservableObject {
         persist()
     }
 
+    // MARK: DÜELLO (1.4)
+
+    /// Yalnızca kronometreyle çalışılan süreler gün gün (elle eklenenler hariç), süren bölüm dahil
+    func stopwatchTotals(at date: Date) -> [String: Int] {
+        var totals: [String: Int] = [:]
+        for s in data.sessions where s.k != "man" {
+            totals[s.day, default: 0] += s.dur
+        }
+        for (k, p) in DayMath.split(data.run, now: date.ms) {
+            totals[k, default: 0] += Int(p.ms / 1000)
+        }
+        return totals
+    }
+
+    func addDuel(_ d: Duel) {
+        var list = data.duels ?? []
+        guard !list.contains(where: { $0.id == d.id }) else { return }
+        list.append(d)
+        data.duels = list
+        persist()
+    }
+
+    func cancelDuel(_ id: String) {
+        guard var list = data.duels, let i = list.firstIndex(where: { $0.id == id }) else { return }
+        list[i].x = true
+        data.duels = list
+        persist()
+    }
+
+    /// Davete cevap: true kabul, false ret, nil cevap yok
+    func answerDuel(_ gid: String, _ id: String, _ yes: Bool?) {
+        var all = data.duelAnswers ?? [:]
+        let key = "\(gid)|\(id)"
+        if let yes {
+            all[key] = yes ? "y" : "n"
+        } else {
+            all.removeValue(forKey: key)
+        }
+        guard all != (data.duelAnswers ?? [:]) else { return }
+        data.duelAnswers = all.isEmpty ? nil : all
+        persist()
+    }
+
+    func duelAnswer(_ gid: String, _ id: String) -> String? {
+        data.duelAnswers?["\(gid)|\(id)"]
+    }
+
+    /// Biten düelloyu arşive yazar (bir kez); yazıldıysa true
+    @discardableResult
+    func logDuel(_ log: DuelLog) -> Bool {
+        var list = data.duelLog ?? []
+        guard !list.contains(where: { $0.id == log.id }) else { return false }
+        list.append(log)
+        data.duelLog = list
+        persist()
+        return true
+    }
+
+    func markDuelSeen(_ id: String) {
+        var seen = data.duelSeen ?? []
+        guard !seen.contains(id) else { return }
+        seen.append(id)
+        data.duelSeen = seen
+        persist()
+    }
+
+    /// Eski düellolar silinir (arşivdeki sonuçlar kalır)
+    func pruneDuels(today: String) {
+        let oldest = DayKey.add(today, -(DuelRules.keepDays + 5))
+        let keep = (data.duels ?? []).filter { $0.day >= oldest }
+        guard keep.count != (data.duels ?? []).count else { return }
+        data.duels = keep.isEmpty ? nil : keep
+        persist()
+    }
+
     // MARK: GRUP TAKVİMİ
 
     /// Grubun arşivdeki haftaları, yeniden eskiye

@@ -116,6 +116,7 @@ enum BadgeCatalog {
         "kisamola": .gumus, "nefes": .gumus, "taze": .gumus,
         "koleksiyoncu": .gumus, "ucdunya": .altin,
         "hseri14": .gumus, "hseri30": .altin, "takim5": .gumus, "takim20": .altin, "bigboss": .altin,
+        "duello20": .gumus, "duello50": .altin,
     ]
 
     /// Puanı verilmiş rozetlerin toplam puanı: kademe puanları ve tamamlanan grupların bonusu
@@ -156,6 +157,8 @@ enum BadgeCatalog {
     /// TAKIM HEDEFİ (1.4): grupça tutturulan haftalar (hedef kişi başı en az 10 saat)
     static let teamBadges: [(String, Int)] = [("takim1", 1), ("takim5", 5), ("takim20", 20)]
     static let groupBadges = ["grupkatil", "gunbirinci", "haftasampiyon", "sampiyon4", "birlikte"]
+    /// DÜELLOCU (1.4): kazanılan düellolar
+    static let duelBadges: [(String, Int)] = [("duello5", 5), ("duello20", 20), ("duello50", 50)]
 
     static let groups: [BadgeGroup] = [
         BadgeGroup(name: "İLK ADIMLAR", palette: .o, badges: [
@@ -231,6 +234,11 @@ enum BadgeCatalog {
             b("takim5", "5", "5 BOSS", "Grubunla 5 hafta takım hedefini tuttur (hedef kişi başı en az 10 saat)."),
             b("takim20", "20", "20 BOSS", "Grubunla 20 hafta takım hedefini tuttur (hedef kişi başı en az 10 saat)."),
             b("bigboss", "crown", "BIG BOSS AVCISI", "Ayın son haftasındaki BIG BOSS'u grubunla yen (hedef %50 daha yüksek)."),
+        ]),
+        BadgeGroup(name: "DÜELLO", palette: .r, badges: [
+            b("duello5", "sword", "DÜELLOCU", "Grubunda 5 düello kazan."),
+            b("duello20", "sword", "USTA DÜELLOCU", "Grubunda 20 düello kazan."),
+            b("duello50", "sword", "EFSANE DÜELLOCU", "Grubunda 50 düello kazan."),
         ]),
         BadgeGroup(name: "BÜYÜK İŞLER", palette: .g, badges: [
             b("is1", "flag", "İLK İŞ", "BİTİRDİKLERİM listesine ilk büyük işini ekle."),
@@ -683,6 +691,11 @@ struct BadgeBook {
             fraction[id] = part(Double(teamWeeks.count), Double(n))
         }
         fraction["sampiyon4"] = part(Double(s.data.groupWins?.count ?? 0), 4)
+        let duelWins = (s.data.duelLog ?? []).filter { $0.r == "w" }.count
+        for (id, n) in BadgeCatalog.duelBadges {
+            progress[id] = "\(duelWins) DÜELLO KAZANDIN"
+            fraction[id] = part(Double(duelWins), Double(n))
+        }
         fraction["kisamola"] = part(Double(short), 10)
         fraction["koleksiyoncu"] = part(Double(bought.count), 10)
         fraction["gunlukcu"] = part(Double(notes), 5)
@@ -751,6 +764,9 @@ extension BadgeCatalog {
         case "haftasampiyon": return "Grubunda haftayı birinci bitirdin. Böyle devam!"
         case "sampiyon4": return "Grubunda 4 hafta birinci oldun. Böyle devam!"
         case "birlikte": return "Grubundan biriyle aynı anda çalıştın. Birlikte daha güzel!"
+        case "duello5": return "5 düello kazandın. Artık bir düellocusun!"
+        case "duello20": return "20 düello kazandın. Usta bir düellocusun!"
+        case "duello50": return "50 düello kazandın. Efsane bir düellocusun!"
         case "is1": return "BİTİRDİKLERİM listesine ilk büyük işini ekledin. Böyle devam!"
         case "is5": return "BİTİRDİKLERİM listesine 5 iş ekledin. Böyle devam!"
         case "is10": return "BİTİRDİKLERİM listesine 10 iş ekledin. Böyle devam!"

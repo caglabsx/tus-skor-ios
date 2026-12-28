@@ -106,9 +106,17 @@ struct PlayerPayload: Codable, Equatable {
     var b: Int? = nil
     var r: String? = nil
     var v: [String]? = nil
+    /// DÜELLO (1.4): açtığı düellolar, davetlere cevapları (düello → "y"/"n"), son 35 günün yalnızca
+    /// kronometreyle çalışılan süreleri (süren bölüm hariç) ve düello sonuçları [kazandı, kaybetti, berabere].
+    /// Eski sürümlerde yok: düelloya çağrılamaz.
+    var du: [Duel]? = nil
+    var da: [String: String]? = nil
+    var sw: [String: Int]? = nil
+    var dr: [Int]? = nil
 
     func sameContent(_ o: PlayerPayload) -> Bool {
         n == o.n && d == o.d && s == o.s && i == o.i && f == o.f && u == o.u && b == o.b && r == o.r && v == o.v
+            && du == o.du && da == o.da && sw == o.sw && dr == o.dr
     }
 
     /// Başkasının adı uygunsuz ad süzgecinden geçmezse yıldızla gösterilir.
@@ -340,13 +348,19 @@ final class GroupSync: ObservableObject {
 
     // MARK: Kendi kaydın
 
-    /// Gruba giden bilgi: son 35 günün toplamları ve (gösteriliyorsa) süren bölümün başlangıcı
-    func payload(player: String, live: Bool, now: Date = Date()) -> PlayerPayload {
+    /// Gruba giden bilgi: son 35 günün toplamları ve (gösteriliyorsa) süren bölümün başlangıcı.
+    /// `gid`: hangi grubun kaydı (o grubun düelloları gider)
+    func payload(player: String, live: Bool, now: Date = Date(), gid: String? = nil) -> PlayerPayload {
         let from = DayKey.add(DayKey.key(now), -34)
         // Bütün günler: gruba son 35 gün gider, rekor hepsinden bulunur
         var totals: [String: Int] = [:]
         for s in engine.data.sessions {
             totals[s.day, default: 0] += s.dur
+        }
+        // DÜELLO: yalnızca kronometre (elle eklenenler hariç)
+        var watch: [String: Int] = [:]
+        for s in engine.data.sessions where s.k != "man" && s.day >= from {
+            watch[s.day, default: 0] += s.dur
         }
         var start: Double? = nil
         if var run = engine.data.run {
@@ -358,7 +372,32 @@ final class GroupSync: ObservableObject {
             }
             for (k, part) in DayMath.split(run, now: now.ms) {
                 totals[k, default: 0] += Int(part.ms / 1000)
+                if k >= from {
+                    watch[k, default: 0] += Int(part.ms / 1000)
+                }
             }
+        }
+        var duels: [Duel]? = nil
+        var answers: [String: String]? = nil
+        var record: [Int]? = nil
+        var watched: [String: Int]? = nil
+        if let gid {
+            let oldest = DayKey.add(DayKey.key(now), -DuelRules.keepDays)
+            duels = (engine.data.duels ?? []).filter { $0.g == gid && $0.day >= oldest }.map { d in
+                var d = d
+                d.g = nil
+                return d
+            }
+            let prefix = gid + "|"
+            var a: [String: String] = [:]
+            for (k, v) in engine.data.duelAnswers ?? [:] where k.hasPrefix(prefix) {
+                a[String(k.dropFirst(prefix.count))] = v
+            }
+            answers = a
+            let logs = (engine.data.duelLog ?? []).filter { $0.g == gid }
+            record = [logs.filter { $0.r == "w" }.count, logs.filter { $0.r == "l" }.count,
+                      logs.filter { $0.r == "d" }.count]
+            watched = watch.filter { $0.value > 0 }
         }
         // REKOR: en uzun gün; eşitlikte ilk ulaşılan
         let best = totals.filter { $0.value > 0 }.max {
@@ -367,7 +406,7 @@ final class GroupSync: ObservableObject {
         return PlayerPayload(n: player, d: totals.filter { $0.key >= from && $0.value > 0 }, s: start, t: now.ms,
                              i: ShopChoice.currentKey("profil"), f: ShopChoice.currentKey("cerceve"),
                              u: ShopChoice.currentKey("unvan"), b: best?.value, r: best?.key,
-                             v: ProfileShowcase.ids(engine, now: now))
+                             v: ProfileShowcase.ids(engine, now: now), du: duels, da: answers, sw: watched, dr: record)
     }
 
     private func memberRecord(_ m: GroupMembership, payload p: PlayerPayload) throws -> CKRecord {
@@ -385,7 +424,7 @@ final class GroupSync: ObservableObject {
         var records: [CKRecord] = []
         var pending: [String: PlayerPayload] = [:]
         for m in list {
-            let p = payload(player: m.player, live: m.live ?? true)
+            let p = payload(player: m.player, live: m.live ?? true, gid: m.id)
             if !force, let last = written[m.member], last.sameContent(p) { continue }
             guard let r = try? memberRecord(m, payload: p) else { continue }
             records.append(r)
@@ -477,7 +516,7 @@ final class GroupSync: ObservableObject {
                                       founder: user != nil && user == founderUser))
             }
             if !members.contains(where: { $0.me }) {
-                members.append(Member(id: m.member, user: me, payload: payload(player: m.player, live: m.live ?? true),
+                members.append(Member(id: m.member, user: me, payload: payload(player: m.player, live: m.live ?? true, gid: gid),
                                       me: true, founder: m.owner))
             }
             let name = NameFilter.shown(info?.n ?? m.name)
@@ -491,6 +530,7 @@ final class GroupSync: ObservableObject {
             evaluateBadges(snap, membership: m)
             archiveWeeks(snap, membership: m)
             archiveDays(snap, membership: m)
+            DuelCenter.settle(snap, membership: m, engine: engine)
             if !stale.isEmpty {
                 _ = try? await db.modifyRecords(saving: [], deleting: stale)
             }

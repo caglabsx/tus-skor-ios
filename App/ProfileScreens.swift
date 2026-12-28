@@ -74,6 +74,8 @@ struct ProfileModel {
     let showcase: [String]?
     let weekWins: Int
     let dayWins: Int
+    /// DÜELLO (1.4): [kazandı, kaybetti, berabere]; eski sürümdeki biri için yok
+    var duels: [Int]? = nil
 
     var weekTotal: Int {
         week.reduce(0, +)
@@ -98,6 +100,7 @@ struct ProfileModel {
         var best: Int?
         var bestDay: String?
         var showcase: [String]?
+        var duels: [Int]?
         let member = snapshot?.members.first { row.me ? $0.me : $0.id == id }
         if row.me {
             days = engine.dayTotals(at: now)
@@ -108,6 +111,7 @@ struct ProfileModel {
                 best = 0
             }
             showcase = ProfileShowcase.ids(engine, now: now)
+            duels = DuelCenter.record(gid: m.id, engine: engine)
         } else {
             let p = member?.payload
             days = p?.d ?? [:]
@@ -125,6 +129,7 @@ struct ProfileModel {
                 }
             }
             showcase = p?.v
+            duels = p?.dr
         }
         let week = keys.map { days[$0] ?? 0 }
 
@@ -147,7 +152,8 @@ struct ProfileModel {
         return ProfileModel(me: row.me, name: row.name, icon: row.icon, frame: row.frame, title: row.title,
                             live: row.live, crown: row.crown, groupName: snapshot?.name ?? m.name,
                             players: board.rows.count, best: best, bestDay: bestDay, week: week,
-                            todayIndex: todayIndex, showcase: showcase, weekWins: weekWins, dayWins: dayWins)
+                            todayIndex: todayIndex, showcase: showcase, weekWins: weekWins, dayWins: dayWins,
+                            duels: duels)
     }
 
     /// "2026-12-19" → "19.12.2026"
@@ -217,6 +223,33 @@ struct ProfileScreen: View {
                     .frame(height: 15)
             }
         }
+        if let d = p.duels, d.count == 3 {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("DÜELLO")
+                    .font(.pixel(8))
+                    .foregroundColor(Pal.red)
+                HStack(spacing: 10) {
+                    duelBox("KAZANDI", d[0], Pal.green)
+                    duelBox("KAYBETTİ", d[1], Pal.red)
+                    duelBox("BERABERE", d[2], .white)
+                }
+            }
+        }
+    }
+
+    private func duelBox(_ label: String, _ n: Int, _ color: Color) -> some View {
+        VStack(spacing: 8) {
+            Text(verbatim: label)
+                .font(.pixel(7))
+                .foregroundColor(Pal.grey)
+            Text(verbatim: "\(n)")
+                .font(.pixel(14))
+                .foregroundColor(color)
+        }
+        .frame(maxWidth: .infinity)
+        .pixelBox(EdgeInsets(top: 9, leading: 4, bottom: 9, trailing: 4))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Düello \(label.lowercased(with: Locale(identifier: "tr_TR"))): \(n)")
     }
 
     private func header(_ p: ProfileModel) -> some View {
