@@ -34,8 +34,16 @@ final class StopwatchEngine: ObservableObject {
     /// Dükkândan kalktığı için puanı iade edilenler: uygulama bir pencereyle söyler (takeRefunded)
     private(set) var refunded: [ShopPurchase] = []
 
+    /// ÇIKIŞ ÖNCESİ KAYITLAR silindi; rozet puanları uygulama rozetleri hesaplayınca düzeltilecek (settleCut)
+    private(set) var cutPending = false
+
     private init() {
-        data = StudyStore.load()
+        var loaded = StudyStore.load()
+        if ReleaseCut.cut(&loaded) {
+            StudyStore.save(loaded)
+            cutPending = true
+        }
+        data = loaded
     }
 
     // MARK: Durum
@@ -134,12 +142,14 @@ final class StopwatchEngine: ObservableObject {
     }
 
     func setIzin(_ key: String, _ on: Bool) {
+        guard ReleaseCut.allows(key) else { return }
         var info = data.days[key] ?? DayInfo()
         info.izin = on ? true : nil
         storeDay(key, info)
     }
 
     func setNote(_ key: String, _ text: String) {
+        guard ReleaseCut.allows(key) else { return }
         var info = data.days[key] ?? DayInfo()
         let t = String(text.prefix(2000))
         info.note = t.isEmpty ? nil : t
@@ -147,7 +157,7 @@ final class StopwatchEngine: ObservableObject {
     }
 
     func addManual(day: String, seconds: Int) {
-        guard seconds > 0 else { return }
+        guard seconds > 0, ReleaseCut.allows(day) else { return }
         data.sessions.append(StudySession(id: Self.uid(), day: day, s: nil, e: nil, dur: seconds, k: "man", at: Date().ms))
         persist()
     }
@@ -318,6 +328,10 @@ final class StopwatchEngine: ObservableObject {
     func replaceData(_ new: StudyData) {
         StudyStore.saveCopy(data, name: "chronie-data-before-restore.json")
         data = Self.restored(new, current: data)
+        // Yedekte çıkıştan önceki kayıtlar varsa alınmaz
+        if ReleaseCut.cut(&data) {
+            cutPending = true
+        }
         persist()
         checkShop()
         autoCommitIfNeeded()
@@ -552,6 +566,35 @@ final class StopwatchEngine: ObservableObject {
         data.shop = shop
         persist()
         return first ? (shop.b ?? 0) : nil
+    }
+
+    /// ÇIKIŞ ÖNCESİ KAYITLAR silindiyse (bir kez): o kayıtlarla kazanılıp artık kazanılmamış rozetlerin puanı geri
+    /// alınır; YENİ ROZET penceresi de unutulur (yeniden kazanılırsa yine söylenir). Puan eksiye düştüyse en son
+    /// alınanlar kilitlenir.
+    func settleCut(earned ids: Set<String>, total: ([String]) -> Int) {
+        guard cutPending else { return }
+        cutPending = false
+        var changed = false
+        if var shop = data.shop, let bd = shop.bd {
+            let keep = bd.filter { ids.contains($0) }
+            if keep.count != bd.count {
+                shop.bd = keep
+                shop.b = total(keep)
+                data.shop = shop
+                changed = true
+            }
+        }
+        if let seen = data.badgesSeen {
+            let keep = seen.filter { ids.contains($0) }
+            if keep.count != seen.count {
+                data.badgesSeen = keep
+                changed = true
+            }
+        }
+        if changed {
+            persist()
+        }
+        checkShop()
     }
 
     /// Rozet puanı toplamı

@@ -730,7 +730,8 @@ final class GroupSync: ObservableObject {
         let others = snap.members.filter { !$0.me }
         guard !others.isEmpty else { return }
         let mine = engine.dayTotals(at: now)
-        let from = max(DayKey.add(today, -34), DayKey.key(ms: m.joined))
+        // Çıkıştan (12 Aralık 2026) önceki günler sayılmaz
+        let from = max(DayKey.add(today, -34), DayKey.key(ms: m.joined), ReleaseCut.day)
 
         // GÜNÜN BİRİNCİSİ: biten günlerde herkesten fazla
         var k = from
@@ -743,7 +744,7 @@ final class GroupSync: ObservableObject {
         }
 
         // HAFTANIN ŞAMPİYONU ve 4 HAFTA ŞAMPİYON: biten haftalarda herkesten fazla
-        var ws = DayKey.weekStart(from)
+        var ws = max(DayKey.weekStart(from), ReleaseCut.firstWeek)
         let thisWeek = DayKey.weekStart(today)
         while ws < thisWeek {
             let keys = StatsSnapshot.weekKeys(ws)
@@ -771,7 +772,7 @@ final class GroupSync: ObservableObject {
     private func archiveDays(_ snap: Snapshot, membership m: GroupMembership) {
         let now = Date()
         let today = DayKey.key(now)
-        let from = max(DayKey.add(today, -34), DayKey.key(ms: m.joined))
+        let from = max(DayKey.add(today, -34), DayKey.key(ms: m.joined), ReleaseCut.day)
         let mine = engine.dayTotals(at: now)
         var out: [String: String?] = [:]
         var k = from
@@ -811,6 +812,8 @@ final class GroupSync: ObservableObject {
         if ws < oldest {
             ws = DayKey.add(ws, 7)
         }
+        // Çıkış haftası ve öncesi arşive yazılmaz
+        ws = max(ws, ReleaseCut.firstWeek)
         while ws < thisWeek {
             let keys = StatsSnapshot.weekKeys(ws)
             if DayKey.add(ws, 6) >= joinedDay {

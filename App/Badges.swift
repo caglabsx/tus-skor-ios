@@ -823,6 +823,8 @@ final class BadgeAnnouncer {
         // Rozet puanı: yeni rozetlerin puanı eklenir. İlk hesapta (1.3'e geçiş) kazanılmış rozetler tek tek
         // duyurulmaz; toplam bir pencereyle söylenir.
         let ids = Set(earned.map { $0.def.id })
+        // ÇIKIŞ ÖNCESİ KAYITLAR silindiyse önce kaybedilen rozetlerin puanı geri alınır
+        engine.settleCut(earned: ids, total: BadgeCatalog.points)
         if let points = engine.syncBadgePoints(ids: ids, total: BadgeCatalog.points) {
             engine.markBadgesSeen(Array(ids))
             if points > 0 {

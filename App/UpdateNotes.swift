@@ -25,6 +25,12 @@ enum UpdateNotes {
             pending = ("1.3'TE NELER YENİ", whatsNew13)
             return
         }
+        // 1.4'e geçenlere bir kez
+        if hadData, previous != currentVersion, (previous ?? "0").compare("1.4", options: .numeric) == .orderedAscending,
+           currentVersion.compare("1.4", options: .numeric) != .orderedAscending {
+            pending = ("1.4'TE NELER YENİ", whatsNew14)
+            return
+        }
         guard shopStarted else { return }
         let data = engine.data
         let existing = !data.sessions.isEmpty || data.run != nil || !(data.groups ?? []).isEmpty
@@ -48,6 +54,13 @@ enum UpdateNotes {
     }
 
     // 1.4'te yapılanlar da 1.3 olarak çıktı (1.3 hiç yayınlanmadı); hepsi bu pencerede
+    // 1.4 bittikçe eklenecek
+    static let whatsNew14 = """
+- Widget'lar: Ana ekrana ve kilit ekranına Chronie widget'ı ekle. Süren canlı sayar; kronometreyi oradan başlatıp molaya alabilirsin. Her temada kendi görünüşü.
+- Profil sayfası: Grupta birinin adına dokun ya da PROFİLİM'e bas. Rekor, bu hafta gün gün, vitrindeki 3 rozet, kaç kez haftanın ve günün şampiyonu olduğu.
+- Chronie'nin App Store'a çıktığı 12 Aralık 2026'dan önceki kayıtlar silindi; bu tarihten önceki günlere kayıt eklenemez. O kayıtlarla kazanılan puanlar ve rozetler geri alındı.
+"""
+
     static let whatsNew13 = """
         • Günlük hedef ve hedef serileri; istersen akşam 21:00 hatırlatması.
         • SIRADAKİ: geçeceğin bir sonraki hedef kronometrede ve kilit ekranında.

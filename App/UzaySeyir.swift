@@ -330,11 +330,13 @@ struct UzayDayView: View {
                 .font(UzayPal.vt(14))
                 .foregroundColor(UzayPal.text)
                 .padding(.top, 9.33)
-            UzayCheck(label: "İZİN GÜNÜ", on: izin) {
-                engine.setIzin(key, !izin)
-                Feedback.shared.tap()
+            if ReleaseCut.allows(key) {
+                UzayCheck(label: "İZİN GÜNÜ", on: izin) {
+                    engine.setIzin(key, !izin)
+                    Feedback.shared.tap()
+                }
+                .padding(.top, 8)
             }
-            .padding(.top, 8)
             UzaySection(title: "OTURUMLAR", right: count > 0 ? "\(count) KAYIT" : nil)
                 .padding(.top, 8)
             if count == 0 {
@@ -360,16 +362,29 @@ struct UzayDayView: View {
                         .frame(height: 22)
                 }
             }
-            UzaySection(title: "NOT")
-                .padding(.top, 10)
-            UzayNoteField(dayKey: key)
-                .padding(.horizontal, UzayM.box)
-                .padding(.top, 6)
+            if ReleaseCut.allows(key) {
+                UzaySection(title: "NOT")
+                    .padding(.top, 10)
+                UzayNoteField(dayKey: key)
+                    .padding(.horizontal, UzayM.box)
+                    .padding(.top, 6)
+            } else {
+                // Çıkıştan (12 Aralık 2026) önceki günlere kayıt girilmez
+                Text(verbatim: ReleaseCut.notice.uppercased(with: Locale(identifier: "tr_TR")))
+                    .font(UzayPal.vt(12))
+                    .foregroundColor(UzayPal.text)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, UzayM.box)
+                    .padding(.top, 10)
+            }
             HStack(spacing: 6.67) {
-                Button("+ SÜRE EKLE") {
-                    onDialog(.add(key))
+                if ReleaseCut.allows(key) {
+                    Button("+ SÜRE EKLE") {
+                        onDialog(.add(key))
+                    }
+                    .buttonStyle(UzayButtonStyle(height: 29.33))
                 }
-                .buttonStyle(UzayButtonStyle(height: 29.33))
                 if count > 0 && total > 0 {
                     UzaySaveToPhotos(onDialog: onDialog) {
                         UzayShare.dayPNG(key: key, total: total, rankText: rankText)
