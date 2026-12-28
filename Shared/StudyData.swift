@@ -162,6 +162,11 @@ struct StudyData: Codable, Equatable {
     var goals: [GoalEntry]? = nil
     /// BİTİRDİKLERİM > DERSLER (1.4)
     var courses: [Course]? = nil
+    /// PROFİL VİTRİNİ (1.4): kişinin seçtiği rozetler (en çok 3)
+    var showcase: [String]? = nil
+    /// GÜNÜN ŞAMPİYONU (1.4): grupların biten günlerinin birincisi ("grup|gün" → kişinin ENGELLE kimliği).
+    /// Grup verisinde yalnızca son 35 gün durduğu için telefonda saklanır; yedeğe de girer.
+    var groupDays: [String: String]? = nil
 
     init() {}
 
@@ -183,6 +188,8 @@ struct StudyData: Codable, Equatable {
         groupWeeks = try c.decodeIfPresent([GroupWeek].self, forKey: .groupWeeks)
         goals = try c.decodeIfPresent([GoalEntry].self, forKey: .goals)
         courses = try c.decodeIfPresent([Course].self, forKey: .courses)
+        showcase = try c.decodeIfPresent([String].self, forKey: .showcase)
+        groupDays = try c.decodeIfPresent([String: String].self, forKey: .groupDays)
     }
 }
 

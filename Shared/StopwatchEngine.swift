@@ -241,6 +241,33 @@ final class StopwatchEngine: ObservableObject {
         return wins.count
     }
 
+    // MARK: PROFİL (1.4)
+
+    /// PROFİL VİTRİNİ: seçilen rozetler
+    func setShowcase(_ ids: [String]) {
+        let list = Array(ids.prefix(3))
+        guard data.showcase != list else { return }
+        data.showcase = list
+        persist()
+    }
+
+    /// GÜNÜN ŞAMPİYONU: bir grubun günlerinin birincileri (nil: o gün birinci yok)
+    func mergeGroupDays(_ gid: String, _ days: [String: String?]) {
+        var all = data.groupDays ?? [:]
+        let before = all
+        for (k, v) in days {
+            let key = "\(gid)|\(k)"
+            if let v {
+                all[key] = v
+            } else {
+                all.removeValue(forKey: key)
+            }
+        }
+        guard all != before else { return }
+        data.groupDays = all.isEmpty ? nil : all
+        persist()
+    }
+
     // MARK: GRUP TAKVİMİ
 
     /// Grubun arşivdeki haftaları, yeniden eskiye

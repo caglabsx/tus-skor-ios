@@ -102,9 +102,13 @@ struct PlayerPayload: Codable, Equatable {
     var i: String? = nil
     var f: String? = nil
     var u: String? = nil
+    /// PROFİL (1.4): en iyi gün (saniye) ve o gün ("yyyy-MM-dd"), vitrindeki rozetler. Eski sürümlerde yok.
+    var b: Int? = nil
+    var r: String? = nil
+    var v: [String]? = nil
 
     func sameContent(_ o: PlayerPayload) -> Bool {
-        n == o.n && d == o.d && s == o.s && i == o.i && f == o.f && u == o.u
+        n == o.n && d == o.d && s == o.s && i == o.i && f == o.f && u == o.u && b == o.b && r == o.r && v == o.v
     }
 
     /// Başkasının adı uygunsuz ad süzgecinden geçmezse yıldızla gösterilir.
@@ -339,8 +343,9 @@ final class GroupSync: ObservableObject {
     /// Gruba giden bilgi: son 35 günün toplamları ve (gösteriliyorsa) süren bölümün başlangıcı
     func payload(player: String, live: Bool, now: Date = Date()) -> PlayerPayload {
         let from = DayKey.add(DayKey.key(now), -34)
+        // Bütün günler: gruba son 35 gün gider, rekor hepsinden bulunur
         var totals: [String: Int] = [:]
-        for s in engine.data.sessions where s.day >= from {
+        for s in engine.data.sessions {
             totals[s.day, default: 0] += s.dur
         }
         var start: Double? = nil
@@ -351,13 +356,18 @@ final class GroupSync: ObservableObject {
                 }
                 run.segs.removeLast()
             }
-            for (k, part) in DayMath.split(run, now: now.ms) where k >= from {
+            for (k, part) in DayMath.split(run, now: now.ms) {
                 totals[k, default: 0] += Int(part.ms / 1000)
             }
         }
-        return PlayerPayload(n: player, d: totals.filter { $0.value > 0 }, s: start, t: now.ms,
+        // REKOR: en uzun gün; eşitlikte ilk ulaşılan
+        let best = totals.filter { $0.value > 0 }.max {
+            $0.value != $1.value ? $0.value < $1.value : $0.key > $1.key
+        }
+        return PlayerPayload(n: player, d: totals.filter { $0.key >= from && $0.value > 0 }, s: start, t: now.ms,
                              i: ShopChoice.currentKey("profil"), f: ShopChoice.currentKey("cerceve"),
-                             u: ShopChoice.currentKey("unvan"))
+                             u: ShopChoice.currentKey("unvan"), b: best?.value, r: best?.key,
+                             v: ProfileShowcase.ids(engine, now: now))
     }
 
     private func memberRecord(_ m: GroupMembership, payload p: PlayerPayload) throws -> CKRecord {
@@ -480,6 +490,7 @@ final class GroupSync: ObservableObject {
             offline = false
             evaluateBadges(snap, membership: m)
             archiveWeeks(snap, membership: m)
+            archiveDays(snap, membership: m)
             if !stale.isEmpty {
                 _ = try? await db.modifyRecords(saving: [], deleting: stale)
             }
@@ -752,6 +763,39 @@ final class GroupSync: ObservableObject {
         if engine.phase == .running && others.contains(where: { $0.liveStart(at: now) != nil }) {
             engine.recordGroupBadge("birlikte", day: today)
         }
+    }
+
+    /// GÜNÜN ŞAMPİYONU (1.4): son 35 günün biten günlerinde birinci olanı telefona yazar (profil sayfası için).
+    /// Birinci: en az 1 dakika ve herkesten fazla çalışan; eşitlikte o gün birinci yok. Katıldığın günden
+    /// öncesi yazılmaz. Geç gelen kayıtlar sonucu değiştirebileceği için günler 35 gün boyunca yeniden yazılır.
+    private func archiveDays(_ snap: Snapshot, membership m: GroupMembership) {
+        let now = Date()
+        let today = DayKey.key(now)
+        let from = max(DayKey.add(today, -34), DayKey.key(ms: m.joined))
+        let mine = engine.dayTotals(at: now)
+        var out: [String: String?] = [:]
+        var k = from
+        while k < today {
+            var leader: (key: String, s: Int)? = nil
+            var tie = false
+            for member in snap.members {
+                let s = member.me ? (mine[k] ?? 0) : (member.payload.d[k] ?? 0)
+                guard s >= 60 else { continue }
+                if let l = leader {
+                    if s > l.s {
+                        leader = (member.blockKey, s)
+                        tie = false
+                    } else if s == l.s {
+                        tie = true
+                    }
+                } else {
+                    leader = (member.blockKey, s)
+                }
+            }
+            out.updateValue(tie ? nil : leader?.key, forKey: k)
+            k = DayKey.add(k, 1)
+        }
+        engine.mergeGroupDays(snap.id, out)
     }
 
     /// GRUP TAKVİMİ: biten haftaları telefondaki arşive yazar (son 35 günün içinde tamamen kalan haftalar).
