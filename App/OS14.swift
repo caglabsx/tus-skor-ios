@@ -26,7 +26,7 @@ struct OSBar: View {
 /// Ana penceredeki "Sıradaki" satırı (Rekor ve Sınava satırlarının altında)
 struct OSRivalRow: View {
     @EnvironmentObject var engine: StopwatchEngine
-    @AppStorage(GoalKeys.rival) private var rivalOn = true
+    @AppStorage(GoalKeys.rival) private var rivalOn = false
     let now: Date
     @State private var banner: (text: String, until: Date)? = nil
 
@@ -91,7 +91,7 @@ struct OSRivalRow: View {
 
 struct OSGoalSettingsBox: View {
     @EnvironmentObject var engine: StopwatchEngine
-    @AppStorage(GoalKeys.rival) private var rivalOn = true
+    @AppStorage(GoalKeys.rival) private var rivalOn = false
     @ObservedObject var reminder = MorningReminder.shared
     let onDialog: (AppDialog) -> Void
 

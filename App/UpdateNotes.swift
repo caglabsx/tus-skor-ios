@@ -12,6 +12,19 @@ enum UpdateNotes {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
 
+    /// 1.4: SABAH HATIRLATMASI yeni kurulumlarda kapalı başlar. Daha önce kurulmuş ve bu ayara hiç dokunulmamışsa
+    /// eskisi gibi açık kalsın diye "açık" olarak yazılır. Uygulama açılırken her şeyden önce çağrılır.
+    static func keepReminderForExisting(engine: StopwatchEngine) {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: SettingsKey.reminder) == nil else { return }
+        let d = engine.data
+        let installedBefore = defaults.string(forKey: seenKey) != nil || defaults.bool(forKey: "tanitim.goruldu")
+            || !d.sessions.isEmpty || d.run != nil || !(d.groups ?? []).isEmpty
+        if installedBefore {
+            defaults.set(true, forKey: SettingsKey.reminder)
+        }
+    }
+
     /// Uygulama açılırken. `shopStarted`: puanlar bu açılışta başladı (1.2'ye geçiş ya da yeni kurulum).
     static func prepare(engine: StopwatchEngine, shopStarted: Bool) {
         let defaults = UserDefaults.standard

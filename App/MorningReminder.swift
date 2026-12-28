@@ -45,7 +45,7 @@ final class MorningReminder: ObservableObject {
 
     /// Ayarlar'daki anahtar (iPhone'un izni ayrı)
     var enabled: Bool {
-        get { UserDefaults.standard.object(forKey: SettingsKey.reminder) as? Bool ?? true }
+        get { UserDefaults.standard.object(forKey: SettingsKey.reminder) as? Bool ?? false }
         set {
             objectWillChange.send()
             UserDefaults.standard.set(newValue, forKey: SettingsKey.reminder)

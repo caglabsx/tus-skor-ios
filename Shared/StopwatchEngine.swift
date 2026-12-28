@@ -37,6 +37,12 @@ final class StopwatchEngine: ObservableObject {
     /// ÇIKIŞ ÖNCESİ KAYITLAR silindi; rozet puanları uygulama rozetleri hesaplayınca düzeltilecek (settleCut)
     private(set) var cutPending = false
 
+    /// Kayıt dosyasını en son okuduğumuz ya da yazdığımız an: başka bir süreç yazdıysa farklı olur
+    private var diskStamp: Date?
+
+    /// Uygulama açıkken kilit ekranını dakikada bir uygulamadaki duruma eşitleyen iş
+    private var liveWatch: Task<Void, Never>?
+
     private init() {
         var loaded = StudyStore.load()
         if ReleaseCut.cut(&loaded) {
@@ -44,6 +50,19 @@ final class StopwatchEngine: ObservableObject {
             cutPending = true
         }
         data = loaded
+        diskStamp = StudyStore.stamp()
+    }
+
+    /// Kayıt başka bir süreçte (widget ya da kilit ekranı düğmesi) değiştiyse yeniden okunur.
+    @discardableResult
+    func reloadIfChangedOnDisk() -> Bool {
+        guard let stamp = StudyStore.stamp(), stamp != diskStamp else { return false }
+        var fresh = StudyStore.load()
+        _ = ReleaseCut.cut(&fresh)
+        diskStamp = stamp
+        guard fresh != data else { return false }
+        data = fresh
+        return true
     }
 
     // MARK: Durum
@@ -356,8 +375,10 @@ final class StopwatchEngine: ObservableObject {
     // MARK: GRUP TAKVİMİ
 
     /// Grubun arşivdeki haftaları, yeniden eskiye
+    /// Biten haftalar, yeniden eskiye. Çıkıştan (12 Aralık 2026) önceki günleri içeren hafta hiç gösterilmez.
     func groupWeeks(_ gid: String) -> [GroupWeek] {
-        (data.groupWeeks ?? []).filter { $0.g == gid }.sorted { $0.w > $1.w }
+        let first = ReleaseCut.firstWeek
+        return (data.groupWeeks ?? []).filter { $0.g == gid && $0.w >= first }.sorted { $0.w > $1.w }
     }
 
     func groupWeek(_ gid: String, _ ws: String) -> GroupWeek? {
@@ -722,6 +743,8 @@ final class StopwatchEngine: ObservableObject {
     /// Kilit ekranı / Dynamic Island / ana ekran widget'ı düğmesi: istenen duruma geç (true: çalış, false: mola).
     /// Widget'tan kronometre hiç başlamamışken de başlatılabilir; o zaman kilit ekranı da gelir.
     func setRunningFromIntent(_ running: Bool) async {
+        // Önce en güncel kayıt: düğme uygulamadan ayrı bir süreçte çalışıyor olabilir
+        reloadIfChangedOnDisk()
         let wasIdle = phase == .idle
         if running, phase != .running {
             startCore()
@@ -755,11 +778,58 @@ final class StopwatchEngine: ObservableObject {
         syncLiveActivity(startIfNeeded: true)
     }
 
-    /// Uygulama öne geldiğinde: dünden kalan molayı kaydet, kilit ekranını tazele.
+    /// Uygulama öne geldiğinde: kayıt başka yerde değiştiyse yeniden oku, dünden kalan molayı kaydet,
+    /// kilit ekranını uygulamadaki duruma eşitle (esas olan uygulamadaki süre). Açık kaldıkça dakikada bir yeniden bakılır.
     func appBecameActive() {
+        reloadIfChangedOnDisk()
         autoCommitIfNeeded()
         checkShop()
         syncLiveActivity(startIfNeeded: true)
+        startLiveWatch()
+    }
+
+    /// Uygulama arka plana geçince dakikalık bakış durur
+    func appWentToBackground() {
+        liveWatch?.cancel()
+        liveWatch = nil
+    }
+
+    private func startLiveWatch() {
+        guard liveWatch == nil else { return }
+        liveWatch = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 60_000_000_000)
+                guard !Task.isCancelled, let self else { return }
+                self.reloadIfChangedOnDisk()
+                self.reconcileLiveActivity()
+            }
+        }
+    }
+
+    /// Kilit ekranındaki durum uygulamadakinden farklıysa (çalışıyor / mola, süre) düzeltilir; fazladan kalan kopya kapanır.
+    private func reconcileLiveActivity() {
+        if phase == .idle || !LiveActivitySetting.enabled {
+            endLiveActivities()
+            return
+        }
+        let list = Activity<ChronieAttributes>.activities
+        guard let first = list.first else {
+            syncLiveActivity(startIfNeeded: true)
+            return
+        }
+        for extra in list.dropFirst() {
+            Task { await extra.end(nil, dismissalPolicy: .immediate) }
+        }
+        let want = contentState(at: Date())
+        let have = first.content.state
+        let wrong = have.running != want.running
+            || (want.running && abs(have.timerStart.timeIntervalSince(want.timerStart)) > 2)
+            || (!want.running && abs(have.elapsed - want.elapsed) > 2)
+            || have.theme != want.theme
+        if wrong {
+            let content = makeContent(at: Date())
+            Task { await first.update(content) }
+        }
     }
 
     // MARK: İç işler
@@ -849,6 +919,7 @@ final class StopwatchEngine: ObservableObject {
 
     private func persist() {
         StudyStore.save(data)
+        diskStamp = StudyStore.stamp()
         ShopMirror.store(data.shop)
         if let feed = widgetFeed?(Date()) {
             WidgetFeed.save(feed)
@@ -917,8 +988,12 @@ final class StopwatchEngine: ObservableObject {
                 print("Chronie: canlı etkinlik başlatılamadı: \(error)")
             }
         } else {
-            for activity in current {
+            for activity in current.prefix(1) {
                 Task { await activity.update(content) }
+            }
+            // Birden fazla kalmışsa yalnızca biri kalsın
+            for extra in current.dropFirst() {
+                Task { await extra.end(nil, dismissalPolicy: .immediate) }
             }
         }
     }

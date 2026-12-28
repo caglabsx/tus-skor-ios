@@ -9,7 +9,7 @@ enum SettingsKey {
     static let theme = "ayar.tema"
     /// KİLİT EKRANINDA GÖSTER (başta açık)
     static let lockScreen = LiveActivitySetting.key
-    /// SABAH HATIRLATMASI (başta açık; iPhone'un bildirim izni ayrıca gerekir)
+    /// SABAH HATIRLATMASI (1.4: yeni kurulumda başta kapalı; iPhone'un bildirim izni ayrıca gerekir)
     static let reminder = "ayar.sabahHatirlatmasi"
 }
 

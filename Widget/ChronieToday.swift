@@ -16,8 +16,9 @@ struct ChronieTodayWidget: Widget {
             TodayWidgetView(entry: entry)
         }
         .configurationDisplayName("Bugün")
-        .description("Bugünkü çalışma süren, hedefin ve serin. Kronometreyi buradan başlatıp molaya alabilirsin.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular, .accessoryInline])
+        .description("Bugünkü çalışma süren ve hedefin.")
+        // 1.4: orta boy (düğmeli) widget kalktı
+        .supportedFamilies([.systemSmall, .accessoryRectangular, .accessoryCircular, .accessoryInline])
         .contentMarginsDisabled()
     }
 }
@@ -338,11 +339,11 @@ struct TodayArcade: View {
                 row(left: "SERİ \(day.streak)", leftColor: Pal.cyan,
                     right: day.examDays.map { TodayText.exam($0, upper: true) }, rightColor: Pal.red)
             } else if let goal = day.goal {
+                // 1.4: küçük widget sade, SERİ yok
                 row(left: "HEDEF \(TodayText.hours(goal, upper: true))", leftColor: Pal.yellowDim,
-                    right: "SERİ \(day.streak)", rightColor: Pal.cyan)
-            } else {
-                row(left: "SERİ \(day.streak)", leftColor: Pal.cyan,
-                    right: day.examDays.map { TodayText.exam($0, upper: true) }, rightColor: Pal.red)
+                    right: nil, rightColor: Pal.cyan)
+            } else if let exam = day.examDays {
+                row(left: TodayText.exam(exam, upper: true), leftColor: Pal.red, right: nil, rightColor: Pal.red)
             }
         }
         .font(.pixel(6))

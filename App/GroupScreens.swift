@@ -356,14 +356,6 @@ struct GroupRankScreen: View {
             if weekly, let snap {
                 TeamGoalBox(snap: snap, owner: membership.owner, now: now, onEdit: onGoal)
             }
-            HStack(spacing: 10) {
-                statBox("SIRAN", "\(board.rank).", Pal.yellow)
-                if board.leader {
-                    statBox("2.'YE FARK", board.gap.map { "+" + TimeText.hmShort($0) } ?? "-", Pal.green)
-                } else {
-                    statBox("LİDERE", board.gap.map { TimeText.hmShort($0) } ?? "-", .white)
-                }
-            }
             VStack(spacing: 2) {
                 HStack(spacing: 8) {
                     Text("SIRA").frame(width: 52, alignment: .leading)
@@ -456,22 +448,6 @@ struct GroupRankScreen: View {
         }
         .padding(.top, 2)
         .padding(.bottom, 16)
-    }
-
-    private func statBox(_ label: String, _ value: String, _ color: Color) -> some View {
-        VStack(spacing: 8) {
-            Text(verbatim: label)
-                .font(.pixel(8))
-                .foregroundColor(Pal.red)
-            Text(verbatim: value)
-                .font(.pixel(14))
-                .foregroundColor(color)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-        }
-        .frame(maxWidth: .infinity)
-        .pixelBox(EdgeInsets(top: 10, leading: 4, bottom: 10, trailing: 4))
-        .accessibilityElement(children: .combine)
     }
 
     private func rankRow(_ i: Int, _ row: GroupBoard.Row) -> some View {

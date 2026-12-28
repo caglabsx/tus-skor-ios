@@ -131,13 +131,13 @@ enum DailyGoal {
 
 /// Ayarlar anahtarları
 enum GoalKeys {
-    /// RAKİP SATIRI (başta açık)
+    /// RAKİP SATIRI (başta kapalı)
     static let rival = "ayar.rakip"
     /// AKŞAM HATIRLATMASI (başta kapalı)
     static let evening = "ayar.hedefHatirlat"
 
     static var rivalOn: Bool {
-        UserDefaults.standard.object(forKey: rival) as? Bool ?? true
+        UserDefaults.standard.object(forKey: rival) as? Bool ?? false
     }
 }
 
@@ -146,7 +146,7 @@ enum GoalKeys {
 /// AYARLAR > GÜNLÜK HEDEF: hafta içi / hafta sonu, RAKİP SATIRI ve AKŞAM HATIRLATMASI
 struct GoalSettingsBox: View {
     @EnvironmentObject var engine: StopwatchEngine
-    @AppStorage(GoalKeys.rival) private var rivalOn = true
+    @AppStorage(GoalKeys.rival) private var rivalOn = false
     @ObservedObject var reminder = MorningReminder.shared
     let onDialog: (AppDialog) -> Void
 

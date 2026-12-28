@@ -7,6 +7,8 @@ struct ChronieApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        // Sabah hatırlatması (1.4): yeni kurulumda kapalı, eskiden kurulmuşta açık kalır
+        UpdateNotes.keepReminderForExisting(engine: StopwatchEngine.shared)
         // Kronometre değişince süreni gruplara yazar (kilit ekranından başlatıp durdurunca da)
         GroupSync.shared.start()
         // Sabah hatırlatması: kayıtlar değişince yeniden kurulur (GroupSync'ten sonra)
@@ -60,6 +62,7 @@ struct ChronieApp: App {
                         // Geri kilitlenen uygulama simgesi klasiğe döner
                         ShopEffects.check()
                     } else if newPhase == .background {
+                        engine.appWentToBackground()
                         // Hedef, sınav tarihi ya da tema değiştiyse widget da güncellensin
                         WidgetPublisher.publish()
                         Task { @MainActor in

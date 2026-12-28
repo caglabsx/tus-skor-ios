@@ -177,7 +177,7 @@ enum Ladder {
 /// ARCADE: kronometrenin altındaki rakip satırı ve geçince kutlama
 struct RivalLine: View {
     @EnvironmentObject var engine: StopwatchEngine
-    @AppStorage(GoalKeys.rival) private var rivalOn = true
+    @AppStorage(GoalKeys.rival) private var rivalOn = false
     let now: Date
     @State private var banner: (text: String, big: Bool, until: Date)? = nil
 
