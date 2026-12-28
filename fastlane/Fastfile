@@ -3,6 +3,8 @@ default_platform(:ios)
 TEAM_ID = "4588ZM5757"
 APP_ID  = "com.caglartezcan.chronie"
 EXT_ID  = "com.caglartezcan.chronie.LiveActivity"
+# Apple Watch uygulaması (1.4)
+WATCH_ID = "com.caglartezcan.chronie.watchkitapp"
 
 platform :ios do
   desc "Derle, imzala ve TestFlight'a yükle (GitHub Actions'ta çalışır)"
@@ -35,7 +37,7 @@ platform :ios do
     match(
       force: !readonly && (refresh_profiles || ENV["FORCE_PROFILES"] == "1"),
       type: "appstore",
-      app_identifier: [APP_ID, EXT_ID],
+      app_identifier: [APP_ID, EXT_ID, WATCH_ID],
       team_id: TEAM_ID,
       api_key: api_key,
       storage_mode: "git",
@@ -84,7 +86,8 @@ platform :ios do
       export_options: {
         provisioningProfiles: {
           APP_ID => "match AppStore #{APP_ID}",
-          EXT_ID => "match AppStore #{EXT_ID}"
+          EXT_ID => "match AppStore #{EXT_ID}",
+          WATCH_ID => "match AppStore #{WATCH_ID}"
         }
       }
     )
@@ -96,6 +99,34 @@ platform :ios do
       skip_waiting_for_build_processing: ENV["SKIP_PROCESSING_WAIT"] == "1",
       wait_processing_interval: 30,
       distribute_external: false
+    )
+  end
+
+  desc "Yeni paket kimliklerini (Apple Watch) Apple Developer'da açar, imza profillerini oluşturup certs dalına yazar. Mac gerekmez."
+  lane :imza_profilleri do
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: ENV.fetch("ASC_KEY_PATH"),
+      duration: 1200,
+      in_house: false
+    )
+    ensure_bundle_id(WATCH_ID, "Chronie Watch")
+    # Var olan profiller yalnızca denetlenir; eksik olan (ilk kez saat) oluşturulup şifreli olarak yazılır
+    match(
+      type: "appstore",
+      app_identifier: [APP_ID, EXT_ID, WATCH_ID],
+      team_id: TEAM_ID,
+      api_key: api_key,
+      storage_mode: "git",
+      git_url: ENV.fetch("MATCH_GIT_URL"),
+      git_branch: "certs",
+      git_basic_authorization: ENV["MATCH_GIT_BASIC_AUTHORIZATION"],
+      git_full_name: "Chronie CI",
+      git_user_email: "chronie-ci@users.noreply.github.com",
+      shallow_clone: true,
+      clone_branch_directly: true,
+      readonly: false
     )
   end
 

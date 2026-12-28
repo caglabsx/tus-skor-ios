@@ -3,6 +3,7 @@
 App/Info.plist
 App/Chronie.entitlements
 Widget/Info.plist
+Watch/Info.plist
 
 # Derleme çıktıları
 build/

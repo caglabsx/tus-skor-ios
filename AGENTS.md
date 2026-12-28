@@ -11,6 +11,7 @@ rehber Çağlar'da; buradaki kurallar onunla aynıdır.
   - `App/`: uygulama ekranları
   - `Shared/`: uygulama ile widget'ın ortak kodu (veri modeli `StudyData.swift`, kronometre `StopwatchEngine.swift`)
   - `Widget/`: kilit ekranı canlı etkinliği (Live Activity)
+  - `Watch/`: Apple Watch uygulaması (süre ve START / PAUSE tuşu; telefonla `App/WatchBridge.swift` üzerinden konuşur)
 - Üç tema var ve her ekran her temada ayrı yazılı:
   - **Arcade:** çoğunlukla ön eksiz dosyalar (`StopwatchScreen.swift`, `CalendarScreen.swift` …)
   - **Chronie OS:** `ChronieOS*.swift` ve `OS*.swift`

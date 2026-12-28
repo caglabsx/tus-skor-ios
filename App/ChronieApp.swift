@@ -13,6 +13,8 @@ struct ChronieApp: App {
         GroupSync.shared.start()
         // Sabah hatırlatması: kayıtlar değişince yeniden kurulur (GroupSync'ten sonra)
         MorningReminder.shared.start()
+        // Apple Watch (1.4): saatteki START / PAUSE tuşu ve saate giden süre
+        WatchBridge.shared.start()
         // Puan ve dükkân: 1.2 ilk açıldığında puanlar başlar, CHRONIE OS dükkâna geçer (bilgi penceresi bir kez)
         let started = StopwatchEngine.shared.prepareShop()
         // ÇIKIŞ ÖNCESİ KAYITLAR (1.4) silindiyse rozet puanları hemen düzeltilir
