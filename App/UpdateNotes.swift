@@ -67,11 +67,16 @@ enum UpdateNotes {
     }
 
     // 1.4'te yapılanlar da 1.3 olarak çıktı (1.3 hiç yayınlanmadı); hepsi bu pencerede
-    // 1.4 bittikçe eklenecek
+    // 1.4'ün yenilikleri (App Store'daki "Bu sürümdeki yenilikler" yazısıyla aynı: fastlane/metadata/tr/release_notes.txt)
     static let whatsNew14 = """
-- Widget'lar: Ana ekrana ve kilit ekranına Chronie widget'ı ekle. Süren canlı sayar; kronometreyi oradan başlatıp molaya alabilirsin. Her temada kendi görünüşü.
-- Profil sayfası: Grupta birinin adına dokun ya da PROFİLİM'e bas. Rekor, bu hafta gün gün, vitrindeki 3 rozet, kaç kez haftanın ve günün şampiyonu olduğu.
-- Chronie'nin App Store'a çıktığı 12 Aralık 2026'dan önceki kayıtlar silindi; bu tarihten önceki günlere kayıt eklenemez. O kayıtlarla kazanılan puanlar ve rozetler geri alındı.
+- Apple Watch: Saatten tek dokunuşla kronometreyi başlat ve molaya al. Süren saatte görünür.
+- Widget'lar: Ana ekrana ve kilit ekranına Chronie widget'ı ekle, süren canlı saysın. Her temada kendi görünüşü.
+- Düello (Arcade): Grubundan birini bir gün için düelloya çağır. O gün en çok çalışan kazanır. Yeni düellocu rozetleri.
+- Profil (Arcade): Gruptaki birinin adına dokun: rekoru, haftası, vitrini ve şampiyonlukları.
+- 16 yeni kazanılan unvan.
+- Kilit ekranındaki süre ile uygulamadaki sürenin farklı görünmesi düzeltildi.
+- Takvim ve grup sayfası sadeleşti.
+- Chronie'nin yayına çıktığı 12 Aralık 2026'dan önceki deneme kayıtları silindi.
 """
 
     static let whatsNew13 = """

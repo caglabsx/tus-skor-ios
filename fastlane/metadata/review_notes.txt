@@ -20,3 +20,9 @@ WEEKLY GROUP RESULTS. Every Monday the app shows last week's results for each gr
 LOCAL-ONLY DATA. The exam date (Settings), break records, monthly summaries and the yearly map are computed and stored only on the device.
 
 NOTIFICATIONS: an optional local morning reminder (SABAH HATIRLATMASI) at 09:00 after a day with less than half of the user's usual study time. No data leaves the device.
+
+NEW IN 1.4
+- Widgets: a Home Screen widget (small) and Lock Screen widgets show today's study time, read from a summary the app writes to its App Group.
+- Apple Watch: the watch app shows the stopwatch time and one START/PAUSE button. It requires the iPhone app and talks to it with WatchConnectivity; all data stays on the iPhone. If the iPhone is not reachable the button is grey (TELEFON BAĞLI DEĞİL).
+- Duels (Arcade theme, the default): GRUP > DÜELLO. A player invites group members to a one-day duel; whoever studies the most that day wins. Duels use the same encrypted daily totals as groups, have no text or chat, and can be declined or cancelled.
+- Profiles (Arcade theme): tap a player in a group to see their best day, this week's days, three badges they chose and how often they were the week's or day's champion. Badges come from a fixed list, so profiles add no user-generated content.
